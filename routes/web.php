@@ -199,6 +199,9 @@ Route::middleware(['auth', 'can:manage_users'])->prefix('admin')->name('admin.')
     Route::put('roles-permissions/{role}', [RolePermissionController::class, 'update'])->name('roles-permissions.update');
 });
 
+Route::resource('clients', ClientController::class);
+
+
 // =========================
 // Auth scaffolding
 // =========================

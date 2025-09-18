@@ -35,17 +35,18 @@
         <!-- ====== Navigation ====== -->
         <nav class="flex-1 space-y-1 px-2 overflow-y-auto">
             @php
-                $navItems = [
-                    ['route'=>'dashboard','icon'=>'dashboard','label'=>'Dashboard'],
-                    ['route'=>'projects.index','icon'=>'folder','label'=>'Daftar Project'],
-                    ['route'=>'invoices.index','icon'=>'receipt','label'=>'Invoice'],
-                    ['route'=>'production.index','icon'=>'build','label'=>'Produksi'],
-                    ['route'=>'keuangan.index','icon'=>'account_balance','label'=>'Keuangan'],
-                    // ✅ Menu Surat Jalan sekarang diarahkan ke index, bukan create
-                    ['route'=>'delivery_notes.index','icon'=>'local_shipping','label'=>'Surat Jalan'],
-                    ['route'=>'profile.edit','icon'=>'person','label'=>'Profile'],
-                ];
-            @endphp
+    $navItems = [
+        ['route'=>'dashboard','icon'=>'dashboard','label'=>'Dashboard'],
+        ['route'=>'projects.index','icon'=>'folder','label'=>'Daftar Project'],
+        ['route'=>'invoices.index','icon'=>'receipt','label'=>'Invoice'],
+        ['route'=>'production.index','icon'=>'build','label'=>'Produksi'],
+        ['route'=>'keuangan.index','icon'=>'account_balance','label'=>'Keuangan'],
+        ['route'=>'delivery_notes.index','icon'=>'local_shipping','label'=>'Surat Jalan'],
+        ['route'=>'clients.index','icon'=>'people','label'=>'List Client'], // ✅ Tambahan
+        ['route'=>'profile.edit','icon'=>'person','label'=>'Profile'],
+    ];
+@endphp
+
 
             @foreach ($navItems as $item)
                 <a href="{{ route($item['route']) }}"
