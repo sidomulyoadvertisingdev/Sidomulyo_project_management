@@ -1,0 +1,101 @@
+@extends('layouts.app')
+
+@section('title', 'Detail Invoice')
+
+@section('content')
+<div class="max-w-4xl mx-auto bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+    {{-- Header --}}
+    <div class="flex items-center justify-between mb-4">
+        <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">
+            📄 Detail Invoice {{ $invoice->invoice_number }}
+        </h1>
+        <a href="{{ route('invoices.pdf', $invoice->id) }}" target="_blank"
+           class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">
+            🖨 Cetak PDF
+        </a>
+    </div>
+
+    @php
+        $pph = $invoice->amount * 0.02;
+        $ppn = $invoice->amount * 0.11;
+        $total_setelah_pajak = $invoice->amount - $pph + $ppn;
+        $sisa = $total_setelah_pajak - $invoice->amount_paid;
+    @endphp
+
+    {{-- Detail Invoice --}}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div class="space-y-1">
+            <p><strong>Project:</strong> {{ $invoice->project->name ?? '-' }}</p>
+            <p><strong>Client:</strong> {{ $invoice->project->client->name ?? '-' }}</p>
+            <p><strong>Marketing:</strong> {{ $invoice->project->owner->name ?? ($invoice->project->user->name ?? '-') }}</p>
+        </div>
+        <div class="space-y-1">
+            <p>
+                <strong>Status:</strong>
+                <span class="px-2 py-1 text-xs rounded font-semibold
+                    @if($invoice->status === 'unpaid') bg-red-100 text-red-700 dark:bg-red-700 dark:text-red-100
+                    @elseif($invoice->status === 'partial') bg-yellow-100 text-yellow-700 dark:bg-yellow-700 dark:text-yellow-100
+                    @elseif($invoice->status === 'paid') bg-green-100 text-green-700 dark:bg-green-700 dark:text-green-100
+                    @else bg-gray-100 text-gray-700 dark:bg-gray-600 dark:text-gray-200
+                    @endif">
+                    {{ ucfirst($invoice->status) }}
+                </span>
+            </p>
+            <p><strong>Tanggal Terbit:</strong> {{ $invoice->issue_date ? $invoice->issue_date->format('d M Y') : '-' }}</p>
+            <p><strong>Jatuh Tempo:</strong> {{ $invoice->due_date ? $invoice->due_date->format('d M Y') : '-' }}</p>
+        </div>
+    </div>
+
+    {{-- Jumlah Tagihan --}}
+    <div class="mb-6 space-y-1">
+        <p><strong>Nilai Tagihan (Sebelum Pajak):</strong> Rp {{ number_format($invoice->amount, 0, ',', '.') }}</p>
+        <p><strong>PPh 23 (2%):</strong> -Rp {{ number_format($pph, 0, ',', '.') }}</p>
+        <p><strong>PPN (11%):</strong> +Rp {{ number_format($ppn, 0, ',', '.') }}</p>
+        <p>
+            <strong>Total Setelah Pajak:</strong>
+            <span class="font-bold text-blue-600">Rp {{ number_format($total_setelah_pajak, 0, ',', '.') }}</span>
+        </p>
+        <p><strong>Dibayar:</strong> Rp {{ number_format($invoice->amount_paid, 0, ',', '.') }}</p>
+        <p>
+            <strong>Sisa:</strong>
+            <span class="text-red-600 font-bold">Rp {{ number_format($sisa, 0, ',', '.') }}</span>
+        </p>
+    </div>
+
+    {{-- Riwayat Pembayaran --}}
+    <h3 class="text-lg font-bold mt-6 mb-2">📜 Riwayat Pembayaran</h3>
+    @if($invoice->payments->count() > 0)
+        <table class="w-full border-collapse text-sm">
+            <thead class="bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+                <tr>
+                    <th class="p-2 text-left">Tanggal</th>
+                    <th class="p-2 text-left">Jumlah</th>
+                    <th class="p-2 text-left">Metode</th>
+                    <th class="p-2 text-left">Catatan</th>
+                    <th class="p-2 text-left">Dicatat Oleh</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($invoice->payments as $payment)
+                    <tr class="border-t dark:border-gray-600">
+                        <td class="p-2">{{ $payment->payment_date->format('d M Y') }}</td>
+                        <td class="p-2">Rp {{ number_format($payment->amount, 0, ',', '.') }}</td>
+                        <td class="p-2">{{ $payment->method ?? '-' }}</td>
+                        <td class="p-2">{{ $payment->notes ?? '-' }}</td>
+                        <td class="p-2">{{ $payment->user->name ?? '-' }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @else
+        <p class="text-gray-500"><em>Belum ada pembayaran.</em></p>
+    @endif
+
+    {{-- Back Button --}}
+    <div class="mt-6">
+        <a href="{{ route('invoices.index') }}" class="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700">
+            🔙 Kembali
+        </a>
+    </div>
+</div>
+@endsection

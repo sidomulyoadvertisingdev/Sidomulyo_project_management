@@ -1,0 +1,278 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Project;
+use App\Models\Client;
+use App\Models\User;
+use App\Models\Invoice;
+use App\Models\Product; // tambahan untuk produk
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Barryvdh\DomPDF\Facade\Pdf;
+
+class ProjectController extends Controller
+{
+    /**
+     * List project + filter
+     */
+    public function index(Request $request)
+    {
+        $query = Project::with(['client', 'owner']);
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->filled('user_id')) {
+            $query->where('user_id', $request->user_id);
+        }
+
+        if ($request->filled('start_date') && $request->filled('end_date')) {
+            $query->whereBetween('start_date', [$request->start_date, $request->end_date]);
+        }
+
+        $projects   = $query->latest()->paginate(10);
+        $users      = User::all();
+        $marketings = User::where('role', 'marketing')->get();
+
+        return view('projects.index', compact('projects', 'users', 'marketings'));
+    }
+
+    /**
+     * Form create
+     */
+    public function create()
+    {
+        $clients    = Client::all();
+        $users      = User::all();
+        $marketings = User::where('role', 'marketing')->get();
+        $products   = Product::all(); // ambil semua produk untuk dropdown
+
+        return view('projects.create', compact('clients', 'users', 'marketings', 'products'));
+    }
+
+    /**
+     * Store project
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name'        => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'client_id'   => 'nullable|exists:clients,id',
+            'user_id'     => 'required|exists:users,id',
+            'offer'       => 'nullable|numeric|min:0',
+            'terms'       => 'nullable|string',
+            'start_date'  => 'nullable|date',
+            'end_date'    => 'nullable|date|after_or_equal:start_date',
+
+            // validasi produk
+            'products'           => 'nullable|array',
+            'products.*.id'      => 'required_with:products|exists:products,id',
+            'products.*.quantity'=> 'nullable|integer|min:1',
+        ]);
+
+        $validated['status'] = 'pengajuan';
+
+        // simpan project
+        $project = Project::create($validated);
+
+        // simpan relasi produk
+        if (!empty($validated['products'])) {
+            $sync = [];
+            foreach ($validated['products'] as $p) {
+                $sync[$p['id']] = ['quantity' => $p['quantity'] ?? 1];
+            }
+            $project->products()->sync($sync);
+        }
+
+        return redirect()->route('projects.index')
+            ->with('success', 'Project berhasil dibuat.');
+    }
+
+    /**
+     * Edit form
+     */
+    public function edit(Project $project)
+    {
+        $clients    = Client::all();
+        $users      = User::all();
+        $marketings = User::where('role', 'marketing')->get();
+        $products   = Product::all();
+
+        return view('projects.edit', compact('project', 'clients', 'users', 'marketings', 'products'));
+    }
+
+    /**
+     * Update project
+     */
+    public function update(Request $request, Project $project)
+    {
+        $validated = $request->validate([
+            'name'        => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'client_id'   => 'nullable|exists:clients,id',
+            'user_id'     => 'required|exists:users,id',
+            'offer'       => 'nullable|numeric|min:0',
+            'terms'       => 'nullable|string',
+            'status'      => 'required|in:pengajuan,negosiasi,deal,progress,completed,on_hold,cancelled',
+            'start_date'  => 'nullable|date',
+            'end_date'    => 'nullable|date|after_or_equal:start_date',
+
+            // validasi produk
+            'products'           => 'nullable|array',
+            'products.*.id'      => 'required_with:products|exists:products,id',
+            'products.*.quantity'=> 'nullable|integer|min:1',
+        ]);
+
+        $project->update($validated);
+
+        // update relasi produk
+        if (!empty($validated['products'])) {
+            $sync = [];
+            foreach ($validated['products'] as $p) {
+                $sync[$p['id']] = ['quantity' => $p['quantity'] ?? 1];
+            }
+            $project->products()->sync($sync);
+        }
+
+        return redirect()->route('projects.index')
+            ->with('success', 'Project berhasil diperbarui.');
+    }
+
+    /**
+     * Soft delete
+     */
+    public function destroy(Project $project)
+    {
+        $project->delete();
+
+        return redirect()->route('projects.index')
+            ->with('success', 'Project berhasil dihapus.');
+    }
+
+    public function restore($id)
+    {
+        $project = Project::withTrashed()->findOrFail($id);
+        $project->restore();
+
+        return redirect()->route('projects.index')
+            ->with('success', 'Project berhasil direstore.');
+    }
+
+    public function forceDelete($id)
+    {
+        $project = Project::withTrashed()->findOrFail($id);
+        $project->forceDelete();
+
+        return redirect()->route('projects.index')
+            ->with('success', 'Project dihapus permanen.');
+    }
+
+    /**
+     * Deal project → generate invoice
+     */
+    public function deal($id)
+    {
+        DB::transaction(function () use ($id) {
+            $project = Project::findOrFail($id);
+
+            $project->update(['status' => 'deal']);
+
+            $total = $project->offer ?? 0;
+            $terms = json_decode($project->terms, true) ?? [];
+
+            if (empty($terms)) {
+                Invoice::create([
+                    'project_id'     => $project->id,
+                    'invoice_number' => 'INV-' . str_pad($project->id, 5, '0', STR_PAD_LEFT) . '-1',
+                    'amount'         => $total,
+                    'issue_date'     => now(),
+                    'due_date'       => now()->addDays(30),
+                    'status'         => 'unpaid',
+                ]);
+            } else {
+                foreach ($terms as $index => $term) {
+                    $percent = $term['percent'] ?? 0;
+                    $amount  = ($total * $percent) / 100;
+
+                    Invoice::create([
+                        'project_id'     => $project->id,
+                        'invoice_number' => 'INV-' . str_pad($project->id, 5, '0', STR_PAD_LEFT) . '-' . ($index + 1),
+                        'amount'         => $amount,
+                        'issue_date'     => now(),
+                        'due_date'       => now()->addDays($term['due_days'] ?? 30),
+                        'status'         => 'unpaid',
+                    ]);
+                }
+            }
+        });
+
+        return redirect()->route('projects.index')
+            ->with('success', 'Project berhasil di-deal & invoice otomatis dibuat.');
+    }
+
+    /**
+     * Export PDF
+     */
+    public function exportPdf($id)
+    {
+        $project = Project::with('client', 'products')->findOrFail($id);
+        $pdf     = Pdf::loadView('pdf.project-detail', compact('project'));
+
+        return $pdf->download("project_{$project->id}.pdf");
+    }
+
+    /**
+     * Negosiasi
+     */
+    public function negosiasi($id)
+    {
+        $project = Project::findOrFail($id);
+
+        return view('projects.negosiasi', compact('project'));
+    }
+
+    public function storeNegosiasi(Request $request, $id)
+    {
+        $project = Project::findOrFail($id);
+
+        $validated = $request->validate([
+            'offer' => 'required|numeric|min:0',
+            'terms' => 'nullable|string',
+            'notes' => 'nullable|string',
+        ]);
+
+        $project->update([
+            'offer'  => $validated['offer'],
+            'terms'  => $validated['terms'] ?? null,
+            'notes'  => $validated['notes'] ?? null,
+            'status' => 'negosiasi',
+        ]);
+
+        return redirect()->route('projects.index')
+            ->with('success', 'Project berhasil masuk tahap negosiasi.');
+    }
+
+    /**
+     * Show detail
+     */
+    public function show(Project $project)
+    {
+        $project->load('products'); // tampilkan produk juga
+        return view('projects.show', compact('project'));
+    }
+
+    /**
+     * Cancel project
+     */
+    public function cancel($id)
+    {
+        $project = Project::findOrFail($id);
+        $project->update(['status' => 'cancelled']);
+
+        return redirect()->route('projects.index')
+            ->with('success', 'Project berhasil dibatalkan.');
+    }
+}
