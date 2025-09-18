@@ -11,14 +11,17 @@ class Product extends Model
 
     protected $fillable = [
         'name',
-        'price',
+        'type',
+        'stock',
+        'unit_price',
         'description',
     ];
 
+    // 🔹 Relasi ke Project lewat pivot
     public function projects()
     {
-        return $this->belongsToMany(Project::class)
-                    ->withPivot('quantity')
+        return $this->belongsToMany(Project::class, 'project_product')
+                    ->withPivot(['quantity', 'width', 'height', 'total_area', 'price', 'total_price'])
                     ->withTimestamps();
     }
 }

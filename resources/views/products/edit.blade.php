@@ -25,9 +25,24 @@
         </div>
 
         <div>
-            <label class="block text-sm font-semibold text-gray-600">Harga</label>
-            <input type="number" name="price" value="{{ old('price', $product->price) }}"
-                   class="w-full border rounded px-3 py-2">
+            <label class="block text-sm font-semibold text-gray-600">Jenis</label>
+            <select name="type" class="w-full border rounded px-3 py-2" required>
+                <option value="M1" {{ old('type', $product->type) == 'M1' ? 'selected' : '' }}>M1</option>
+                <option value="M2" {{ old('type', $product->type) == 'M2' ? 'selected' : '' }}>M2</option>
+                <option value="PCS" {{ old('type', $product->type) == 'PCS' ? 'selected' : '' }}>PCS</option>
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-sm font-semibold text-gray-600">Jumlah Stok</label>
+            <input type="number" name="stock" value="{{ old('stock', $product->stock) }}"
+                   class="w-full border rounded px-3 py-2" min="0" required>
+        </div>
+
+        <div>
+            <label class="block text-sm font-semibold text-gray-600">Harga Satuan</label>
+            <input type="number" name="unit_price" value="{{ old('unit_price', $product->unit_price) }}"
+                   class="w-full border rounded px-3 py-2" min="0" required>
         </div>
 
         <div>

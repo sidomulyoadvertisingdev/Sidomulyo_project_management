@@ -45,6 +45,7 @@
         </div>
     </div>
 
+    {{-- Deskripsi --}}
     <div class="mt-6">
         <h3 class="text-sm font-semibold text-gray-600 dark:text-gray-300">Deskripsi</h3>
         <p class="text-gray-700 dark:text-gray-200 whitespace-pre-line">{{ $project->description ?? '-' }}</p>
@@ -75,8 +76,9 @@
         @endif
     </div>
 
+    {{-- Detail Negosiasi --}}
     @if($project->notes || $project->terms)
-        <div class="mt-4">
+        <div class="mt-6">
             <h3 class="text-sm font-semibold text-gray-600 dark:text-gray-300">Detail Negosiasi / Terms</h3>
 
             @if($project->notes)
@@ -100,6 +102,24 @@
             @endif
         </div>
     @endif
+
+    {{-- Histori Negosiasi --}}
+    <div class="mt-6">
+        <h3 class="text-sm font-semibold text-gray-600 dark:text-gray-300">📜 Histori Negosiasi</h3>
+        @if($project->negotiations && $project->negotiations->count())
+            <ul class="list-disc list-inside text-sm text-gray-700 dark:text-gray-200">
+                @foreach($project->negotiations as $nego)
+                    <li>
+                        <span class="font-semibold">Rp {{ number_format($nego->amount, 0, ',', '.') }}</span> 
+                        — {{ $nego->notes ?? 'Tanpa catatan' }}
+                        <span class="text-xs text-gray-500">({{ $nego->created_at->format('d M Y H:i') }})</span>
+                    </li>
+                @endforeach
+            </ul>
+        @else
+            <p class="text-gray-700 dark:text-gray-200">Belum ada histori negosiasi.</p>
+        @endif
+    </div>
 
     <div class="mt-6 flex gap-2">
         @can('edit_project')

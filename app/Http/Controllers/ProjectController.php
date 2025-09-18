@@ -6,7 +6,7 @@ use App\Models\Project;
 use App\Models\Client;
 use App\Models\User;
 use App\Models\Invoice;
-use App\Models\Product; // tambahan untuk produk
+use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -47,7 +47,7 @@ class ProjectController extends Controller
         $clients    = Client::all();
         $users      = User::all();
         $marketings = User::where('role', 'marketing')->get();
-        $products   = Product::all(); // ambil semua produk untuk dropdown
+        $products   = Product::all();
 
         return view('projects.create', compact('clients', 'users', 'marketings', 'products'));
     }
@@ -67,24 +67,47 @@ class ProjectController extends Controller
             'start_date'  => 'nullable|date',
             'end_date'    => 'nullable|date|after_or_equal:start_date',
 
-            // validasi produk
-            'products'           => 'nullable|array',
-            'products.*.id'      => 'required_with:products|exists:products,id',
-            'products.*.quantity'=> 'nullable|integer|min:1',
+            // validasi produk (id tidak lagi required_with)
+            'products'            => 'nullable|array',
+            'products.*.id'       => 'nullable|exists:products,id',
+            'products.*.quantity' => 'nullable|integer|min:1',
+            'products.*.width'    => 'nullable|numeric|min:0',
+            'products.*.height'   => 'nullable|numeric|min:0',
         ]);
 
         $validated['status'] = 'pengajuan';
 
-        // simpan project
         $project = Project::create($validated);
 
-        // simpan relasi produk
         if (!empty($validated['products'])) {
             $sync = [];
             foreach ($validated['products'] as $p) {
-                $sync[$p['id']] = ['quantity' => $p['quantity'] ?? 1];
+                if (empty($p['id'])) continue; // lewati baris kosong
+
+                $product = Product::find($p['id']);
+                if (!$product) continue;
+
+                $width  = $p['width'] ?? 1;
+                $height = $p['height'] ?? 1;
+                $pcs    = $p['quantity'] ?? 1;
+
+                $luas      = $width * $height;
+                $totalLuas = $luas * $pcs;
+                $harga     = $product->unit_price ?? 0;
+                $total     = $harga * $totalLuas;
+
+                $sync[$p['id']] = [
+                    'quantity'    => $pcs,
+                    'width'       => $width,
+                    'height'      => $height,
+                    'total_area'  => $totalLuas,
+                    'price'       => $harga,
+                    'total_price' => $total,
+                ];
             }
-            $project->products()->sync($sync);
+            if (!empty($sync)) {
+                $project->products()->sync($sync);
+            }
         }
 
         return redirect()->route('projects.index')
@@ -120,19 +143,40 @@ class ProjectController extends Controller
             'start_date'  => 'nullable|date',
             'end_date'    => 'nullable|date|after_or_equal:start_date',
 
-            // validasi produk
-            'products'           => 'nullable|array',
-            'products.*.id'      => 'required_with:products|exists:products,id',
-            'products.*.quantity'=> 'nullable|integer|min:1',
+            'products'            => 'nullable|array',
+            'products.*.id'       => 'nullable|exists:products,id',
+            'products.*.quantity' => 'nullable|integer|min:1',
+            'products.*.width'    => 'nullable|numeric|min:0',
+            'products.*.height'   => 'nullable|numeric|min:0',
         ]);
 
         $project->update($validated);
 
-        // update relasi produk
         if (!empty($validated['products'])) {
             $sync = [];
             foreach ($validated['products'] as $p) {
-                $sync[$p['id']] = ['quantity' => $p['quantity'] ?? 1];
+                if (empty($p['id'])) continue;
+
+                $product = Product::find($p['id']);
+                if (!$product) continue;
+
+                $width  = $p['width'] ?? 1;
+                $height = $p['height'] ?? 1;
+                $pcs    = $p['quantity'] ?? 1;
+
+                $luas      = $width * $height;
+                $totalLuas = $luas * $pcs;
+                $harga     = $product->unit_price ?? 0;
+                $total     = $harga * $totalLuas;
+
+                $sync[$p['id']] = [
+                    'quantity'    => $pcs,
+                    'width'       => $width,
+                    'height'      => $height,
+                    'total_area'  => $totalLuas,
+                    'price'       => $harga,
+                    'total_price' => $total,
+                ];
             }
             $project->products()->sync($sync);
         }
@@ -147,7 +191,6 @@ class ProjectController extends Controller
     public function destroy(Project $project)
     {
         $project->delete();
-
         return redirect()->route('projects.index')
             ->with('success', 'Project berhasil dihapus.');
     }
@@ -230,7 +273,6 @@ class ProjectController extends Controller
     public function negosiasi($id)
     {
         $project = Project::findOrFail($id);
-
         return view('projects.negosiasi', compact('project'));
     }
 
@@ -260,7 +302,7 @@ class ProjectController extends Controller
      */
     public function show(Project $project)
     {
-        $project->load('products'); // tampilkan produk juga
+        $project->load('products');
         return view('projects.show', compact('project'));
     }
 

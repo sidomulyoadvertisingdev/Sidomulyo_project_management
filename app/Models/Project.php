@@ -22,14 +22,14 @@ class Project extends Model
     ];
 
     protected $casts = [
-        'terms' => 'array',
+        'terms'      => 'array',
         'start_date' => 'date',
-        'end_date' => 'date',
+        'end_date'   => 'date',
     ];
 
     protected $dates = ['deleted_at'];
 
-    // 🔹 Relasi
+    // Relasi
     public function client()
     {
         return $this->belongsTo(Client::class);
@@ -65,14 +65,17 @@ class Project extends Model
         return $this->hasMany(ManpowerInvite::class);
     }
 
-public function products()
-{
-    return $this->belongsToMany(Product::class, 'project_product')
-                ->withPivot('quantity')
-                ->withTimestamps();
-}
-
-
-
-
+    public function products()
+    {
+        return $this->belongsToMany(Product::class, 'project_product')
+                    ->withPivot([
+                        'quantity',
+                        'width',
+                        'height',
+                        'total_area',
+                        'price',
+                        'total_price'
+                    ])
+                    ->withTimestamps();
+    }
 }

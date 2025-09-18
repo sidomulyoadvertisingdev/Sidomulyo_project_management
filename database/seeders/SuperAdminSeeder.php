@@ -3,29 +3,33 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
 use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Role;
 
 class SuperAdminSeeder extends Seeder
 {
     public function run(): void
     {
-        // Buat role Super Admin dengan guard web
+        // 1. Buat atau ambil user Super Admin
+        $user = User::updateOrCreate(
+            ['email' => 'superadmin@example.com'], // ganti email sesuai kebutuhan
+            [
+                'name' => 'Super Admin',
+                'password' => Hash::make('Halaman23'), // ganti password sesuai kebutuhan
+            ]
+        );
+
+        // 2. Buat role Super Admin kalau belum ada
         $role = Role::firstOrCreate(
             ['name' => 'Super Admin', 'guard_name' => 'web']
         );
 
-        // Cari user ID 1
-        $user = User::find(1);
-
-        if ($user) {
-            // Assign role ke user ID 1
-            if (!$user->hasRole($role->name)) {
-                $user->assignRole($role);
-            }
-            $this->command->info("✅ User ID 1 ({$user->email}) sekarang Super Admin");
-        } else {
-            $this->command->warn("⚠️ User ID 1 tidak ditemukan. Buat dulu user dengan ID 1.");
+        // 3. Assign role ke user
+        if (!$user->hasRole($role->name)) {
+            $user->assignRole($role->name);
         }
+
+        $this->command->info("✅ User {$user->email} berhasil dijadikan Super Admin.");
     }
 }

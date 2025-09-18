@@ -6,7 +6,9 @@
 
     <div class="space-y-3">
         <p><strong>Nama Produk:</strong> {{ $product->name }}</p>
-        <p><strong>Harga:</strong> Rp {{ number_format($product->price, 0, ',', '.') }}</p>
+        <p><strong>Jenis:</strong> {{ $product->type }}</p>
+        <p><strong>Jumlah Stok:</strong> {{ $product->stock }}</p>
+        <p><strong>Harga Satuan:</strong> Rp {{ number_format($product->unit_price, 0, ',', '.') }}</p>
         <p><strong>Deskripsi:</strong> {{ $product->description }}</p>
     </div>
 

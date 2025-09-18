@@ -17,18 +17,38 @@
     <form action="{{ route('products.store') }}" method="POST" class="space-y-4">
         @csrf
 
+        <!-- Nama Produk -->
         <div>
             <label class="block text-sm font-semibold text-gray-600">Nama Produk</label>
             <input type="text" name="name" value="{{ old('name') }}"
                    class="w-full border rounded px-3 py-2" required>
         </div>
 
+        <!-- Jenis Produk -->
         <div>
-            <label class="block text-sm font-semibold text-gray-600">Harga</label>
-            <input type="number" name="price" value="{{ old('price') }}"
-                   class="w-full border rounded px-3 py-2">
+            <label class="block text-sm font-semibold text-gray-600">Jenis Produk</label>
+            <select name="type" class="w-full border rounded px-3 py-2" required>
+                <option value="">-- Pilih Jenis --</option>
+                <option value="M1" {{ old('type') == 'M1' ? 'selected' : '' }}>M1</option>
+                <option value="M2" {{ old('type') == 'M2' ? 'selected' : '' }}>M2</option>
+            </select>
         </div>
 
+        <!-- Jumlah Stok -->
+        <div>
+            <label class="block text-sm font-semibold text-gray-600">Jumlah Stok</label>
+            <input type="number" name="stock" value="{{ old('stock') }}"
+                   class="w-full border rounded px-3 py-2" min="0" required>
+        </div>
+
+        <!-- Harga Satuan -->
+        <div>
+            <label class="block text-sm font-semibold text-gray-600">Harga Satuan</label>
+            <input type="number" name="unit_price" value="{{ old('unit_price') }}"
+                   class="w-full border rounded px-3 py-2" step="0.01" required>
+        </div>
+
+        <!-- Deskripsi -->
         <div>
             <label class="block text-sm font-semibold text-gray-600">Deskripsi</label>
             <textarea name="description"

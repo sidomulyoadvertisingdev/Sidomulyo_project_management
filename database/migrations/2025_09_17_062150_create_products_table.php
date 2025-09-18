@@ -6,30 +6,20 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     *
-     * @return void
-     */
-    public function up()
+    public function up(): void
     {
-Schema::create('products', function (Blueprint $table) {
-    $table->id();
-    $table->string('name');
-    $table->decimal('price', 15, 2)->nullable();
-    $table->text('description')->nullable();
-    $table->timestamps();
-});
-
-
+        Schema::create('products', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');                          // Nama produk
+            $table->enum('type', ['M1', 'M2']);              // Jenis produk
+            $table->integer('stock')->default(0);            // Jumlah stok
+            $table->decimal('unit_price', 15, 2)->default(0);// Harga satuan
+            $table->text('description')->nullable();         // Deskripsi
+            $table->timestamps();
+        });
     }
 
-    /**
-     * Reverse the migrations.
-     *
-     * @return void
-     */
-    public function down()
+    public function down(): void
     {
         Schema::dropIfExists('products');
     }

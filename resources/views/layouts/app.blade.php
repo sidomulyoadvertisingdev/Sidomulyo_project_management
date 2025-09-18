@@ -42,7 +42,8 @@
         ['route'=>'production.index','icon'=>'build','label'=>'Produksi'],
         ['route'=>'keuangan.index','icon'=>'account_balance','label'=>'Keuangan'],
         ['route'=>'delivery_notes.index','icon'=>'local_shipping','label'=>'Surat Jalan'],
-        ['route'=>'clients.index','icon'=>'people','label'=>'List Client'], // ✅ Tambahan
+        ['route'=>'clients.index','icon'=>'people','label'=>'List Client'],
+        ['route'=>'products.index','icon'=>'inventory_2','label'=>'Produk'], // ✅ Tambahan baru
         ['route'=>'profile.edit','icon'=>'person','label'=>'Profile'],
     ];
 @endphp

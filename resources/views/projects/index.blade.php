@@ -22,6 +22,7 @@
                     <th class="p-3 text-left">Nama Project</th>
                     <th class="p-3 text-left">Client</th>
                     <th class="p-3 text-left">Harga Diajukan</th>
+                    <th class="p-3 text-left">Total Harga Produk</th>
                     <th class="p-3 text-left">Status</th>
                     <th class="p-3 text-center">Aksi</th>
                 </tr>
@@ -35,7 +36,7 @@
                         <!-- Client -->
                         <td class="p-3 whitespace-nowrap">{{ $project->client->name ?? '-' }}</td>
 
-                        <!-- Harga -->
+                        <!-- Harga Diajukan -->
                         <td class="p-3 whitespace-nowrap font-semibold text-green-600 dark:text-green-400">
                             @if($project->offer)
                                 Rp {{ number_format($project->offer, 0, ',', '.') }}
@@ -62,6 +63,18 @@
                                         </ul>
                                     @endif
                                 </div>
+                            @endif
+                        </td>
+
+                        <!-- Total Harga Produk -->
+                        <td class="p-3 whitespace-nowrap text-blue-600 dark:text-blue-400 font-semibold">
+                            @php
+                                $totalProduk = $project->products->sum('pivot.total_price') ?? 0;
+                            @endphp
+                            @if($totalProduk > 0)
+                                Rp {{ number_format($totalProduk, 0, ',', '.') }}
+                            @else
+                                -
                             @endif
                         </td>
 
@@ -148,7 +161,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="p-3 text-center text-gray-500 dark:text-gray-400">
+                        <td colspan="6" class="p-3 text-center text-gray-500 dark:text-gray-400">
                             Tidak ada project.
                         </td>
                     </tr>

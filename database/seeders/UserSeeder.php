@@ -13,13 +13,13 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
+        // Membuat atau update user super admin dengan ID = 1
         User::updateOrCreate(
-            ['id' => 1], // ✅ pastikan user dengan ID 1
+            ['id' => 1],
             [
-                'name' => 'Super Admin',
+                'name' => 'PC Dev',
                 'email' => 'superadmin@example.com',
-                'password' => Hash::make('Halaman23'), // ganti dengan password aman
-                // hapus 'is_admin' kalau tidak ada di tabel users
+                'password' => Hash::make('Halaman23'), // 🔑 password bisa diganti
             ]
         );
     }

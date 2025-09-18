@@ -13,6 +13,7 @@ class Invoice extends Model
         'project_id',
         'invoice_number',
         'amount',
+        'ppn',
         'issue_date',
         'due_date',
         'status',
@@ -22,17 +23,31 @@ class Invoice extends Model
         'issue_date' => 'date',
         'due_date'   => 'date',
         'amount'     => 'decimal:2',
+        'ppn'        => 'decimal:2',
     ];
 
     /**
-     * Generate invoice_number otomatis saat create
+     * Booted Events
      */
     protected static function booted()
     {
+        // Generate invoice_number otomatis saat create
         static::creating(function ($invoice) {
             if (empty($invoice->invoice_number)) {
                 $lastId = self::max('id') + 1;
                 $invoice->invoice_number = 'INV-' . str_pad($lastId, 6, '0', STR_PAD_LEFT);
+            }
+
+            // Hitung otomatis PPN 11% dari amount kalau kosong
+            if (empty($invoice->ppn)) {
+                $invoice->ppn = $invoice->amount * 0.11;
+            }
+        });
+
+        // Saat update juga cek PPN
+        static::saving(function ($invoice) {
+            if (empty($invoice->ppn)) {
+                $invoice->ppn = $invoice->amount * 0.11;
             }
         });
     }
