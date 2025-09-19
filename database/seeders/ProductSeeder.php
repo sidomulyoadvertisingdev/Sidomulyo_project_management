@@ -7,30 +7,27 @@ use App\Models\Product;
 
 class ProductSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
         Product::insert([
             [
                 'name'        => 'Website Company Profile',
-                'price'       => 5000000,
                 'description' => 'Pembuatan website profil perusahaan sederhana',
+                'unit_price'  => 5000000, // ✅ gunakan unit_price
                 'created_at'  => now(),
                 'updated_at'  => now(),
             ],
             [
                 'name'        => 'Mobile App',
-                'price'       => 15000000,
                 'description' => 'Aplikasi mobile Android/iOS',
+                'unit_price'  => 15000000, // ✅ gunakan unit_price
                 'created_at'  => now(),
                 'updated_at'  => now(),
             ],
             [
                 'name'        => 'Branding Design',
-                'price'       => 3000000,
                 'description' => 'Logo, kartu nama, dan kebutuhan branding lainnya',
+                'unit_price'  => 3000000, // ✅ gunakan unit_price
                 'created_at'  => now(),
                 'updated_at'  => now(),
             ],

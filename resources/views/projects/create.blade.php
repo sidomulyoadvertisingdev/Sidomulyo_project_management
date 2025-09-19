@@ -1,5 +1,7 @@
 @extends('layouts.app')
 
+@section('title', 'Tambah Project')
+
 @section('content')
 <div class="container mx-auto bg-white dark:bg-gray-800 p-6 rounded shadow">
     <h1 class="text-xl font-bold mb-4 text-gray-700 dark:text-gray-200">Tambah Project</h1>
@@ -93,7 +95,7 @@
                            class="w-full border rounded px-3 py-2">
                 </div>
                 <div class="col-span-2">
-                    <input type="number" id="pcs" placeholder="Jumlah (pcs)" value="1" min="1"
+                    <input type="number" id="quantity" placeholder="Jumlah (pcs)" value="1" min="1"
                            class="w-full border rounded px-3 py-2">
                 </div>
                 <div class="col-span-3 flex justify-end">
@@ -157,12 +159,10 @@
         }
     });
 
-    // Format rupiah
     function formatRupiah(value) {
         return "Rp " + (value).toLocaleString('id-ID');
     }
 
-    // Hitung ulang total
     function updateGrandTotal() {
         grandTotal = 0;
         orderTableBody.querySelectorAll('tr').forEach(row => {
@@ -172,7 +172,6 @@
         grandTotalEl.textContent = formatRupiah(grandTotal);
     }
 
-    // Tambah produk ke tabel
     document.getElementById('addProduct').addEventListener('click', function() {
         let productSelect = document.getElementById('product_id');
         let productId = productSelect.value;
@@ -181,24 +180,26 @@
 
         let dimX = parseFloat(document.getElementById('dim_x').value);
         let dimY = parseFloat(document.getElementById('dim_y').value);
-        let pcs = parseInt(document.getElementById('pcs').value);
+        let quantity = parseInt(document.getElementById('quantity').value);
 
-        if (dimX < 1 || dimY < 1 || pcs < 1) return;
+        if (dimX < 1 || dimY < 1 || quantity < 1) return;
 
-        let totalLuas = dimX * dimY * pcs;
+        let totalLuas = dimX * dimY * quantity;
         let subtotal = productPrice * totalLuas;
 
         let row = document.createElement('tr');
         row.dataset.subtotal = subtotal;
         row.innerHTML = `
-            <td class="border px-3 py-2" title="Dimensi: ${dimX}m x ${dimY}m | ${pcs} pcs = ${totalLuas} m²">
-                <input type="hidden" name="products[][id]" value="${productId}">
-                <input type="hidden" name="products[][dim_x]" value="${dimX}">
-                <input type="hidden" name="products[][dim_y]" value="${dimY}">
-                <input type="hidden" name="products[][pcs]" value="${pcs}">
+            <td class="border px-3 py-2" title="Dimensi: ${dimX}m x ${dimY}m | ${quantity} pcs = ${totalLuas} m²">
+                <input type="hidden" name="product_id[]" value="${productId}">
+                <input type="hidden" name="width[]" value="${dimX}">
+                <input type="hidden" name="height[]" value="${dimY}">
+                <input type="hidden" name="quantity[]" value="${quantity}">
+                <input type="hidden" name="price[]" value="${productPrice}">
+                <input type="hidden" name="total_price[]" value="${subtotal}">
                 ${productName}
             </td>
-            <td class="border px-3 py-2">${pcs} pcs</td>
+            <td class="border px-3 py-2">${quantity} pcs</td>
             <td class="border px-3 py-2">${formatRupiah(productPrice)}</td>
             <td class="border px-3 py-2">${formatRupiah(subtotal)}</td>
             <td class="border px-3 py-2 text-center">
@@ -209,16 +210,14 @@
 
         updateGrandTotal();
 
-        // Event hapus
         row.querySelector('.removeRow').addEventListener('click', function() {
             row.remove();
             updateGrandTotal();
         });
 
-        // reset input
         document.getElementById('dim_x').value = 1;
         document.getElementById('dim_y').value = 1;
-        document.getElementById('pcs').value = 1;
+        document.getElementById('quantity').value = 1;
     });
 </script>
 @endsection

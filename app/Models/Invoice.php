@@ -77,4 +77,17 @@ class Invoice extends Model
     {
         return (float) ($this->amount - $this->amount_paid);
     }
+
+    /* =======================
+     |  ✅ Helpers
+     ======================= */
+    public function isPaid(): bool
+    {
+        return $this->remaining_amount <= 0;
+    }
+
+    public function isOverdue(): bool
+    {
+        return $this->due_date && $this->due_date->isPast() && !$this->isPaid();
+    }
 }

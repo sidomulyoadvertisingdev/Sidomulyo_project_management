@@ -6,21 +6,23 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Run the migrations.
+     */
     public function up(): void
     {
         Schema::table('invoices', function (Blueprint $table) {
-            if (!Schema::hasColumn('invoices', 'approved_at')) {
-                $table->timestamp('approved_at')->nullable()->after('status');
-            }
+            $table->softDeletes(); // menambahkan kolom deleted_at
         });
     }
 
+    /**
+     * Reverse the migrations.
+     */
     public function down(): void
     {
         Schema::table('invoices', function (Blueprint $table) {
-            if (Schema::hasColumn('invoices', 'approved_at')) {
-                $table->dropColumn('approved_at');
-            }
+            $table->dropSoftDeletes();
         });
     }
 };

@@ -16,8 +16,8 @@
     </div>
 
     @php
-        $pph = $invoice->amount * 0.02;
-        $ppn = $invoice->amount * 0.11;
+        $pph = ($invoice->include_pph ?? true) ? $invoice->amount * 0.02 : 0;
+        $ppn = ($invoice->include_ppn ?? true) ? $invoice->amount * 0.11 : 0;
         $total_setelah_pajak = $invoice->amount - $pph + $ppn;
         $sisa = $total_setelah_pajak - $invoice->amount_paid;
     @endphp
@@ -49,8 +49,15 @@
     {{-- Jumlah Tagihan --}}
     <div class="mb-6 space-y-1">
         <p><strong>Nilai Tagihan (Sebelum Pajak):</strong> Rp {{ number_format($invoice->amount, 0, ',', '.') }}</p>
-        <p><strong>PPh 23 (2%):</strong> -Rp {{ number_format($pph, 0, ',', '.') }}</p>
-        <p><strong>PPN (11%):</strong> +Rp {{ number_format($ppn, 0, ',', '.') }}</p>
+
+        @if($invoice->include_pph ?? true)
+            <p><strong>PPh 23 (2%):</strong> -Rp {{ number_format($pph, 0, ',', '.') }}</p>
+        @endif
+
+        @if($invoice->include_ppn ?? true)
+            <p><strong>PPN (11%):</strong> +Rp {{ number_format($ppn, 0, ',', '.') }}</p>
+        @endif
+
         <p>
             <strong>Total Setelah Pajak:</strong>
             <span class="font-bold text-blue-600">Rp {{ number_format($total_setelah_pajak, 0, ',', '.') }}</span>
@@ -61,6 +68,33 @@
             <span class="text-red-600 font-bold">Rp {{ number_format($sisa, 0, ',', '.') }}</span>
         </p>
     </div>
+
+    {{-- Produk dalam Invoice --}}
+    <h3 class="text-lg font-bold mt-6 mb-2">📦 Produk dalam Invoice</h3>
+    @if($invoice->project && $invoice->project->products->count() > 0)
+        <table class="w-full border-collapse text-sm mb-6">
+            <thead class="bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+                <tr>
+                    <th class="p-2 text-left">Produk</th>
+                    <th class="p-2 text-left">Qty</th>
+                    <th class="p-2 text-left">Harga Satuan</th>
+                    <th class="p-2 text-left">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($invoice->project->products as $product)
+                    <tr class="border-t dark:border-gray-600">
+                        <td class="p-2">{{ $product->name }}</td>
+                        <td class="p-2">{{ $product->pivot->quantity }}</td>
+                        <td class="p-2">Rp {{ number_format($product->pivot->price, 0, ',', '.') }}</td>
+                        <td class="p-2 font-semibold">Rp {{ number_format($product->pivot->total_price, 0, ',', '.') }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @else
+        <p class="text-gray-500"><em>Tidak ada produk yang tercatat.</em></p>
+    @endif
 
     {{-- Riwayat Pembayaran --}}
     <h3 class="text-lg font-bold mt-6 mb-2">📜 Riwayat Pembayaran</h3>
@@ -78,8 +112,8 @@
             <tbody>
                 @foreach($invoice->payments as $payment)
                     <tr class="border-t dark:border-gray-600">
-                        <td class="p-2">{{ $payment->payment_date->format('d M Y') }}</td>
-                        <td class="p-2">Rp {{ number_format($payment->amount, 0, ',', '.') }}</td>
+                        <td class="p-2">{{ $payment->formatted_date }}</td>
+                        <td class="p-2 text-green-600 font-semibold">{{ $payment->formatted_amount }}</td>
                         <td class="p-2">{{ $payment->method ?? '-' }}</td>
                         <td class="p-2">{{ $payment->notes ?? '-' }}</td>
                         <td class="p-2">{{ $payment->user->name ?? '-' }}</td>
@@ -92,10 +126,16 @@
     @endif
 
     {{-- Back Button --}}
-    <div class="mt-6">
+    <div class="mt-6 flex gap-2">
         <a href="{{ route('invoices.index') }}" class="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700">
             🔙 Kembali
         </a>
+        @if($invoice->status !== 'paid')
+            <a href="{{ route('invoices.process', $invoice->id) }}" 
+               class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">
+                ➕ Tambah Pembayaran
+            </a>
+        @endif
     </div>
 </div>
 @endsection

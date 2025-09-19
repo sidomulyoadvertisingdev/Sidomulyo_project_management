@@ -49,12 +49,6 @@
             </thead>
             <tbody>
                 @forelse($invoices as $invoice)
-                    @php
-                        $pph = $invoice->amount * 0.02;
-                        $ppn = $invoice->amount * 0.11;
-                        $total_setelah_pajak = $invoice->amount - $pph + $ppn;
-                        $sisa = $total_setelah_pajak - $invoice->amount_paid;
-                    @endphp
                     <tr class="border-b dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700">
                         <td class="p-3">{{ $invoice->id }}</td>
                         <td class="p-3">{{ $invoice->project->name ?? '-' }}</td>
@@ -63,7 +57,7 @@
 
                         {{-- Total Setelah Pajak --}}
                         <td class="p-3 font-semibold text-gray-800 dark:text-gray-200 text-right">
-                            Rp {{ number_format($total_setelah_pajak, 0, ',', '.') }}
+                            Rp {{ number_format($invoice->total_after_tax, 0, ',', '.') }}
                         </td>
 
                         {{-- Dibayar --}}
@@ -73,32 +67,37 @@
 
                         {{-- Sisa --}}
                         <td class="p-3 font-semibold text-red-600 dark:text-red-400 text-right">
-                            Rp {{ number_format($sisa, 0, ',', '.') }}
+                            Rp {{ number_format($invoice->remaining_amount, 0, ',', '.') }}
                         </td>
 
                         {{-- Status --}}
                         <td class="p-3">
-                            <span class="px-2 py-1 rounded text-xs font-semibold
-                                @if($invoice->status === 'unpaid') bg-red-100 text-red-700 dark:bg-red-700 dark:text-red-100
-                                @elseif($invoice->status === 'partial') bg-yellow-100 text-yellow-700 dark:bg-yellow-700 dark:text-yellow-100
-                                @elseif($invoice->status === 'paid') bg-green-100 text-green-700 dark:bg-green-700 dark:text-green-100
-                                @else bg-gray-100 text-gray-700 dark:bg-gray-600 dark:text-gray-200
-                                @endif">
-                                {{ ucfirst($invoice->status) }}
-                            </span>
+                            @if($invoice->isPaid())
+                                <span class="px-2 py-1 rounded text-xs font-semibold bg-green-100 text-green-700 dark:bg-green-700 dark:text-green-100">
+                                    Lunas
+                                </span>
+                            @elseif($invoice->isOverdue())
+                                <span class="px-2 py-1 rounded text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-700 dark:text-red-100">
+                                    Terlambat
+                                </span>
+                            @else
+                                <span class="px-2 py-1 rounded text-xs font-semibold bg-yellow-100 text-yellow-700 dark:bg-yellow-700 dark:text-yellow-100">
+                                    Belum Lunas
+                                </span>
+                            @endif
                         </td>
 
                         <td class="p-3">{{ $invoice->created_at->format('d/m/Y') }}</td>
 
                         {{-- Aksi --}}
                         <td class="p-3 text-center space-x-1">
-                            @if($invoice->status !== 'paid')
+                            @if(!$invoice->isPaid())
                                 <a href="{{ route('invoices.process', $invoice->id) }}"
                                    class="px-3 py-1 bg-green-500 text-white text-sm rounded hover:bg-green-600">
                                     Process
                                 </a>
                             @endif
-                            <a href="{{ route('invoices.detail', $invoice->id) }}"
+                            <a href="{{ route('invoices.show', $invoice->id) }}"
                                class="px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600">
                                 Detail
                             </a>

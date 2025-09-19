@@ -201,6 +201,14 @@ Route::middleware(['auth', 'can:manage_users'])->prefix('admin')->name('admin.')
 
 Route::resource('clients', ClientController::class);
 
+Route::prefix('projects/{project}')->group(function () {
+    Route::post('/products', [App\Http\Controllers\ProjectProductController::class, 'store'])
+        ->name('projects.products.store');
+
+    Route::delete('/products/{projectProduct}', [App\Http\Controllers\ProjectProductController::class, 'destroy'])
+        ->name('projects.products.destroy');
+});
+
 
 // =========================
 // Auth scaffolding

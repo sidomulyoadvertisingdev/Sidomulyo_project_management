@@ -16,25 +16,39 @@ class Payment extends Model
         'payment_date',
         'method',
         'notes',
-        'status', // tambahkan kalau pakai status (pending, approved, rejected)
+        'status', // optional: pending, approved, rejected
     ];
 
-    /**
-     * Casting kolom agar otomatis jadi Carbon instance
-     */
     protected $casts = [
+        'amount'       => 'decimal:2',
         'payment_date' => 'date',
     ];
 
-    // 🔗 Relasi ke Invoice
+    /* =======================
+     | 🔗 Relasi
+     ======================= */
     public function invoice()
     {
         return $this->belongsTo(Invoice::class);
     }
 
-    // 🔗 Relasi ke User (si pencatat pembayaran)
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    /* =======================
+     | 🧮 Accessors
+     ======================= */
+    public function getFormattedAmountAttribute(): string
+    {
+        return 'Rp ' . number_format($this->amount, 0, ',', '.');
+    }
+
+    public function getFormattedDateAttribute(): string
+    {
+        return $this->payment_date
+            ? $this->payment_date->format('d/m/Y')
+            : '-';
     }
 }

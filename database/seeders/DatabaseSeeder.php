@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
+use Illuminate\Database\Seeder;
 use App\Models\Production;
 use App\Models\Project;
-use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
@@ -13,20 +13,23 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // ✅ Jalankan seeder-seeder utama
         $this->call([
             RoleSeeder::class,
             PermissionSeeder::class,
             SuperAdminSeeder::class,
-            ProjectSeeder::class,   // ✅ pastikan ada
-            ProductSeeder::class,   // ✅ tambahkan seeder produk default
+            ClientSeeder::class,     // kalau ada client bawaan
+            UserSeeder::class,       // kalau ada user tambahan
+            ProjectSeeder::class,    // seeder project contoh
+            ProductSeeder::class,    // seeder produk dengan unit_price
         ]);
 
-        // Buat 1 production default dari project pertama
+        // ✅ Buat produksi default untuk project pertama (jika ada)
         if (Project::first()) {
-            Production::create([
-                'project_id' => Project::first()->id,
-                'status'     => 'pending',
-            ]);
+            Production::firstOrCreate(
+                ['project_id' => Project::first()->id],
+                ['status' => 'pending']
+            );
         }
     }
 }

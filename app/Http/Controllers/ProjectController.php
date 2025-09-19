@@ -7,6 +7,7 @@ use App\Models\Client;
 use App\Models\User;
 use App\Models\Invoice;
 use App\Models\Product;
+use App\Models\ProjectNegotiation; // ✅ tambahkan model ini
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -18,7 +19,7 @@ class ProjectController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Project::with(['client', 'owner']);
+        $query = Project::with(['client', 'owner', 'products', 'projectProducts.product']);
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -62,53 +63,63 @@ class ProjectController extends Controller
             'description' => 'nullable|string',
             'client_id'   => 'nullable|exists:clients,id',
             'user_id'     => 'required|exists:users,id',
-            'offer'       => 'nullable|numeric|min:0',
             'terms'       => 'nullable|string',
             'start_date'  => 'nullable|date',
             'end_date'    => 'nullable|date|after_or_equal:start_date',
-
-            // validasi produk (id tidak lagi required_with)
-            'products'            => 'nullable|array',
-            'products.*.id'       => 'nullable|exists:products,id',
-            'products.*.quantity' => 'nullable|integer|min:1',
-            'products.*.width'    => 'nullable|numeric|min:0',
-            'products.*.height'   => 'nullable|numeric|min:0',
         ]);
 
         $validated['status'] = 'pengajuan';
 
-        $project = Project::create($validated);
+        DB::transaction(function () use ($validated, $request) {
+            $project = Project::create($validated);
 
-        if (!empty($validated['products'])) {
-            $sync = [];
-            foreach ($validated['products'] as $p) {
-                if (empty($p['id'])) continue; // lewati baris kosong
+            $grandTotal = 0;
 
-                $product = Product::find($p['id']);
-                if (!$product) continue;
+            // === Produk lama (pivot) ===
+            if ($request->has('products')) {
+                $sync = [];
+                foreach ($request->products as $p) {
+                    if (empty($p['id'])) continue;
 
-                $width  = $p['width'] ?? 1;
-                $height = $p['height'] ?? 1;
-                $pcs    = $p['quantity'] ?? 1;
+                    $total = $p['total_price'] ?? 0;
+                    $grandTotal += $total;
 
-                $luas      = $width * $height;
-                $totalLuas = $luas * $pcs;
-                $harga     = $product->unit_price ?? 0;
-                $total     = $harga * $totalLuas;
-
-                $sync[$p['id']] = [
-                    'quantity'    => $pcs,
-                    'width'       => $width,
-                    'height'      => $height,
-                    'total_area'  => $totalLuas,
-                    'price'       => $harga,
-                    'total_price' => $total,
-                ];
+                    $sync[$p['id']] = [
+                        'quantity'    => $p['quantity'] ?? 1,
+                        'width'       => $p['width'] ?? 0,
+                        'height'      => $p['height'] ?? 0,
+                        'total_area'  => $p['total_area'] ?? 0,
+                        'price'       => $p['price'] ?? 0,
+                        'total_price' => $total,
+                    ];
+                }
+                if (!empty($sync)) {
+                    $project->products()->sync($sync);
+                }
             }
-            if (!empty($sync)) {
-                $project->products()->sync($sync);
+
+            // === Produk baru (project_products) ===
+            if ($request->has('product_id')) {
+                foreach ($request->product_id as $index => $productId) {
+                    if (!$productId) continue;
+
+                    $total = $request->total_price[$index] ?? 0;
+                    $grandTotal += $total;
+
+                    $project->projectProducts()->create([
+                        'product_id'  => $productId,
+                        'quantity'    => $request->quantity[$index] ?? 1,
+                        'width'       => $request->width[$index] ?? 0,
+                        'height'      => $request->height[$index] ?? 0,
+                        'total_area'  => $request->total_area[$index] ?? 0,
+                        'price'       => $request->price[$index] ?? 0,
+                        'total_price' => $total,
+                    ]);
+                }
             }
-        }
+
+            $project->update(['offer' => $grandTotal]);
+        });
 
         return redirect()->route('projects.index')
             ->with('success', 'Project berhasil dibuat.');
@@ -124,6 +135,8 @@ class ProjectController extends Controller
         $marketings = User::where('role', 'marketing')->get();
         $products   = Product::all();
 
+        $project->load('products', 'projectProducts.product');
+
         return view('projects.edit', compact('project', 'clients', 'users', 'marketings', 'products'));
     }
 
@@ -137,49 +150,62 @@ class ProjectController extends Controller
             'description' => 'nullable|string',
             'client_id'   => 'nullable|exists:clients,id',
             'user_id'     => 'required|exists:users,id',
-            'offer'       => 'nullable|numeric|min:0',
             'terms'       => 'nullable|string',
             'status'      => 'required|in:pengajuan,negosiasi,deal,progress,completed,on_hold,cancelled',
             'start_date'  => 'nullable|date',
             'end_date'    => 'nullable|date|after_or_equal:start_date',
-
-            'products'            => 'nullable|array',
-            'products.*.id'       => 'nullable|exists:products,id',
-            'products.*.quantity' => 'nullable|integer|min:1',
-            'products.*.width'    => 'nullable|numeric|min:0',
-            'products.*.height'   => 'nullable|numeric|min:0',
         ]);
 
-        $project->update($validated);
+        DB::transaction(function () use ($validated, $project, $request) {
+            $project->update($validated);
 
-        if (!empty($validated['products'])) {
+            $grandTotal = 0;
+
+            // === Produk lama (pivot) ===
             $sync = [];
-            foreach ($validated['products'] as $p) {
-                if (empty($p['id'])) continue;
+            if ($request->has('products')) {
+                foreach ($request->products as $p) {
+                    if (empty($p['id'])) continue;
 
-                $product = Product::find($p['id']);
-                if (!$product) continue;
+                    $total = $p['total_price'] ?? 0;
+                    $grandTotal += $total;
 
-                $width  = $p['width'] ?? 1;
-                $height = $p['height'] ?? 1;
-                $pcs    = $p['quantity'] ?? 1;
-
-                $luas      = $width * $height;
-                $totalLuas = $luas * $pcs;
-                $harga     = $product->unit_price ?? 0;
-                $total     = $harga * $totalLuas;
-
-                $sync[$p['id']] = [
-                    'quantity'    => $pcs,
-                    'width'       => $width,
-                    'height'      => $height,
-                    'total_area'  => $totalLuas,
-                    'price'       => $harga,
-                    'total_price' => $total,
-                ];
+                    $sync[$p['id']] = [
+                        'quantity'    => $p['quantity'] ?? 1,
+                        'width'       => $p['width'] ?? 0,
+                        'height'      => $p['height'] ?? 0,
+                        'total_area'  => $p['total_area'] ?? 0,
+                        'price'       => $p['price'] ?? 0,
+                        'total_price' => $total,
+                    ];
+                }
+                $project->products()->sync($sync);
             }
-            $project->products()->sync($sync);
-        }
+
+            // === Produk baru (project_products) ===
+            $project->projectProducts()->delete();
+
+            if ($request->has('product_id')) {
+                foreach ($request->product_id as $index => $productId) {
+                    if (!$productId) continue;
+
+                    $total = $request->total_price[$index] ?? 0;
+                    $grandTotal += $total;
+
+                    $project->projectProducts()->create([
+                        'product_id'  => $productId,
+                        'quantity'    => $request->quantity[$index] ?? 1,
+                        'width'       => $request->width[$index] ?? 0,
+                        'height'      => $request->height[$index] ?? 0,
+                        'total_area'  => $request->total_area[$index] ?? 0,
+                        'price'       => $request->price[$index] ?? 0,
+                        'total_price' => $total,
+                    ]);
+                }
+            }
+
+            $project->update(['offer' => $grandTotal]);
+        });
 
         return redirect()->route('projects.index')
             ->with('success', 'Project berhasil diperbarui.');
@@ -261,7 +287,7 @@ class ProjectController extends Controller
      */
     public function exportPdf($id)
     {
-        $project = Project::with('client', 'products')->findOrFail($id);
+        $project = Project::with(['client', 'products', 'projectProducts.product'])->findOrFail($id);
         $pdf     = Pdf::loadView('pdf.project-detail', compact('project'));
 
         return $pdf->download("project_{$project->id}.pdf");
@@ -286,6 +312,16 @@ class ProjectController extends Controller
             'notes' => 'nullable|string',
         ]);
 
+        // ✅ Simpan history ke tabel project_negotiations
+        ProjectNegotiation::create([
+            'project_id' => $project->id,
+            'offer'      => $validated['offer'],
+            'terms'      => $validated['terms'] ?? null,
+            'notes'      => $validated['notes'] ?? null,
+            'user_id'    => auth()->id(),
+        ]);
+
+        // Update project utama
         $project->update([
             'offer'  => $validated['offer'],
             'terms'  => $validated['terms'] ?? null,
@@ -294,7 +330,7 @@ class ProjectController extends Controller
         ]);
 
         return redirect()->route('projects.index')
-            ->with('success', 'Project berhasil masuk tahap negosiasi.');
+            ->with('success', 'Project berhasil masuk tahap negosiasi & history dicatat.');
     }
 
     /**
@@ -302,7 +338,7 @@ class ProjectController extends Controller
      */
     public function show(Project $project)
     {
-        $project->load('products');
+        $project->load('products', 'projectProducts.product', 'negotiations.user'); // ✅ load history negosiasi
         return view('projects.show', compact('project'));
     }
 

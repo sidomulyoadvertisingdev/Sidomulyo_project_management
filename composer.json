@@ -7,7 +7,6 @@
     "require": {
         "php": "^8.0.2",
         "barryvdh/laravel-dompdf": "^2.2",
-        "blade-ui-kit/blade-ui-kit": "^0.4.0",
         "guzzlehttp/guzzle": "^7.2",
         "inertiajs/inertia-laravel": "^0.6.8",
         "laravel/framework": "^9.19",
@@ -27,7 +26,6 @@
         "laravel/sail": "^1.0.1",
         "mockery/mockery": "^1.4.4",
         "nunomaduro/collision": "^6.4",
-        "nunomaduro/larastan": "^2.11",
         "pestphp/pest": "^1.22",
         "pestphp/pest-plugin-laravel": "^1.2",
         "spatie/laravel-ignition": "^1.0"

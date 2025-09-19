@@ -9,15 +9,8 @@
     </h1>
 
     @php
-        // Hitung pajak
         $pph = $invoice->amount * 0.02; // PPh 23
         $ppn = $invoice->amount * 0.11; // PPN 11%
-
-        // Total setelah pajak
-        $total_setelah_pajak = $invoice->amount - $pph + $ppn;
-
-        // Sisa pembayaran (tanpa double count PPN)
-        $sisa = $total_setelah_pajak - $invoice->amount_paid;
     @endphp
 
     {{-- Info singkat invoice --}}
@@ -26,18 +19,33 @@
         <p><strong>Client:</strong> {{ $invoice->project->client->name ?? '-' }}</p>
 
         <p><strong>Nilai Tagihan (Sebelum Pajak):</strong> Rp {{ number_format($invoice->amount, 0, ',', '.') }}</p>
-        <p><strong>PPh 23 (2%):</strong> -Rp {{ number_format($pph, 0, ',', '.') }}</p>
-        <p><strong>PPN (11%):</strong> +Rp {{ number_format($ppn, 0, ',', '.') }}</p>
+
+        {{-- Checkbox Pajak --}}
+        <div class="flex items-center gap-2">
+            <input type="checkbox" id="exclude_pph" class="h-4 w-4">
+            <label for="exclude_pph" class="text-sm text-gray-700 dark:text-gray-200">
+                Abaikan PPh 23 (2%)
+            </label>
+        </div>
+        <div class="flex items-center gap-2">
+            <input type="checkbox" id="exclude_ppn" class="h-4 w-4">
+            <label for="exclude_ppn" class="text-sm text-gray-700 dark:text-gray-200">
+                Abaikan PPN (11%)
+            </label>
+        </div>
+
+        <p><strong>PPh 23 (2%):</strong> <span id="pph_text">-Rp {{ number_format($pph, 0, ',', '.') }}</span></p>
+        <p><strong>PPN (11%):</strong> <span id="ppn_text">+Rp {{ number_format($ppn, 0, ',', '.') }}</span></p>
         <p><strong>Total Setelah Pajak:</strong> 
-            <span class="font-bold text-blue-600">
-                Rp {{ number_format($total_setelah_pajak, 0, ',', '.') }}
+            <span id="total_text" class="font-bold text-blue-600">
+                Rp {{ number_format($invoice->amount - $pph + $ppn, 0, ',', '.') }}
             </span>
         </p>
 
         <p><strong>Sudah Dibayar:</strong> Rp {{ number_format($invoice->amount_paid, 0, ',', '.') }}</p>
         <p><strong>Sisa:</strong> 
-            <span class="text-red-600 font-bold">
-                Rp {{ number_format($sisa, 0, ',', '.') }}
+            <span id="sisa_text" class="text-red-600 font-bold">
+                Rp {{ number_format(($invoice->amount - $pph + $ppn) - $invoice->amount_paid, 0, ',', '.') }}
             </span>
         </p>
     </div>
@@ -57,9 +65,19 @@
                    class="w-full border rounded px-2 py-1 dark:bg-gray-800 dark:text-gray-100">
         </div>
         <div>
-            <label class="block font-medium">Metode</label>
-            <input type="text" name="method" 
-                   class="w-full border rounded px-2 py-1 dark:bg-gray-800 dark:text-gray-100">
+            <label class="block font-medium">Metode Pembayaran</label>
+            <select name="method" class="w-full border rounded px-2 py-1 dark:bg-gray-800 dark:text-gray-100" required>
+                <option value="">-- Pilih Bank --</option>
+                <option value="BCA" {{ old('method') == 'BCA' ? 'selected' : '' }}>
+                    BCA - 123455689 a.n. Sidomulyo Project
+                </option>
+                <option value="BRI" {{ old('method') == 'BRI' ? 'selected' : '' }}>
+                    BRI - a.n. Sidomulyo Project
+                </option>
+                <option value="Mandiri" {{ old('method') == 'Mandiri' ? 'selected' : '' }}>
+                    Mandiri - a.n. Sidomulyo Project
+                </option>
+            </select>
         </div>
         <div>
             <label class="block font-medium">Catatan</label>
@@ -77,4 +95,32 @@
         </a>
     </div>
 </div>
+
+{{-- Script hitung ulang pajak --}}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const excludePph = document.getElementById("exclude_pph");
+        const excludePpn = document.getElementById("exclude_ppn");
+
+        const pphValue = {{ $pph }};
+        const ppnValue = {{ $ppn }};
+        const amount = {{ $invoice->amount }};
+        const paid = {{ $invoice->amount_paid }};
+
+        function updateTotals() {
+            let pph = excludePph.checked ? 0 : pphValue;
+            let ppn = excludePpn.checked ? 0 : ppnValue;
+            let total = amount - pph + ppn;
+            let sisa = total - paid;
+
+            document.getElementById("pph_text").innerText = (pph > 0 ? "-Rp " : "Rp 0") + new Intl.NumberFormat('id-ID').format(pph);
+            document.getElementById("ppn_text").innerText = (ppn > 0 ? "+Rp " : "Rp 0") + new Intl.NumberFormat('id-ID').format(ppn);
+            document.getElementById("total_text").innerText = "Rp " + new Intl.NumberFormat('id-ID').format(total);
+            document.getElementById("sisa_text").innerText = "Rp " + new Intl.NumberFormat('id-ID').format(sisa);
+        }
+
+        excludePph.addEventListener("change", updateTotals);
+        excludePpn.addEventListener("change", updateTotals);
+    });
+</script>
 @endsection

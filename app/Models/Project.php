@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Project extends Model
 {
-    use SoftDeletes;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'client_id',
@@ -16,66 +17,46 @@ class Project extends Model
         'description',
         'offer',
         'terms',
+        'status',
         'start_date',
         'end_date',
-        'status',
     ];
 
-    protected $casts = [
-        'terms'      => 'array',
-        'start_date' => 'date',
-        'end_date'   => 'date',
-    ];
-
-    protected $dates = ['deleted_at'];
-
-    // Relasi
+    // 🔗 Relasi ke Client
     public function client()
     {
         return $this->belongsTo(Client::class);
     }
 
+    // 🔗 Relasi ke User (pemilik/marketing)
     public function owner()
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    // 🔗 Relasi ke Produk melalui pivot project_products
+    public function products()
+    {
+        return $this->belongsToMany(Product::class, 'project_products')
+            ->withPivot(['quantity', 'width', 'height', 'total_area', 'price', 'total_price'])
+            ->withTimestamps();
+    }
+
+    // ✅ Relasi langsung ke tabel pivot (project_products)
+    public function projectProducts()
+    {
+        return $this->hasMany(ProjectProduct::class);
+    }
+
+    // 🔗 Relasi ke Invoice
     public function invoices()
     {
         return $this->hasMany(Invoice::class);
     }
 
-    public function expenses()
-    {
-        return $this->hasMany(Expense::class);
-    }
+    public function negotiations()
+{
+    return $this->hasMany(ProjectNegotiation::class);
+}
 
-    public function progressUpdates()
-    {
-        return $this->hasMany(ProgressUpdate::class);
-    }
-
-    public function mobilityCosts()
-    {
-        return $this->hasMany(MobilityCost::class);
-    }
-
-    public function manpowerInvites()
-    {
-        return $this->hasMany(ManpowerInvite::class);
-    }
-
-    public function products()
-    {
-        return $this->belongsToMany(Product::class, 'project_product')
-                    ->withPivot([
-                        'quantity',
-                        'width',
-                        'height',
-                        'total_area',
-                        'price',
-                        'total_price'
-                    ])
-                    ->withTimestamps();
-    }
 }

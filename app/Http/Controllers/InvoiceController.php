@@ -122,26 +122,26 @@ class InvoiceController extends Controller
         $validated = $request->validate([
             'amount'       => 'required|numeric|min:1',
             'payment_date' => 'required|date',
-            'method'       => 'nullable|string|max:50',
+            'method'       => 'required|string|in:BCA,BRI,Mandiri',
             'notes'        => 'nullable|string',
         ]);
 
-        Payment::create([
-            'invoice_id'   => $invoice->id,
+        // Simpan pembayaran baru
+        $invoice->payments()->create([
             'amount'       => $validated['amount'],
             'payment_date' => $validated['payment_date'],
-            'method'       => $validated['method'] ?? null,
+            'method'       => $validated['method'],
             'notes'        => $validated['notes'] ?? null,
             'user_id'      => auth()->id(),
         ]);
 
-        // Hitung ulang status
+        // Hitung ulang status invoice
         $amountPaid = $invoice->payments()->sum('amount');
 
         if ($amountPaid >= $invoice->amount) {
             $invoice->status = 'paid';
         } elseif ($amountPaid > 0 && $amountPaid < $invoice->amount) {
-            $invoice->status = 'partial'; // DP
+            $invoice->status = 'partial';
         } else {
             $invoice->status = 'unpaid';
         }
@@ -152,7 +152,7 @@ class InvoiceController extends Controller
         if (in_array($invoice->status, ['partial', 'paid'])) {
             Production::firstOrCreate(
                 ['project_id' => $invoice->project_id],
-                ['status' => 'pending'] // default status produksi
+                ['status' => 'pending']
             );
         }
 
@@ -177,4 +177,10 @@ class InvoiceController extends Controller
         $invoice = Invoice::with(['project.client'])->findOrFail($id);
         return view('invoices.process', compact('invoice'));
     }
+
+    public function show($id)
+{
+    return $this->detail($id);
+}
+
 }

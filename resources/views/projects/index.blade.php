@@ -21,8 +21,7 @@
                 <tr>
                     <th class="p-3 text-left">Nama Project</th>
                     <th class="p-3 text-left">Client</th>
-                    <th class="p-3 text-left">Harga Diajukan</th>
-                    <th class="p-3 text-left">Total Harga Produk</th>
+                    <th class="p-3 text-left">Total Harga</th>
                     <th class="p-3 text-left">Status</th>
                     <th class="p-3 text-center">Aksi</th>
                 </tr>
@@ -36,46 +35,9 @@
                         <!-- Client -->
                         <td class="p-3 whitespace-nowrap">{{ $project->client->name ?? '-' }}</td>
 
-                        <!-- Harga Diajukan -->
+                        <!-- Total Harga (sama dengan harga diajukan/offer) -->
                         <td class="p-3 whitespace-nowrap font-semibold text-green-600 dark:text-green-400">
-                            @if($project->offer)
-                                Rp {{ number_format($project->offer, 0, ',', '.') }}
-                            @else
-                                -
-                            @endif
-
-                            {{-- rincian negosiasi --}}
-                            @if($project->status === 'negosiasi' && $project->terms)
-                                <div class="mt-1 text-xs text-gray-600 dark:text-gray-300">
-                                    <strong>Rincian:</strong>
-                                    @php
-                                        $terms = json_decode($project->terms, true);
-                                    @endphp
-                                    @if(is_array($terms))
-                                        <ul class="list-disc list-inside">
-                                            @foreach($terms as $term)
-                                                <li>
-                                                    {{ ucfirst($term['type'] ?? '-') }}:
-                                                    {{ $term['percent'] ?? 0 }}%
-                                                    ({{ $term['due_days'] ?? '-' }} hari)
-                                                </li>
-                                            @endforeach
-                                        </ul>
-                                    @endif
-                                </div>
-                            @endif
-                        </td>
-
-                        <!-- Total Harga Produk -->
-                        <td class="p-3 whitespace-nowrap text-blue-600 dark:text-blue-400 font-semibold">
-                            @php
-                                $totalProduk = $project->products->sum('pivot.total_price') ?? 0;
-                            @endphp
-                            @if($totalProduk > 0)
-                                Rp {{ number_format($totalProduk, 0, ',', '.') }}
-                            @else
-                                -
-                            @endif
+                            Rp {{ number_format($project->offer ?? 0, 0, ',', '.') }}
                         </td>
 
                         <!-- Status -->
@@ -94,34 +56,12 @@
                         <!-- Aksi -->
                         <td class="p-3">
                             <div class="flex flex-wrap gap-2 justify-center">
-                                @if($project->status === 'cancelled')
-                                    {{-- Cancelled → hanya hapus & detail --}}
-                                    @can('delete_project')
-                                        <form action="{{ route('projects.destroy', $project->id) }}" method="POST"
-                                              onsubmit="return confirm('Hapus project ini secara permanen?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit"
-                                                    class="px-3 py-1 rounded bg-red-600 text-white text-xs md:text-sm hover:bg-red-700 transition">
-                                                🗑️ Hapus
-                                            </button>
-                                        </form>
-                                    @endcan
+                                <a href="{{ route('projects.show', $project->id) }}"
+                                   class="px-3 py-1 rounded bg-indigo-600 text-white text-xs md:text-sm hover:bg-indigo-700 transition">
+                                    📋 Detail
+                                </a>
 
-                                    <a href="{{ route('projects.show', $project->id) }}"
-                                       class="px-3 py-1 rounded bg-indigo-600 text-white text-xs md:text-sm hover:bg-indigo-700 transition">
-                                        📋 Detail
-                                    </a>
-
-                                @elseif($project->status === 'deal')
-                                    {{-- Deal → hanya tampil tombol Detail --}}
-                                    <a href="{{ route('projects.show', $project->id) }}"
-                                       class="px-3 py-1 rounded bg-indigo-600 text-white text-xs md:text-sm hover:bg-indigo-700 transition">
-                                        📋 Detail
-                                    </a>
-
-                                @else
-                                    {{-- Status normal --}}
+                                @if($project->status !== 'deal' && $project->status !== 'cancelled')
                                     @can('negosiasi_project')
                                         <a href="{{ route('projects.negosiasi', $project->id) }}"
                                            class="px-3 py-1 rounded bg-yellow-500 text-white text-xs md:text-sm hover:bg-yellow-600 transition">
@@ -150,18 +90,25 @@
                                             </button>
                                         </form>
                                     @endcan
-
-                                    <a href="{{ route('projects.show', $project->id) }}"
-                                       class="px-3 py-1 rounded bg-indigo-600 text-white text-xs md:text-sm hover:bg-indigo-700 transition">
-                                        📋 Detail
-                                    </a>
                                 @endif
+
+                                @can('delete_project')
+                                    <form action="{{ route('projects.destroy', $project->id) }}" method="POST"
+                                          onsubmit="return confirm('Hapus project ini secara permanen?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit"
+                                                class="px-3 py-1 rounded bg-red-600 text-white text-xs md:text-sm hover:bg-red-700 transition">
+                                            🗑️ Hapus
+                                        </button>
+                                    </form>
+                                @endcan
                             </div>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="p-3 text-center text-gray-500 dark:text-gray-400">
+                        <td colspan="5" class="p-3 text-center text-gray-500 dark:text-gray-400">
                             Tidak ada project.
                         </td>
                     </tr>
