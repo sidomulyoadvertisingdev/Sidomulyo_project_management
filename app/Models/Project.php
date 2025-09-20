@@ -54,9 +54,15 @@ class Project extends Model
         return $this->hasMany(Invoice::class);
     }
 
+    // 🔗 Relasi ke Negosiasi
     public function negotiations()
-{
-    return $this->hasMany(ProjectNegotiation::class);
-}
+    {
+        return $this->hasMany(ProjectNegotiation::class);
+    }
 
+    // ✅ Relasi ke Pengeluaran (Expense)
+    public function expenses()
+    {
+        return $this->hasMany(Expense::class);
+    }
 }

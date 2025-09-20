@@ -1,136 +1,69 @@
 @extends('layouts.app')
 
-@section('title', '📊 Dashboard')
+@section('title', '📊 Dasbor')
 
 @section('content')
-<div class="p-6 space-y-6">
+<div class="p-4 lg:p-6 space-y-6">
 
-    <!-- Ringkasan Bisnis -->
+
+    <!-- Kartu Ringkasan -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white dark:bg-gray-800 p-4 rounded shadow">
-            <p class="text-gray-500 text-sm">Pendapatan</p>
-            <p class="text-2xl font-bold text-green-600">
+        <div class="bg-white dark:bg-gray-800 p-4 rounded-full shadow text-center">
+            <p class="text-xs sm:text-sm text-gray-500">Total Pemasukan</p>
+            <p class="text-base sm:text-lg lg:text-xl font-bold text-green-600">
                 Rp {{ number_format($income, 0, ',', '.') }}
             </p>
         </div>
-        <div class="bg-white dark:bg-gray-800 p-4 rounded shadow">
-            <p class="text-gray-500 text-sm">Pengeluaran</p>
-            <p class="text-2xl font-bold text-red-600">
+        <div class="bg-white dark:bg-gray-800 p-4 rounded-full shadow text-center">
+            <p class="text-xs sm:text-sm text-gray-500">Total Pengeluaran</p>
+            <p class="text-base sm:text-lg lg:text-xl font-bold text-red-600">
                 Rp {{ number_format($expenses, 0, ',', '.') }}
             </p>
         </div>
-        <div class="bg-white dark:bg-gray-800 p-4 rounded shadow">
-            <p class="text-gray-500 text-sm">Laba Kotor</p>
-            <p class="text-2xl font-bold text-blue-600">
+        <div class="bg-white dark:bg-gray-800 p-4 rounded-full shadow text-center">
+            <p class="text-xs sm:text-sm text-gray-500">Laba Kotor</p>
+            <p class="text-base sm:text-lg lg:text-xl font-bold text-blue-600">
                 Rp {{ number_format($grossProfit, 0, ',', '.') }}
             </p>
         </div>
-        <div class="bg-white dark:bg-gray-800 p-4 rounded shadow">
-            <p class="text-gray-500 text-sm">Laba Bersih</p>
-            <p class="text-2xl font-bold text-indigo-600">
+        <div class="bg-white dark:bg-gray-800 p-4 rounded-full shadow text-center">
+            <p class="text-xs sm:text-sm text-gray-500">Laba Bersih</p>
+            <p class="text-base sm:text-lg lg:text-xl font-bold text-indigo-600">
                 Rp {{ number_format($netProfit, 0, ',', '.') }}
             </p>
         </div>
     </div>
 
-    <!-- Grafik -->
+    <!-- Area Grafik -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white dark:bg-gray-800 p-4 rounded shadow h-80 relative">
-            <div class="flex justify-between items-center mb-2">
-                <h3 class="font-semibold text-gray-700 dark:text-gray-200">
-                    📈 Pendapatan per Bulan
-                </h3>
-
-                <!-- Dropdown Filter -->
-                <div x-data="{ open: false }" class="relative">
-                    <button @click="open = !open"
-                            class="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700">
-                        🔍 Filter
-                    </button>
-                    <div x-show="open" @click.away="open = false"
-                         class="absolute right-0 mt-2 w-64 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded shadow-lg p-4 z-10"
-                         x-cloak>
-                        <form method="GET">
-                            <div class="mb-2">
-                                <label for="from" class="text-xs text-gray-600 dark:text-gray-300">Dari</label>
-                                <input type="date" id="from" name="from" value="{{ $from }}"
-                                       class="w-full border rounded px-2 py-1 text-sm">
-                            </div>
-                            <div class="mb-2">
-                                <label for="to" class="text-xs text-gray-600 dark:text-gray-300">Sampai</label>
-                                <input type="date" id="to" name="to" value="{{ $to }}"
-                                       class="w-full border rounded px-2 py-1 text-sm">
-                            </div>
-                            <button type="submit" class="w-full px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700">
-                                Terapkan
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-            <canvas id="incomeChart"></canvas>
+        <!-- Bar: Pemasukan vs Pengeluaran -->
+        <div class="bg-white dark:bg-gray-800 p-4 rounded shadow h-64 sm:h-72 lg:h-80">
+            <h3 class="text-gray-700 dark:text-gray-200 mb-2 font-semibold text-xs sm:text-sm">📊 Pemasukan vs Pengeluaran</h3>
+            <canvas id="barChart"></canvas>
         </div>
-
-        <div class="bg-white dark:bg-gray-800 p-4 rounded shadow h-80">
-            <h3 class="font-semibold text-gray-700 dark:text-gray-200 mb-2">
-                📉 Pengeluaran per Bulan
-            </h3>
-            <canvas id="expenseChart"></canvas>
+        <!-- Line: Modal Kerja Bersih -->
+        <div class="bg-white dark:bg-gray-800 p-4 rounded shadow h-64 sm:h-72 lg:h-80">
+            <h3 class="text-gray-700 dark:text-gray-200 mb-2 font-semibold text-xs sm:text-sm">📈 Modal Kerja Bersih</h3>
+            <canvas id="lineChart"></canvas>
         </div>
     </div>
 
-    <!-- Notifikasi aktivitas terbaru -->
-    <div class="bg-white dark:bg-gray-800 p-4 rounded shadow mt-6">
-        <h3 class="font-semibold text-gray-700 dark:text-gray-200 mb-3">
-            🔔 Aktivitas Terbaru
-        </h3>
-        <ul class="space-y-2 text-sm text-gray-700 dark:text-gray-300">
-            @forelse($activities as $activity)
-                <li class="flex items-center gap-2">
-                    <span class="text-xs text-gray-500">
-                        {{ $activity->created_at->diffForHumans() }}
-                    </span>
-                    <span>
-                        @if($activity->type === 'project_created')
-                            🆕 Project baru: 
-                            <a href="{{ route('projects.show', $activity->id) }}" class="text-blue-600 hover:underline">
-                                <strong>{{ $activity->title }}</strong>
-                            </a>
-                        @elseif($activity->type === 'project_deal')
-                            ✅ Project deal: 
-                            <a href="{{ route('projects.show', $activity->id) }}" class="text-blue-600 hover:underline">
-                                <strong>{{ $activity->title }}</strong>
-                            </a>
-                        @elseif($activity->type === 'project_cancel')
-                            ❌ Project dibatalkan: 
-                            <strong>{{ $activity->title }}</strong>
-                        @elseif($activity->type === 'invoice_created')
-                            💰 Invoice dibuat: 
-                            <a href="{{ route('invoices.detail', $activity->id) }}" class="text-green-600 hover:underline">
-                                <strong>{{ $activity->title }}</strong>
-                            </a>
-                        @elseif($activity->type === 'invoice_paid')
-                            ✔ Invoice dibayar: 
-                            <a href="{{ route('invoices.detail', $activity->id) }}" class="text-green-600 hover:underline">
-                                <strong>{{ $activity->title }}</strong>
-                            </a>
-                        @elseif($activity->type === 'invoice_partial')
-                            📄 Invoice terbayar sebagian: 
-                            <a href="{{ route('invoices.detail', $activity->id) }}" class="text-green-600 hover:underline">
-                                <strong>{{ $activity->title }}</strong>
-                            </a>
-                        @elseif($activity->type === 'invoice_cancel')
-                            🚫 Invoice dibatalkan: 
-                            <strong>{{ $activity->title }}</strong>
-                        @endif
-                    </span>
-                </li>
-            @empty
-                <li class="text-gray-500 italic flex items-center gap-2">
-                    📭 <span>Belum ada aktivitas terbaru.</span>
-                </li>
-            @endforelse
-        </ul>
+    <!-- Ringkasan Laba Rugi -->
+    <div class="bg-white dark:bg-gray-800 p-4 rounded shadow h-72 sm:h-80 lg:h-96">
+        <h3 class="text-gray-700 dark:text-gray-200 mb-2 font-semibold text-xs sm:text-sm">💹 Ringkasan Laba Rugi</h3>
+        <canvas id="profitLossChart"></canvas>
+    </div>
+
+    <!-- Donat Pemasukan & Pengeluaran per Proyek -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-gray-800 p-4 rounded shadow h-72 sm:h-80">
+            <h3 class="text-gray-700 dark:text-gray-200 mb-2 font-semibold text-xs sm:text-sm">💰 Pemasukan per Proyek</h3>
+            <canvas id="incomePie"></canvas>
+        </div>
+        <div class="bg-white dark:bg-gray-800 p-4 rounded shadow h-72 sm:h-80">
+            <h3 class="text-gray-700 dark:text-gray-200 mb-2 font-semibold text-xs sm:text-sm">📉 Pengeluaran per Proyek</h3>
+            <canvas id="expensePie"></canvas>
+        </div>
     </div>
 
 </div>
@@ -138,42 +71,73 @@
 <!-- Chart.js -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    function formatMonth(dateStr) {
-        const months = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
-        const [year, month] = dateStr.split("-");
-        return months[parseInt(month) - 1] + " " + year;
-    }
+    const bulan = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 
-    const incomeLabels = @json($incomeChart->keys()).map(formatMonth);
-    const expenseLabels = @json($expenseChart->keys()).map(formatMonth);
+    // Bar Chart
+    new Chart(document.getElementById('barChart'), {
+        type: 'bar',
+        data: {
+            labels: bulan,
+            datasets: [
+                { label: 'Pemasukan', data: @json($incomeChart->values()), backgroundColor: '#16a34a' },
+                { label: 'Pengeluaran', data: @json($expenseChart->values()), backgroundColor: '#dc2626' }
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+    });
 
-    new Chart(document.getElementById('incomeChart'), {
+    // Line Chart
+    new Chart(document.getElementById('lineChart'), {
         type: 'line',
         data: {
-            labels: incomeLabels,
+            labels: bulan,
+            datasets: [
+                { label: 'Modal Kerja Bersih', data: @json($incomeChart->values()->map(fn($v,$i)=>$v-($expenseChart[$i]??0))), borderColor: '#2563eb', fill: false },
+                { label: 'Total Pemasukan', data: @json($incomeChart->values()), borderColor: '#16a34a', fill: false }
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+    });
+
+    // Profit & Loss
+    new Chart(document.getElementById('profitLossChart'), {
+        type: 'bar',
+        data: {
+            labels: bulan,
+            datasets: [
+                { label: 'Pemasukan', data: @json($incomeChart->values()), backgroundColor: '#16a34a' },
+                { label: 'Pengeluaran', data: @json($expenseChart->values()), backgroundColor: '#dc2626' },
+                { label: 'Laba', data: @json($incomeChart->values()->map(fn($v,$i)=>$v-($expenseChart[$i]??0))), backgroundColor: '#2563eb' }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { x: { stacked: true }, y: { stacked: true } }
+        }
+    });
+
+    // Donat Pemasukan per Proyek
+    new Chart(document.getElementById('incomePie'), {
+        type: 'doughnut',
+        data: {
+            labels: @json($projects->pluck('name')),
             datasets: [{
-                label: 'Pendapatan',
-                data: @json($incomeChart->values()),
-                borderColor: '#16a34a',
-                backgroundColor: 'rgba(22,163,74,0.2)',
-                fill: true,
-                tension: 0.3
+                data: @json($projects->pluck('invoices_sum_amount')),
+                backgroundColor: ['#16a34a','#22c55e','#4ade80','#86efac','#bbf7d0']
             }]
         },
         options: { responsive: true, maintainAspectRatio: false }
     });
 
-    new Chart(document.getElementById('expenseChart'), {
-        type: 'line',
+    // Donat Pengeluaran per Proyek
+    new Chart(document.getElementById('expensePie'), {
+        type: 'doughnut',
         data: {
-            labels: expenseLabels,
+            labels: @json($projects->pluck('name')),
             datasets: [{
-                label: 'Pengeluaran',
-                data: @json($expenseChart->values()),
-                borderColor: '#dc2626',
-                backgroundColor: 'rgba(220,38,38,0.2)',
-                fill: true,
-                tension: 0.3
+                data: @json($projects->pluck('expenses_sum_amount')),
+                backgroundColor: ['#dc2626','#ef4444','#f87171','#fca5a5','#fecaca']
             }]
         },
         options: { responsive: true, maintainAspectRatio: false }

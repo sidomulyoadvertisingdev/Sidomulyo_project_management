@@ -20,7 +20,7 @@ class DashboardController extends Controller
             ->get()
             ->sum(fn($inv) => ($inv->amount - ($inv->pph ?? 0)));
 
-        // ✅ Total PPN khusus (saldo PPN keluaran)
+        // ✅ Total PPN (hanya saldo PPN keluaran)
         $ppnBalance = Invoice::where('status', 'paid')
             ->whereBetween('updated_at', [$from, $to])
             ->sum('ppn');
@@ -34,7 +34,7 @@ class DashboardController extends Controller
         $grossProfit = $income;
         $netProfit   = $income - $expenses;
 
-        // ✅ Grafik pendapatan per bulan (pakai amount - pph, tanpa ppn)
+        // ✅ Grafik pendapatan per bulan
         $incomeChart = Invoice::where('status', 'paid')
             ->get()
             ->groupBy(fn($item) => $item->updated_at->format('Y-m'))
@@ -52,7 +52,18 @@ class DashboardController extends Controller
             ->groupBy(fn($item) => $item->approved_at->format('Y-m'))
             ->map(fn($group) => $group->sum('amount'));
 
-        // Aktivitas project
+        // ✅ Data per project (untuk tabel & pie chart)
+        $projects = Project::withSum('invoices', 'amount')
+            ->withSum('expenses', 'amount')
+            ->get()
+            ->map(function ($project) {
+                $income = $project->invoices_sum_amount ?? 0;
+                $expense = $project->expenses_sum_amount ?? 0;
+                $project->profit = $income - $expense;
+                return $project;
+            });
+
+        // ✅ Aktivitas project
         $projectActivities = Project::latest('updated_at')
             ->take(10)
             ->get()
@@ -71,7 +82,7 @@ class DashboardController extends Controller
                 ];
             });
 
-        // Aktivitas invoice
+        // ✅ Aktivitas invoice
         $invoiceActivities = Invoice::latest('updated_at')
             ->take(10)
             ->get()
@@ -107,6 +118,7 @@ class DashboardController extends Controller
             'incomeChart',
             'ppnChart',
             'expenseChart',
+            'projects',      // ✅ sekarang sudah dikirim ke Blade
             'activities'
         ));
     }

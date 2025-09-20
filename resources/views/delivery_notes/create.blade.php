@@ -23,7 +23,7 @@
         {{-- Project --}}
         <div>
             <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300">Project</label>
-            <select name="project_id"
+            <select id="projectSelect" name="project_id"
                     class="w-full mt-2 border rounded-lg px-3 py-2 focus:ring focus:ring-blue-200 dark:bg-gray-700 dark:text-gray-200"
                     required>
                 <option value="">-- Pilih Project --</option>
@@ -52,30 +52,19 @@
         {{-- Items --}}
         <div>
             <h3 class="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-3">📝 Daftar Item</h3>
-            <div id="items" class="space-y-3">
-                <div class="grid grid-cols-12 gap-3 item-row">
-                    <div class="col-span-7">
-                        <input type="text" name="items[0][name]" placeholder="Nama Item"
-                               class="w-full border rounded-lg px-3 py-2 focus:ring focus:ring-blue-200 dark:bg-gray-700 dark:text-gray-200"
-                               required>
-                    </div>
-                    <div class="col-span-3">
-                        <input type="number" name="items[0][qty]" placeholder="Qty" min="1"
-                               class="w-full border rounded-lg px-3 py-2 focus:ring focus:ring-blue-200 dark:bg-gray-700 dark:text-gray-200"
-                               required>
-                    </div>
-                    <div class="col-span-2 flex items-center justify-center">
-                        <button type="button"
-                                class="remove-item bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-lg">
-                            ✕
-                        </button>
-                    </div>
-                </div>
-            </div>
-            <button type="button" id="add-item"
-                    class="mt-4 bg-green-500 hover:bg-green-600 text-white px-5 py-2 rounded-lg shadow">
-                + Tambah Item
-            </button>
+            <table class="w-full border text-sm" id="itemsTable">
+                <thead class="bg-gray-100 dark:bg-gray-700">
+                    <tr>
+                        <th class="border px-2 py-1">Produk</th>
+                        <th class="border px-2 py-1 text-center">Dipesan</th>
+                        <th class="border px-2 py-1 text-center">Sudah Dikirim</th>
+                        <th class="border px-2 py-1 text-center">Dikirim Sekarang</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{-- Auto load pakai JS --}}
+                </tbody>
+            </table>
         </div>
 
         {{-- Submit --}}
@@ -91,39 +80,35 @@
 {{-- Script --}}
 @push('scripts')
 <script>
-    let index = 1;
+document.getElementById('projectSelect').addEventListener('change', function() {
+    let projectId = this.value;
+    let tbody = document.querySelector("#itemsTable tbody");
+    tbody.innerHTML = "";
 
-    document.getElementById('add-item').addEventListener('click', function () {
-        const wrapper = document.getElementById('items');
-        const div = document.createElement('div');
-        div.classList.add('grid', 'grid-cols-12', 'gap-3', 'item-row');
-        div.innerHTML = `
-            <div class="col-span-7">
-                <input type="text" name="items[${index}][name]" placeholder="Nama Item"
-                       class="w-full border rounded-lg px-3 py-2 focus:ring focus:ring-blue-200 dark:bg-gray-700 dark:text-gray-200"
-                       required>
-            </div>
-            <div class="col-span-3">
-                <input type="number" name="items[${index}][qty]" placeholder="Qty" min="1"
-                       class="w-full border rounded-lg px-3 py-2 focus:ring focus:ring-blue-200 dark:bg-gray-700 dark:text-gray-200"
-                       required>
-            </div>
-            <div class="col-span-2 flex items-center justify-center">
-                <button type="button"
-                        class="remove-item bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-lg">
-                    ✕
-                </button>
-            </div>
-        `;
-        wrapper.appendChild(div);
-        index++;
-    });
+    if (!projectId) return;
 
-    document.addEventListener('click', function (e) {
-        if (e.target.classList.contains('remove-item')) {
-            e.target.closest('.item-row').remove();
-        }
-    });
+    fetch(`/api/projects/${projectId}/items`)
+        .then(res => res.json())
+        .then(data => {
+            data.forEach((item, index) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="border px-2 py-1">
+                            <input type="hidden" name="items[${index}][product_id]" value="${item.product_id}">
+                            ${item.product_name}
+                        </td>
+                        <td class="border px-2 py-1 text-center">${item.ordered_qty}</td>
+                        <td class="border px-2 py-1 text-center">${item.delivered_qty}</td>
+                        <td class="border px-2 py-1 text-center">
+                            <input type="number" name="items[${index}][qty]" min="0" max="${item.remaining_qty}" value="0"
+                                   class="w-20 border rounded px-2 py-1 text-center">
+                        </td>
+                    </tr>
+                `;
+            });
+        })
+        .catch(err => console.error(err));
+});
 </script>
 @endpush
 @endsection

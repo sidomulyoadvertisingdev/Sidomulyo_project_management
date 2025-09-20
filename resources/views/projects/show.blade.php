@@ -105,13 +105,48 @@
     </div>
 
     {{-- ====== Action Buttons ====== --}}
-    <div class="mt-6 flex gap-2">
+    <div class="mt-6 flex flex-wrap gap-2">
         @can('edit_project')
             <a href="{{ route('projects.edit', $project->id) }}" class="px-4 py-2 bg-yellow-500 text-white rounded">✏️ Edit</a>
         @endcan
 
+        {{-- Tombol Negosiasi, Deal, Cancel (hanya jika belum deal/cancelled) --}}
+        @if($project->status !== 'deal' && $project->status !== 'cancelled')
+            @can('negosiasi_project')
+                <a href="{{ route('projects.negosiasi', $project->id) }}"
+                   class="px-4 py-2 bg-blue-500 text-white rounded">🗨️ Negosiasi</a>
+            @endcan
+
+            @can('deal_project')
+                <form action="{{ route('projects.deal', $project->id) }}" method="POST"
+                      onsubmit="return confirm('Terima project ini dan buat invoice?')">
+                    @csrf
+                    <button type="submit"
+                            class="px-4 py-2 bg-green-600 text-white rounded">✅ Terima</button>
+                </form>
+            @endcan
+
+            @can('cancel_project')
+                <form action="{{ route('projects.cancel', $project->id) }}" method="POST"
+                      onsubmit="return confirm('Batalkan project ini?')">
+                    @csrf
+                    <button type="submit"
+                            class="px-4 py-2 bg-red-500 text-white rounded">❌ Cancel</button>
+                </form>
+            @endcan
+        @endif
+
+        {{-- Tombol Export PO (hanya muncul jika project deal) --}}
+        @if($project->status === 'deal')
+            <a href="{{ route('projects.exportPdf', $project->id) }}"
+               class="px-4 py-2 bg-indigo-600 text-white rounded" target="_blank">
+                📄 Export PO
+            </a>
+        @endif
+
         @can('delete_project')
-            <form action="{{ route('projects.destroy', $project->id) }}" method="POST" onsubmit="return confirm('Hapus project?')">
+            <form action="{{ route('projects.destroy', $project->id) }}" method="POST"
+                  onsubmit="return confirm('Hapus project?')">
                 @csrf @method('DELETE')
                 <button class="px-4 py-2 bg-red-600 text-white rounded">🗑️ Hapus</button>
             </form>

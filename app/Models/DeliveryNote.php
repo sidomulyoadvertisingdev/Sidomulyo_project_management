@@ -43,4 +43,10 @@ class DeliveryNote extends Model
             $note->number = 'SJ-' . str_pad($next, 5, '0', STR_PAD_LEFT);
         });
     }
+
+    public function items()
+{
+    return $this->hasMany(DeliveryNoteItem::class);
+}
+
 }

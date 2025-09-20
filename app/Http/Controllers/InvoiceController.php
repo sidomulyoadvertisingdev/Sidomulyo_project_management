@@ -42,12 +42,11 @@ class InvoiceController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'project_id'     => 'required|exists:projects,id',
-            'invoice_number' => 'required|string|unique:invoices,invoice_number',
-            'amount'         => 'required|numeric|min:0',
-            'issue_date'     => 'required|date',
-            'due_date'       => 'required|date|after_or_equal:issue_date',
-            'status'         => 'required|in:unpaid,partial,paid,overdue',
+            'project_id' => 'required|exists:projects,id',
+            'amount'     => 'required|numeric|min:0',
+            'issue_date' => 'required|date',
+            'due_date'   => 'required|date|after_or_equal:issue_date',
+            'status'     => 'required|in:unpaid,partial,paid,overdue',
         ]);
 
         Invoice::create($validated);
@@ -71,12 +70,11 @@ class InvoiceController extends Controller
     public function update(Request $request, Invoice $invoice)
     {
         $validated = $request->validate([
-            'project_id'     => 'required|exists:projects,id',
-            'invoice_number' => 'required|string|unique:invoices,invoice_number,' . $invoice->id,
-            'amount'         => 'required|numeric|min:0',
-            'issue_date'     => 'required|date',
-            'due_date'       => 'required|date|after_or_equal:issue_date',
-            'status'         => 'required|in:unpaid,partial,paid,overdue',
+            'project_id' => 'required|exists:projects,id',
+            'amount'     => 'required|numeric|min:0',
+            'issue_date' => 'required|date',
+            'due_date'   => 'required|date|after_or_equal:issue_date',
+            'status'     => 'required|in:unpaid,partial,paid,overdue',
         ]);
 
         $invoice->update($validated);
@@ -103,8 +101,7 @@ class InvoiceController extends Controller
     {
         $invoice = Invoice::with('project.client')->findOrFail($id);
 
-        $invoiceNumber = $invoice->invoice_number
-            ?? 'INV-' . str_pad($invoice->id, 5, '0', STR_PAD_LEFT) . '-' . now()->format('Ymd');
+        $invoiceNumber = $invoice->invoice_number;
 
         $pdf = Pdf::loadView('pdf.invoice', compact('invoice', 'invoiceNumber'))
                   ->setPaper('A4', 'portrait');
@@ -179,8 +176,7 @@ class InvoiceController extends Controller
     }
 
     public function show($id)
-{
-    return $this->detail($id);
-}
-
+    {
+        return $this->detail($id);
+    }
 }

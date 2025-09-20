@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DeliveryNote;
+use App\Models\DeliveryNoteItem;
 use App\Models\Project;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -26,8 +27,29 @@ class DeliveryNoteController extends Controller
      */
     public function create()
     {
-        $projects = Project::with('client')->get();
+        $projects = Project::with('client')->where('status', 'deal')->get();
         return view('delivery_notes.create', compact('projects'));
+    }
+
+    /**
+     * API: ambil item project + sisa pengiriman
+     */
+    public function getProjectItems($id)
+    {
+        $project = Project::with(['projectProducts.product', 'projectProducts.deliveryNoteItems'])->findOrFail($id);
+
+        $items = $project->projectProducts->map(function ($pp) {
+            $delivered = $pp->deliveryNoteItems->sum('qty');
+            return [
+                'product_id'    => $pp->product_id,
+                'product_name'  => $pp->product->name ?? '-',
+                'ordered_qty'   => $pp->quantity,
+                'delivered_qty' => $delivered,
+                'remaining_qty' => max(0, $pp->quantity - $delivered),
+            ];
+        });
+
+        return response()->json($items);
     }
 
     /**
@@ -36,20 +58,31 @@ class DeliveryNoteController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'project_id'      => 'required|exists:projects,id',
-            'client_address'  => 'required|string|max:255',
-            'date'            => 'required|date',
-            'items'           => 'required|array|min:1',
-            'items.*.name'    => 'required|string|max:255',
-            'items.*.qty'     => 'required|integer|min:1',
+            'project_id'         => 'required|exists:projects,id',
+            'client_address'     => 'required|string|max:255',
+            'date'               => 'required|date',
+            'items'              => 'required|array|min:1',
+            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.qty'        => 'required|integer|min:0',
         ]);
 
-       $deliveryNote = DeliveryNote::create([
-    'project_id'     => $validated['project_id'],
-    'client_address' => $validated['client_address'],
-    'items'          => $validated['items'],
-    'date'           => $validated['date'],
-]);
+        // Simpan surat jalan
+        $deliveryNote = DeliveryNote::create([
+            'project_id'     => $validated['project_id'],
+            'client_address' => $validated['client_address'],
+            'date'           => $validated['date'],
+        ]);
+
+        // Simpan item surat jalan
+        foreach ($validated['items'] as $item) {
+            if ($item['qty'] > 0) {
+                DeliveryNoteItem::create([
+                    'delivery_note_id' => $deliveryNote->id,
+                    'product_id'       => $item['product_id'],
+                    'qty'              => $item['qty'],
+                ]);
+            }
+        }
 
         return redirect()->route('delivery_notes.show', $deliveryNote->id)
             ->with('success', '✅ Surat Jalan berhasil dibuat.');
@@ -60,7 +93,7 @@ class DeliveryNoteController extends Controller
      */
     public function show(DeliveryNote $deliveryNote)
     {
-        $deliveryNote->load('project.client');
+        $deliveryNote->load('project.client', 'items.product');
         return view('delivery_notes.show', compact('deliveryNote'));
     }
 
@@ -69,11 +102,11 @@ class DeliveryNoteController extends Controller
      */
     public function pdf($id)
     {
-        $deliveryNote = DeliveryNote::with('project.client')->findOrFail($id);
+        $deliveryNote = DeliveryNote::with('project.client', 'items.product')->findOrFail($id);
 
         $pdf = Pdf::loadView('pdf.delivery-note', compact('deliveryNote'))
             ->setPaper('A4', 'portrait');
 
-        return $pdf->download("SuratJalan-{$deliveryNote->number}.pdf");
+        return $pdf->download("SuratJalan-{$deliveryNote->id}.pdf");
     }
 }

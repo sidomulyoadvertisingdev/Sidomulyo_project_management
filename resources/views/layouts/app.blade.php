@@ -10,6 +10,9 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+    <!-- 🔔 Suara Notifikasi -->
+    <audio id="notifSound" src="{{ asset('sounds/notification.mp3') }}" preload="auto"></audio>
 </head>
 <body class="font-sans antialiased bg-gray-100 dark:bg-gray-900">
 <div class="flex min-h-screen">
@@ -23,7 +26,7 @@
         @mouseleave="sidebarOpen = false"
         :class="sidebarOpen ? 'w-64' : 'w-16'">
 
-        <!-- ====== Logo ====== -->
+        <!-- Logo -->
         <div class="flex items-center justify-center p-4">
             <a href="{{ route('dashboard') }}" class="block">
                 <img src="{{ asset('images/logo.svg') }}" 
@@ -32,22 +35,20 @@
             </a>
         </div>
 
-        <!-- ====== Navigation ====== -->
+        <!-- Navigation -->
         <nav class="flex-1 space-y-1 px-2 overflow-y-auto">
             @php
-    $navItems = [
-        ['route'=>'dashboard','icon'=>'dashboard','label'=>'Dashboard'],
-        ['route'=>'projects.index','icon'=>'folder','label'=>'Daftar Project'],
-        ['route'=>'invoices.index','icon'=>'receipt','label'=>'Invoice'],
-        ['route'=>'production.index','icon'=>'build','label'=>'Produksi'],
-        ['route'=>'keuangan.index','icon'=>'account_balance','label'=>'Keuangan'],
-        ['route'=>'delivery_notes.index','icon'=>'local_shipping','label'=>'Surat Jalan'],
-        ['route'=>'clients.index','icon'=>'people','label'=>'List Client'],
-        ['route'=>'products.index','icon'=>'inventory_2','label'=>'Produk'], // ✅ Tambahan baru
-        ['route'=>'profile.edit','icon'=>'person','label'=>'Profile'],
-    ];
-@endphp
-
+                $navItems = [
+                    ['route'=>'dashboard','icon'=>'dashboard','label'=>'Dashboard'],
+                    ['route'=>'projects.index','icon'=>'folder','label'=>'Daftar Project'],
+                    ['route'=>'invoices.index','icon'=>'receipt','label'=>'Invoice'],
+                    ['route'=>'production.index','icon'=>'build','label'=>'Produksi'],
+                    ['route'=>'keuangan.index','icon'=>'account_balance','label'=>'Keuangan'],
+                    ['route'=>'delivery_notes.index','icon'=>'local_shipping','label'=>'Surat Jalan'],
+                    ['route'=>'clients.index','icon'=>'people','label'=>'List Client'],
+                    ['route'=>'products.index','icon'=>'inventory_2','label'=>'Produk'],
+                ];
+            @endphp
 
             @foreach ($navItems as $item)
                 <a href="{{ route($item['route']) }}"
@@ -91,18 +92,124 @@
     <div class="flex-1 flex flex-col transition-all duration-300"
          :class="sidebarOpen ? 'ml-64' : 'ml-16'">
 
-        @if (isset($header))
-            <header class="bg-white dark:bg-gray-800 shadow">
-                <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-                    {{ $header }}
-                </div>
-            </header>
-        @endif
+        <!-- 🔝 Global Header -->
+        <header class="bg-white dark:bg-gray-800 shadow sticky top-0 z-40">
+            <div class="flex items-center justify-between px-4 sm:px-6 lg:px-8 h-16">
 
+                <!-- Judul -->
+                <h1 class="text-lg font-bold text-gray-700 dark:text-gray-200">
+                    {{ $header ?? 'Dashboard' }}
+                </h1>
+
+                <!-- Right Menu -->
+                <div class="flex items-center gap-4">
+
+                    <!-- Toggle Mode -->
+                    <button 
+                        @click="document.documentElement.classList.toggle('dark')" 
+                        class="p-2 rounded-full bg-gray-200 dark:bg-gray-700 
+                               text-gray-800 dark:text-yellow-400 
+                               hover:bg-gray-300 dark:hover:bg-gray-600 transition"
+                        title="Toggle Light/Dark Mode">
+                        <span class="material-icons dark:hidden">light_mode</span>
+                        <span class="material-icons hidden dark:block">dark_mode</span>
+                    </button>
+
+                    <!-- 🔔 Notifikasi -->
+                    <div x-data="{ open: false }" class="relative">
+                        <button @click="open = !open" class="relative focus:outline-none">
+                            <span class="material-icons text-2xl text-gray-600 dark:text-gray-300">notifications</span>
+                            @if(isset($activities) && $activities->count() > 0)
+                                <span class="absolute -top-1 -right-1 bg-red-600 text-white text-xs px-1 rounded-full">
+                                    {{ $activities->count() }}
+                                </span>
+                            @endif
+                        </button>
+                        <div x-show="open" @click.away="open = false"
+                             class="absolute right-0 mt-2 w-80 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg z-50"
+                             x-cloak>
+                            <div class="p-3 border-b dark:border-gray-700 font-semibold">Aktivitas</div>
+                            <ul class="max-h-64 overflow-y-auto divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+                                @forelse($activities ?? [] as $activity)
+                                    <li>
+                                        <a href="{{ $activity->link ?? '#' }}" 
+                                           class="block p-3 hover:bg-gray-50 dark:hover:bg-gray-700">
+                                            <span class="block text-xs text-gray-500">{{ $activity->created_at->diffForHumans() }}</span>
+                                            <span>{{ $activity->title }}</span>
+                                        </a>
+                                    </li>
+                                @empty
+                                    <li class="p-3 text-center text-gray-500">📭 Tidak ada aktivitas</li>
+                                @endforelse
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- 💬 Pesan -->
+                    <div x-data="{ open: false }" class="relative">
+                        <button @click="open = !open" class="relative focus:outline-none">
+                            <span class="material-icons text-2xl text-gray-600 dark:text-gray-300">mail</span>
+                            <span class="absolute -top-1 -right-1 bg-blue-600 text-white text-xs px-1 rounded-full">3</span>
+                        </button>
+                        <div x-show="open" @click.away="open = false"
+                             class="absolute right-0 mt-2 w-80 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg z-50"
+                             x-cloak>
+                            <div class="p-3 border-b dark:border-gray-700 font-semibold">Pesan</div>
+                            <ul class="max-h-64 overflow-y-auto divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+                                <li class="p-3 hover:bg-gray-50 dark:hover:bg-gray-700">📩 Pesan 1</li>
+                                <li class="p-3 hover:bg-gray-50 dark:hover:bg-gray-700">📩 Pesan 2</li>
+                                <li class="p-3 hover:bg-gray-50 dark:hover:bg-gray-700">📩 Pesan 3</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- 👤 Profil -->
+                    <div x-data="{ open: false }" class="relative">
+                        <button @click="open = !open" class="flex items-center gap-2 focus:outline-none">
+                            <span class="material-icons text-2xl text-gray-600 dark:text-gray-300">account_circle</span>
+                            <span class="hidden sm:inline text-gray-700 dark:text-gray-200">{{ Auth::user()->name ?? 'User' }}</span>
+                        </button>
+                        <div x-show="open" @click.away="open = false"
+                             class="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg z-50"
+                             x-cloak>
+                            <a href="{{ route('profile.edit') }}" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700">Profile</a>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button class="w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700">Logout</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content -->
         <main class="flex-1 p-6">
             @yield('content')
         </main>
     </div>
 </div>
+
+<!-- 🔊 Script untuk mainkan suara saat ada notifikasi -->
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const notifCount = {{ isset($activities) ? $activities->count() : 0 }};
+        if (notifCount > 0) {
+            const audio = document.getElementById("notifSound");
+            if (audio) {
+                audio.play().catch(() => {
+                    // fallback kalau autoplay diblokir
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = ctx.createOscillator();
+                    oscillator.type = "sine";
+                    oscillator.frequency.value = 880;
+                    oscillator.connect(ctx.destination);
+                    oscillator.start();
+                    oscillator.stop(ctx.currentTime + 0.3);
+                });
+            }
+        }
+    });
+</script>
 </body>
 </html>

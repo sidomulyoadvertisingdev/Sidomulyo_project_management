@@ -3,14 +3,27 @@
 @section('title', 'Daftar Invoice')
 
 @section('content')
-<div class="max-w-6xl mx-auto bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-    <div class="flex items-center justify-between mb-4">
+<div class="max-w-7xl mx-auto bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+    {{-- Header --}}
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
         <h1 class="text-xl font-bold text-gray-700 dark:text-gray-200">💰 Daftar Invoice</h1>
 
-        <a href="{{ route('invoices.create') }}"
-           class="px-4 py-2 rounded bg-blue-600 text-white text-sm hover:bg-blue-700 transition">
-            ➕ Tambah Invoice
-        </a>
+        <div class="flex items-center gap-2">
+            {{-- Search --}}
+            <form action="{{ route('invoices.index') }}" method="GET" class="flex items-center gap-2">
+                <input type="text" name="q" value="{{ request('q') }}" placeholder="🔍 Cari invoice..."
+                       class="px-3 py-2 border rounded text-sm dark:bg-gray-700 dark:text-gray-200">
+                <button type="submit"
+                        class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm">
+                    Cari
+                </button>
+            </form>
+
+            <a href="{{ route('invoices.create') }}"
+               class="px-4 py-2 rounded bg-indigo-600 text-white text-sm hover:bg-indigo-700 transition">
+                ➕ Tambah Invoice
+            </a>
+        </div>
     </div>
 
     {{-- Pesan sukses --}}
@@ -49,11 +62,11 @@
             </thead>
             <tbody>
                 @forelse($invoices as $invoice)
-                    <tr class="border-b dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700">
+                    <tr class="border-b dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
                         <td class="p-3">{{ $invoice->id }}</td>
-                        <td class="p-3">{{ $invoice->project->name ?? '-' }}</td>
+                        <td class="p-3 font-medium">{{ $invoice->project->name ?? '-' }}</td>
                         <td class="p-3">{{ $invoice->project->client->name ?? '-' }}</td>
-                        <td class="p-3">{{ $invoice->project->owner->name ?? ($invoice->project->user->name ?? '-') }}</td>
+                        <td class="p-3">{{ $invoice->project->owner->name ?? '-' }}</td>
 
                         {{-- Total Setelah Pajak --}}
                         <td class="p-3 font-semibold text-gray-800 dark:text-gray-200 text-right">
@@ -74,15 +87,15 @@
                         <td class="p-3">
                             @if($invoice->isPaid())
                                 <span class="px-2 py-1 rounded text-xs font-semibold bg-green-100 text-green-700 dark:bg-green-700 dark:text-green-100">
-                                    Lunas
+                                    ✅ Lunas
                                 </span>
                             @elseif($invoice->isOverdue())
                                 <span class="px-2 py-1 rounded text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-700 dark:text-red-100">
-                                    Terlambat
+                                    ⏰ Terlambat
                                 </span>
                             @else
                                 <span class="px-2 py-1 rounded text-xs font-semibold bg-yellow-100 text-yellow-700 dark:bg-yellow-700 dark:text-yellow-100">
-                                    Belum Lunas
+                                    ⏳ Belum Lunas
                                 </span>
                             @endif
                         </td>
@@ -90,17 +103,19 @@
                         <td class="p-3">{{ $invoice->created_at->format('d/m/Y') }}</td>
 
                         {{-- Aksi --}}
-                        <td class="p-3 text-center space-x-1">
-                            @if(!$invoice->isPaid())
-                                <a href="{{ route('invoices.process', $invoice->id) }}"
-                                   class="px-3 py-1 bg-green-500 text-white text-sm rounded hover:bg-green-600">
-                                    Process
+                        <td class="p-3 text-center">
+                            <div class="flex flex-wrap gap-1 justify-center">
+                                @if(!$invoice->isPaid())
+                                    <a href="{{ route('invoices.process', $invoice->id) }}"
+                                       class="px-3 py-1 bg-green-500 text-white text-xs md:text-sm rounded hover:bg-green-600">
+                                        💵 Process
+                                    </a>
+                                @endif
+                                <a href="{{ route('invoices.show', $invoice->id) }}"
+                                   class="px-3 py-1 bg-blue-500 text-white text-xs md:text-sm rounded hover:bg-blue-600">
+                                    📋 Detail
                                 </a>
-                            @endif
-                            <a href="{{ route('invoices.show', $invoice->id) }}"
-                               class="px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600">
-                                Detail
-                            </a>
+                            </div>
                         </td>
                     </tr>
                 @empty
@@ -115,7 +130,7 @@
     </div>
 
     <div class="mt-4">
-        {{ $invoices->links() }}
+        {{ $invoices->withQueryString()->links() }}
     </div>
 </div>
 @endsection

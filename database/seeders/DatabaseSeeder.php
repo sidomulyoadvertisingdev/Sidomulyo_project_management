@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,       // kalau ada user tambahan
             ProjectSeeder::class,    // seeder project contoh
             ProductSeeder::class,    // seeder produk dengan unit_price
+            InvoiceSeeder::class,
         ]);
 
         // ✅ Buat produksi default untuk project pertama (jika ada)

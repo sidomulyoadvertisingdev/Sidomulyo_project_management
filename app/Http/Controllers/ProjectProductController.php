@@ -52,4 +52,6 @@ class ProjectProductController extends Controller
         $projectProduct->delete();
         return back()->with('success', 'Pesanan produk berhasil dihapus.');
     }
+
+    
 }

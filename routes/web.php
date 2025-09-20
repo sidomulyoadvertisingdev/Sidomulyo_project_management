@@ -65,24 +65,24 @@ Route::middleware('auth')->prefix('projects')->name('projects.')->group(function
     Route::put('{project}', [ProjectController::class, 'update'])->middleware('can:edit_project')->name('update');
     Route::delete('{project}', [ProjectController::class, 'destroy'])->middleware('can:delete_project')->name('destroy');
 
+    // Restore & Force Delete
     Route::post('{id}/restore', [ProjectController::class, 'restore'])->middleware('can:delete_project')->name('restore');
     Route::delete('{id}/force-delete', [ProjectController::class, 'forceDelete'])->middleware('can:delete_project')->name('forceDelete');
 
+    // Export PDF
     Route::get('{id}/pdf', [ProjectController::class, 'exportPdf'])->middleware('can:export_project_pdf')->name('pdf');
+    Route::get('{id}/export-pdf', [ProjectController::class, 'exportPdf'])->middleware('can:export_project_pdf')->name('exportPdf');
 
     // Negosiasi
-    Route::match(['get', 'post'], '{id}/negosiasi', [ProjectController::class, 'negosiasi'])
-        ->middleware('can:negosiasi_project')->name('negosiasi');
-    Route::post('{id}/negosiasi/store', [ProjectController::class, 'storeNegosiasi'])
-        ->middleware('can:negosiasi_project')->name('negosiasi.store');
+    Route::get('{id}/negosiasi', [ProjectController::class, 'negosiasi'])->middleware('can:negosiasi_project')->name('negosiasi');
+    Route::post('{id}/negosiasi', [ProjectController::class, 'storeNegosiasi'])->middleware('can:negosiasi_project')->name('negosiasi.store');
 
     // Deal / Cancel
     Route::post('{id}/deal', [ProjectController::class, 'deal'])->middleware('can:deal_project')->name('deal');
     Route::post('{id}/cancel', [ProjectController::class, 'cancel'])->middleware('can:cancel_project')->name('cancel');
 
     // Invite manpower
-    Route::post('{id}/invite-manpower', [ManpowerInviteController::class, 'invite'])
-        ->middleware('can:invite_manpower')->name('invite.manpower');
+    Route::post('{id}/invite-manpower', [ManpowerInviteController::class, 'invite'])->middleware('can:invite_manpower')->name('invite.manpower');
 });
 
 // =========================
@@ -199,15 +199,15 @@ Route::middleware(['auth', 'can:manage_users'])->prefix('admin')->name('admin.')
     Route::put('roles-permissions/{role}', [RolePermissionController::class, 'update'])->name('roles-permissions.update');
 });
 
-Route::resource('clients', ClientController::class);
-
+// =========================
+// Project Products (pivot management)
+// =========================
 Route::prefix('projects/{project}')->group(function () {
-    Route::post('/products', [App\Http\Controllers\ProjectProductController::class, 'store'])
-        ->name('projects.products.store');
-
-    Route::delete('/products/{projectProduct}', [App\Http\Controllers\ProjectProductController::class, 'destroy'])
-        ->name('projects.products.destroy');
+    Route::post('/products', [App\Http\Controllers\ProjectProductController::class, 'store'])->name('projects.products.store');
+    Route::delete('/products/{projectProduct}', [App\Http\Controllers\ProjectProductController::class, 'destroy'])->name('projects.products.destroy');
 });
+
+Route::get('/projects/{id}/items', [App\Http\Controllers\DeliveryNoteController::class, 'getProjectItems']);
 
 
 // =========================

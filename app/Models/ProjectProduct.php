@@ -28,4 +28,11 @@ class ProjectProduct extends Model
     {
         return $this->belongsTo(Product::class);
     }
+
+    public function deliveryNoteItems()
+{
+    return $this->hasMany(DeliveryNoteItem::class, 'product_id', 'product_id')
+                ->whereHas('deliveryNote', fn($q) => $q->where('project_id', $this->project_id));
+}
+
 }

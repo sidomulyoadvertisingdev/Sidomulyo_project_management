@@ -33,10 +33,25 @@ class FinanceReportController extends Controller
         $grossProfit = $income;
         $netProfit   = $income - $expenses;
 
+        // ✅ Tambahan: data per project untuk grafik
+        $projects = \App\Models\Project::withSum(['invoices' => function ($q) use ($from, $to) {
+                $q->where('status', 'paid')->whereBetween('updated_at', [$from, $to]);
+            }], 'amount')
+            ->withSum(['expenses' => function ($q) use ($from, $to) {
+                $q->where('status', 'approved')->whereBetween('approved_at', [$from, $to]);
+            }], 'amount')
+            ->get();
+
+        $labels      = $projects->pluck('name');
+        $incomeData  = $projects->pluck('invoices_sum_amount');
+        $expenseData = $projects->pluck('expenses_sum_amount');
+
         // Export PDF
         if ($request->get('export') === 'pdf') {
-            $pdf = Pdf::loadView('keuangan.index', compact('from','to','income','expenses','grossProfit','netProfit'))
-                ->setPaper('A4', 'portrait');
+            $pdf = Pdf::loadView('keuangan.index', compact(
+                'from','to','income','expenses','grossProfit','netProfit',
+                'labels','incomeData','expenseData'
+            ))->setPaper('A4', 'portrait');
             return $pdf->download("finance_report_{$from}_to_{$to}.pdf");
         }
 
@@ -58,8 +73,11 @@ class FinanceReportController extends Controller
             }, "finance_report_{$from}_to_{$to}.csv");
         }
 
-        // ✅ Tampilkan view
-        return view('keuangan.index', compact('from','to','income','expenses','grossProfit','netProfit'));
+        // ✅ Tampilkan view dengan data tambahan grafik
+        return view('keuangan.index', compact(
+            'from','to','income','expenses','grossProfit','netProfit',
+            'labels','incomeData','expenseData'
+        ));
     }
 
     /**
@@ -231,4 +249,5 @@ class FinanceReportController extends Controller
             'from', 'to', 'invoices', 'pph', 'ppn'
         ));
     }
+    
 }

@@ -133,6 +133,18 @@
                 Lihat Laporan
             </a>
         </div>
+
+        {{-- ✅ Tambahan: Expenses --}}
+        <div class="p-6 bg-white dark:bg-gray-800 rounded-lg shadow border-l-4 border-red-500 hover:shadow-lg transition">
+            <h5 class="text-lg font-semibold flex items-center">
+                <span class="material-icons text-red-600 mr-2">request_quote</span> Expenses
+            </h5>
+            <p class="text-sm text-gray-500 dark:text-gray-400">Kelola & approval semua pengeluaran proyek.</p>
+            <a href="{{ route('expenses.index') }}" 
+               class="mt-3 inline-block px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">
+                Kelola Expenses
+            </a>
+        </div>
     </div>
 </div>
 @endsection

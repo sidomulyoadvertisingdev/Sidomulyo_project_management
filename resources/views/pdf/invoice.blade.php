@@ -1,145 +1,190 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <meta charset="utf-8">
+    <meta charset="UTF-8">
     <title>Invoice {{ $invoice->invoice_number }}</title>
     <style>
-        body { 
-            font-family: DejaVu Sans, sans-serif; 
-            font-size: 12px; 
-            margin: 0; 
-            padding: 0; 
-            color: #333; 
+        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #333; }
+        .clearfix::after { content: ""; display: table; clear: both; }
+
+        .logo { float: left; width: 100px; }
+        .company { text-align: right; font-size: 12px; }
+
+        h2 { margin: 0; padding: 0; font-size: 16px; }
+        p { margin: 2px 0; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th, td { border: 1px solid #444; padding: 6px; font-size: 12px; }
+        th { background: #f0f0f0; text-align: center; }
+
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+
+        .info-table { width: 100%; border: none; margin-bottom: 15px; }
+        .info-table td { border: none; padding: 2px 4px; font-size: 12px; }
+        .label { width: 120px; text-align: left; }
+        .colon { width: 10px; text-align: center; }
+
+        .totals { margin-top: 10px; width: 40%; float: right; }
+        .totals th, .totals td { border: 1px solid #444; padding: 6px; }
+
+        .signature { margin-top: 40px; width: 100%; }
+        .signature td { text-align: center; vertical-align: bottom; height: 80px; }
+
+        footer {
+            position: fixed;
+            bottom: 15px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 11px;
+            color: #555;
         }
-
-        /* Header */
-        .header { text-align: center; padding: 15px 20px; border-bottom: 2px solid #444; }
-        .company-name { font-size: 16px; font-weight: bold; text-transform: uppercase; }
-        .company-info { font-size: 11px; color: #555; line-height: 1.4; margin-top: 5px; }
-
-        /* Title */
-        .invoice-title { text-align: center; font-size: 20px; font-weight: bold; margin: 20px 0; }
-
-        /* Detail */
-        .details { margin: 20px; }
-        .details table { width: 100%; border-collapse: collapse; }
-        .details td { padding: 6px; vertical-align: top; }
-
-        /* Amount */
-        .amount-table { margin: 20px; width: 100%; border-collapse: collapse; }
-        .amount-table th, .amount-table td { padding: 8px; border: 1px solid #ccc; text-align: left; }
-        .amount-table th { background: #f2f2f2; }
-
-        /* Signature */
-        .signature-section { margin: 60px 20px 80px 20px; text-align: right; }
-        .signature-box { display: inline-block; text-align: center; width: 220px; }
-        .signature-box img { height: 60px; margin-bottom: 5px; }
-        .signature-line { border-top: 1px solid #333; margin-top: 50px; }
-        .signature-name { font-size: 12px; font-weight: bold; margin-top: 5px; }
-        .signature-role { font-size: 11px; color: #555; }
-        .signature-date { font-size: 10px; color: #444; margin-top: 3px; }
-
-        /* Footer */
-        .footer { position: fixed; bottom: 20px; left: 0; right: 0; text-align: center; font-size: 10px; color: #555; }
     </style>
 </head>
 <body>
-    {{-- Header --}}
-    <div class="header">
-        <div class="company-name">SIDOMULYO ADVERTISING & PRINTING</div>
-        <div class="company-info">
-            Jl. Kartini No.108, Salatiga, Kec. Sidorejo<br>
-            Kota Salatiga, Jawa Tengah 50711<br>
-            📞 0889-8555-4084
+    {{-- HEADER --}}
+    <div class="clearfix">
+        <div class="logo">
+            <img src="{{ public_path('images/logo.png') }}" alt="Logo" style="max-width:100%;">
+        </div>
+        <div class="company">
+            <h2>CV MUKTI WIBOWO</h2>
+            <p>Jalan Kartini PR 01, RT 004 RW 004</p>
+            <p>Kec. Sidorejo, Kota Salatiga, Jawa Tengah 50711</p>
+            <p>Telp. 0858-7085-4639 | Email: cvmuktiwibowo1@gmail.com</p>
         </div>
     </div>
 
-    {{-- Invoice Title --}}
-    <div class="invoice-title">
-        INVOICE<br>
-        <small>No: {{ $invoice->invoice_number }}</small>
-    </div>
+    <hr style="margin:10px 0;">
 
-    {{-- Client & Project Details --}}
-    <div class="details">
-        <table>
-            <tr>
-                <td><strong>Client:</strong> {{ $invoice->project->client->name ?? '-' }}</td>
-                <td><strong>Project:</strong> {{ $invoice->project->name ?? '-' }}</td>
-            </tr>
-            <tr>
-                <td><strong>Issue Date:</strong> {{ $invoice->issue_date ? $invoice->issue_date->format('d M Y') : '-' }}</td>
-                <td><strong>Due Date:</strong> {{ $invoice->due_date ? $invoice->due_date->format('d M Y') : '-' }}</td>
-            </tr>
-            <tr>
-                <td><strong>Status:</strong> {{ ucfirst($invoice->status) }}</td>
-                <td><strong>Marketing:</strong> {{ $invoice->project->owner->name ?? ($invoice->project->user->name ?? '-') }}</td>
-            </tr>
-        </table>
-    </div>
+    {{-- SALAM --}}
+    <p><strong>Salam Hormat,</strong></p>
+    <p>Bersama ini kami sampaikan penagihan dengan rincian sebagai berikut:</p>
 
-    {{-- Amount --}}
-    @php
-        $pph = $invoice->amount * 0.02;
-        $ppn = $invoice->amount * 0.11;
-        $total_setelah_pajak = $invoice->amount - $pph + $ppn;
-        $sisa = $total_setelah_pajak - $invoice->amount_paid;
-        $marketing = $invoice->project->owner->name ?? ($invoice->project->user->name ?? 'Authorized Person');
-        $signaturePath = public_path('images/signature.png');
-        $signatureDate = $invoice->signature_date ?? null;
-    @endphp
+    {{-- INFO KLIEN & INVOICE --}}
+    <table class="info-table">
+        <tr>
+            <td class="label"><strong>Klien</strong></td>
+            <td class="colon">:</td>
+            <td>{{ $invoice->project->client->name ?? '-' }}</td>
 
-    <table class="amount-table">
-        <tr>
-            <th>Deskripsi</th>
-            <th>Nominal</th>
+            <td class="label"><strong>No. Invoice</strong></td>
+            <td class="colon">:</td>
+            <td>{{ $invoice->invoice_number }}</td>
         </tr>
         <tr>
-            <td>Nilai Tagihan (Sebelum Pajak)</td>
-            <td>Rp {{ number_format($invoice->amount, 0, ',', '.') }}</td>
+            <td class="label"><strong>Alamat</strong></td>
+            <td class="colon">:</td>
+            <td>{{ $invoice->project->client->address ?? '-' }}</td>
+
+            <td class="label"><strong>Tanggal Invoice</strong></td>
+            <td class="colon">:</td>
+            <td>{{ $invoice->issue_date?->format('d F Y') }}</td>
         </tr>
         <tr>
-            <td>PPh 23 (2%)</td>
-            <td>-Rp {{ number_format($pph, 0, ',', '.') }}</td>
+            <td class="label"><strong>Marketing</strong></td>
+            <td class="colon">:</td>
+            <td>{{ $invoice->project->owner->name ?? ($invoice->project->user->name ?? '-') }}</td>
+
+            <td class="label"><strong>Jatuh Tempo</strong></td>
+            <td class="colon">:</td>
+            <td>{{ $invoice->due_date?->format('d F Y') }}</td>
         </tr>
         <tr>
-            <td>PPN (11%)</td>
-            <td>+Rp {{ number_format($ppn, 0, ',', '.') }}</td>
-        </tr>
-        <tr>
-            <td><strong>Total Setelah Pajak</strong></td>
-            <td><strong>Rp {{ number_format($total_setelah_pajak, 0, ',', '.') }}</strong></td>
-        </tr>
-        <tr>
-            <td>Dibayar</td>
-            <td>Rp {{ number_format($invoice->amount_paid, 0, ',', '.') }}</td>
-        </tr>
-        <tr>
-            <td><strong>Sisa Tagihan</strong></td>
-            <td><strong>Rp {{ number_format($sisa, 0, ',', '.') }}</strong></td>
+            <td class="label"><strong>Status</strong></td>
+            <td class="colon">:</td>
+            <td>{{ ucfirst($invoice->status) }}</td>
+
+            <td class="label"></td>
+            <td class="colon"></td>
+            <td></td>
         </tr>
     </table>
 
-    {{-- Signature --}}
-    <div class="signature-section">
-        <div class="signature-box">
-            @if(file_exists($signaturePath))
-                <img src="{{ $signaturePath }}" alt="Tanda Tangan">
-            @else
-                <div class="signature-line"></div>
-            @endif
-            <div class="signature-name">{{ $marketing }}</div>
-            <div class="signature-role">Authorized Signature</div>
-            @if($signatureDate)
-                <div class="signature-date">Tanggal: {{ \Carbon\Carbon::parse($signatureDate)->format('d M Y') }}</div>
-            @endif
-        </div>
+    {{-- ITEM TABLE --}}
+    <table>
+        <thead>
+            <tr>
+                <th>No</th>
+                <th>Nama Barang & Keterangan</th>
+                <th class="text-center">Qty</th>
+                <th class="text-right">Harga Satuan</th>
+                <th class="text-right">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($invoice->project->projectProducts as $i => $pp)
+                <tr>
+                    <td class="text-center">{{ $i+1 }}</td>
+                    <td>{{ $pp->product->name ?? '-' }}</td>
+                    <td class="text-center">{{ $pp->quantity }}</td>
+                    <td class="text-right">Rp {{ number_format($pp->price, 0, ',', '.') }}</td>
+                    <td class="text-right">Rp {{ number_format($pp->total_price, 0, ',', '.') }}</td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="5" class="text-center">Tidak ada produk tercatat</td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    {{-- TOTAL --}}
+    @php
+        $subtotal = $invoice->project->projectProducts->sum('total_price');
+        $ppn = ($invoice->include_ppn ?? true) ? $subtotal * 0.11 : 0;
+        $pph = ($invoice->include_pph ?? false) ? $subtotal * 0.02 : 0;
+        $total = $subtotal - $pph + $ppn;
+    @endphp
+
+    <table class="totals">
+        <tr>
+            <th>Sub Total</th>
+            <td class="text-right">Rp {{ number_format($subtotal, 0, ',', '.') }}</td>
+        </tr>
+        @if($invoice->include_ppn ?? true)
+        <tr>
+            <th>PPN (11%)</th>
+            <td class="text-right">Rp {{ number_format($ppn, 0, ',', '.') }}</td>
+        </tr>
+        @endif
+        @if($invoice->include_pph ?? false)
+        <tr>
+            <th>PPh 23 (2%)</th>
+            <td class="text-right">-Rp {{ number_format($pph, 0, ',', '.') }}</td>
+        </tr>
+        @endif
+        <tr>
+            <th>Total</th>
+            <td class="text-right"><strong>Rp {{ number_format($total, 0, ',', '.') }}</strong></td>
+        </tr>
+    </table>
+
+    <div style="clear:both; margin-top:20px;">
+        <p>Demikian dari kami <strong>CV MUKTI WIBOWO</strong>.</p>
     </div>
 
-    {{-- Footer --}}
-    <div class="footer">
-        Terima kasih atas kepercayaan Anda.<br>
-        Invoice ini diterbitkan secara otomatis oleh sistem <strong>SIDOMULYO ADVERTISING & PRINTING</strong>.
-    </div>
+    {{-- SIGNATURE --}}
+    <table class="signature">
+        <tr>
+            <td>
+                <p><strong>Hormat Kami</strong></p>
+                <br><br>
+                <p><u>{{ $invoice->createdBy->name ?? 'Admin' }}</u></p>
+            </td>
+            <td>
+                <p><strong>Penerima</strong></p>
+                <br><br>
+                <p><u>{{ $invoice->project->client->name ?? '-' }}</u></p>
+            </td>
+        </tr>
+    </table>
+
+    {{-- FOOTER --}}
+    <footer>
+        CV MUKTI WIBOWO - Jalan Kartini PR 01, RT 004 RW 004, Sidorejo, Kota Salatiga, Jawa Tengah 50711 <br>
+        Telp. 0858-7085-4639 | Email: cvmuktiwibowo1@gmail.com
+    </footer>
 </body>
 </html>

@@ -353,4 +353,23 @@ class ProjectController extends Controller
         return redirect()->route('projects.index')
             ->with('success', 'Project berhasil dibatalkan.');
     }
+
+    public function getProjectItems($id)
+{
+    $project = Project::with(['projectProducts.product', 'deliveryNotes.items'])->findOrFail($id);
+
+    $items = $project->projectProducts->map(function ($pp) {
+        $delivered = $pp->deliveryNoteItems()->sum('qty'); // relasi ke delivery_note_items
+        return [
+            'product_id'    => $pp->product_id,
+            'product_name'  => $pp->product->name,
+            'ordered_qty'   => $pp->quantity,
+            'delivered_qty' => $delivered,
+            'remaining_qty' => max(0, $pp->quantity - $delivered),
+        ];
+    });
+
+    return response()->json($items);
+}
+
 }
