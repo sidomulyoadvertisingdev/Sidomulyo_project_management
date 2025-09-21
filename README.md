@@ -30,5 +30,24 @@ Laravel adalah framework aplikasi web dengan sintaksis ekspresif dan elegan. Lar
 
 ---
 
+## Perintah Install
+
+git clone
+
+composer install
+
+php artisan migrate
+
+php artisan key:generate
+
+npm install
+
+npm run build
+
+npm run dev
+
+php artisan db:seed --class=SuperAdminSeeder
+
+
 ## Lisensi
 Proyek ini dikembangkan di atas [Laravel Framework](https://laravel.com), yang merupakan perangkat lunak open-source dengan lisensi [MIT license](https://opensource.org/licenses/MIT).
