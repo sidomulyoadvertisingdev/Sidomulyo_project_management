@@ -46,7 +46,7 @@
     {{-- HEADER --}}
     <div class="clearfix">
         <div class="logo">
-            <img src="{{ public_path('images/logo.png') }}" alt="Logo" style="max-width:100%;">
+            <img src="{{ public_path('images/logo MW.svg') }}" alt="Logo" style="max-width:100%;">
         </div>
         <div class="company">
             <h2>CV MUKTI WIBOWO</h2>

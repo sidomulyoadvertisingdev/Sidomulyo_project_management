@@ -37,34 +37,94 @@
 
         <!-- Navigation -->
         <nav class="flex-1 space-y-1 px-2 overflow-y-auto">
-            @php
-                $navItems = [
-                    ['route'=>'dashboard','icon'=>'dashboard','label'=>'Dashboard'],
-                    ['route'=>'projects.index','icon'=>'folder','label'=>'Daftar Project'],
-                    ['route'=>'invoices.index','icon'=>'receipt','label'=>'Invoice'],
-                    ['route'=>'production.index','icon'=>'build','label'=>'Produksi'],
-                    ['route'=>'keuangan.index','icon'=>'account_balance','label'=>'Keuangan'],
-                    ['route'=>'delivery_notes.index','icon'=>'local_shipping','label'=>'Surat Jalan'],
-                    ['route'=>'clients.index','icon'=>'people','label'=>'List Client'],
-                    ['route'=>'products.index','icon'=>'inventory_2','label'=>'Produk'],
-                ];
-            @endphp
 
-            @foreach ($navItems as $item)
-                <a href="{{ route($item['route']) }}"
+            {{-- Dashboard --}}
+            @can('view_dashboard')
+                <a href="{{ route('dashboard') }}" 
                    class="flex items-center p-2 rounded 
                           text-gray-700 dark:text-gray-200
                           hover:bg-gray-100 dark:hover:bg-gray-700
                           transition-colors duration-200 group/item">
-                    <span class="material-icons text-gray-500 group-hover/item:text-blue-500">
-                        {{ $item['icon'] }}
-                    </span>
-                    <span class="ml-3" x-show="sidebarOpen" x-cloak>{{ $item['label'] }}</span>
+                    <span class="material-icons text-gray-500 group-hover/item:text-blue-500">dashboard</span>
+                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Dashboard</span>
                 </a>
-            @endforeach
+            @endcan
 
-            @can('manage_users')
-                <a href="{{ route('admin.users.index') }}"
+            {{-- Project --}}
+            @can('view_project')
+                <a href="{{ route('projects.index') }}" 
+                   class="flex items-center p-2 rounded 
+                          text-gray-700 dark:text-gray-200
+                          hover:bg-gray-100 dark:hover:bg-gray-700
+                          transition-colors duration-200 group/item">
+                    <span class="material-icons text-gray-500 group-hover/item:text-blue-500">folder</span>
+                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Daftar Project</span>
+                </a>
+            @endcan
+
+            {{-- Invoice --}}
+            @can('view_invoice')
+                <a href="{{ route('invoices.index') }}" 
+                   class="flex items-center p-2 rounded 
+                          text-gray-700 dark:text-gray-200
+                          hover:bg-gray-100 dark:hover:bg-gray-700
+                          transition-colors duration-200 group/item">
+                    <span class="material-icons text-gray-500 group-hover/item:text-blue-500">receipt</span>
+                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Invoice</span>
+                </a>
+            @endcan
+
+            {{-- Produksi --}}
+            @can('view_produksi')
+                <a href="{{ route('production.index') }}" 
+                   class="flex items-center p-2 rounded 
+                          text-gray-700 dark:text-gray-200
+                          hover:bg-gray-100 dark:hover:bg-gray-700
+                          transition-colors duration-200 group/item">
+                    <span class="material-icons text-gray-500 group-hover/item:text-blue-500">build</span>
+                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Produksi</span>
+                </a>
+            @endcan
+
+            {{-- Keuangan --}}
+            @canany(['view_buku_besar','view_neraca_saldo','view_laba_rugi','view_neraca','view_arus_kas'])
+                <a href="{{ route('keuangan.index') }}" 
+                   class="flex items-center p-2 rounded 
+                          text-gray-700 dark:text-gray-200
+                          hover:bg-gray-100 dark:hover:bg-gray-700
+                          transition-colors duration-200 group/item">
+                    <span class="material-icons text-gray-500 group-hover/item:text-blue-500">account_balance</span>
+                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Keuangan</span>
+                </a>
+            @endcanany
+
+            {{-- Client --}}
+            @can('view_client')
+                <a href="{{ route('clients.index') }}" 
+                   class="flex items-center p-2 rounded 
+                          text-gray-700 dark:text-gray-200
+                          hover:bg-gray-100 dark:hover:bg-gray-700
+                          transition-colors duration-200 group/item">
+                    <span class="material-icons text-gray-500 group-hover/item:text-blue-500">people</span>
+                    <span class="ml-3" x-show="sidebarOpen" x-cloak>List Client</span>
+                </a>
+            @endcan
+
+            {{-- Produk --}}
+            @can('view_product')
+                <a href="{{ route('products.index') }}" 
+                   class="flex items-center p-2 rounded 
+                          text-gray-700 dark:text-gray-200
+                          hover:bg-gray-100 dark:hover:bg-gray-700
+                          transition-colors duration-200 group/item">
+                    <span class="material-icons text-gray-500 group-hover/item:text-blue-500">inventory_2</span>
+                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Produk</span>
+                </a>
+            @endcan
+
+            {{-- User Management --}}
+            @can('view_users')
+                <a href="{{ route('admin.users.index') }}" 
                    class="flex items-center p-2 rounded 
                           text-gray-700 dark:text-gray-200
                           hover:bg-gray-100 dark:hover:bg-gray-700

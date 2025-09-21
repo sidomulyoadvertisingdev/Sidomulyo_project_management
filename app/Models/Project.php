@@ -65,4 +65,11 @@ class Project extends Model
     {
         return $this->hasMany(Expense::class);
     }
+
+    // ❌ Relasi ke orders sebaiknya dihapus atau dijelaskan
+    // karena Project sudah punya relasi ke projectProducts
+    // public function orders()
+    // {
+    //     return $this->hasMany(Order::class);
+    // }
 }

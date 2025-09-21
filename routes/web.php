@@ -50,7 +50,9 @@ Route::middleware('auth')->group(function () {
 // =========================
 // Clients
 // =========================
-Route::middleware('auth')->resource('clients', ClientController::class)->middleware('can:view_client');
+Route::middleware('auth')
+    ->resource('clients', ClientController::class)
+    ->middleware('can:view_client');
 
 // =========================
 // Projects
@@ -77,12 +79,15 @@ Route::middleware('auth')->prefix('projects')->name('projects.')->group(function
     Route::get('{id}/negosiasi', [ProjectController::class, 'negosiasi'])->middleware('can:negosiasi_project')->name('negosiasi');
     Route::post('{id}/negosiasi', [ProjectController::class, 'storeNegosiasi'])->middleware('can:negosiasi_project')->name('negosiasi.store');
 
-    // Deal / Cancel
+    // Deal / Cancel / Terima
     Route::post('{id}/deal', [ProjectController::class, 'deal'])->middleware('can:deal_project')->name('deal');
     Route::post('{id}/cancel', [ProjectController::class, 'cancel'])->middleware('can:cancel_project')->name('cancel');
+    Route::post('{id}/terima', [ProjectController::class, 'terima'])->middleware('can:terima_project')->name('terima');
 
     // Invite manpower
-    Route::post('{id}/invite-manpower', [ManpowerInviteController::class, 'invite'])->middleware('can:invite_manpower')->name('invite.manpower');
+    Route::post('{id}/invite-manpower', [ManpowerInviteController::class, 'invite'])
+        ->middleware('can:invite_manpower')
+        ->name('invite.manpower');
 });
 
 // =========================
@@ -171,12 +176,16 @@ Route::middleware('auth')->prefix('inventory')->name('inventory.')->group(functi
 // =========================
 // Mobility Costs
 // =========================
-Route::middleware('auth')->resource('mobility', MobilityCostController::class)->middleware('can:view_mobility');
+Route::middleware('auth')
+    ->resource('mobility', MobilityCostController::class)
+    ->middleware('can:view_mobility');
 
 // =========================
 // Manpower Invites
 // =========================
-Route::middleware('auth')->get('manpower-invite/{token}/{action}', [ManpowerInviteController::class, 'respond'])->name('manpower.invites.respond');
+Route::middleware('auth')
+    ->get('manpower-invite/{token}/{action}', [ManpowerInviteController::class, 'respond'])
+    ->name('manpower.invites.respond');
 
 // =========================
 // Delivery Notes
@@ -192,11 +201,19 @@ Route::middleware('auth')->prefix('delivery-notes')->name('delivery_notes.')->gr
 // =========================
 // Admin (User & Role Management)
 // =========================
-Route::middleware(['auth', 'can:manage_users'])->prefix('admin')->name('admin.')->group(function () {
-    Route::resource('users', UserController::class);
-    Route::get('roles-permissions', [RolePermissionController::class, 'index'])->name('roles-permissions.index');
-    Route::get('roles-permissions/{role}/edit', [RolePermissionController::class, 'edit'])->name('roles-permissions.edit');
-    Route::put('roles-permissions/{role}', [RolePermissionController::class, 'update'])->name('roles-permissions.update');
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    // User Management
+    Route::resource('users', UserController::class)->middleware('can:view_users');
+
+    // Role & Permission Management
+    Route::get('roles-permissions', [RolePermissionController::class, 'index'])
+        ->middleware('can:view_roles')->name('roles-permissions.index');
+
+    Route::get('roles-permissions/{role}/edit', [RolePermissionController::class, 'edit'])
+        ->middleware('can:assign_permissions')->name('roles-permissions.edit');
+
+    Route::put('roles-permissions/{role}', [RolePermissionController::class, 'update'])
+        ->middleware('can:assign_permissions')->name('roles-permissions.update');
 });
 
 // =========================
@@ -208,7 +225,6 @@ Route::prefix('projects/{project}')->group(function () {
 });
 
 Route::get('/projects/{id}/items', [App\Http\Controllers\DeliveryNoteController::class, 'getProjectItems']);
-
 
 // =========================
 // Auth scaffolding

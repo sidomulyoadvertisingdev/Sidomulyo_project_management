@@ -57,11 +57,34 @@ class DashboardController extends Controller
             ->withSum('expenses', 'amount')
             ->get()
             ->map(function ($project) {
-                $income = $project->invoices_sum_amount ?? 0;
+                $income  = $project->invoices_sum_amount ?? 0;
                 $expense = $project->expenses_sum_amount ?? 0;
                 $project->profit = $income - $expense;
                 return $project;
             });
+
+        // ✅ Gabungan transaksi (untuk tabel)
+        $invoices = Invoice::where('status', 'paid')
+            ->whereBetween('updated_at', [$from, $to])
+            ->get()
+            ->map(fn($i) => (object)[
+                'date'    => $i->updated_at,
+                'income'  => ($i->amount - ($i->pph ?? 0)),
+                'expense' => 0,
+            ]);
+
+        $expensesList = Expense::where('status', 'approved')
+            ->whereBetween('approved_at', [$from, $to])
+            ->get()
+            ->map(fn($e) => (object)[
+                'date'    => $e->approved_at,
+                'income'  => 0,
+                'expense' => $e->amount,
+            ]);
+
+        $transactions = $invoices->merge($expensesList)
+            ->sortBy('date')
+            ->values();
 
         // ✅ Aktivitas project
         $projectActivities = Project::latest('updated_at')
@@ -118,7 +141,8 @@ class DashboardController extends Controller
             'incomeChart',
             'ppnChart',
             'expenseChart',
-            'projects',      // ✅ sekarang sudah dikirim ke Blade
+            'projects',
+            'transactions',   // ✅ dikirim ke blade untuk tabel
             'activities'
         ));
     }

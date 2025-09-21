@@ -28,7 +28,10 @@
                     required>
                 <option value="">-- Pilih Project --</option>
                 @foreach($projects as $project)
-                    <option value="{{ $project->id }}">{{ $project->name }}</option>
+                    <option value="{{ $project->id }}"
+                        {{ old('project_id') == $project->id ? 'selected' : '' }}>
+                        {{ $project->name }}
+                    </option>
                 @endforeach
             </select>
         </div>
@@ -38,13 +41,13 @@
             <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300">Alamat Client</label>
             <textarea name="client_address" rows="3"
                       class="w-full mt-2 border rounded-lg px-3 py-2 focus:ring focus:ring-blue-200 dark:bg-gray-700 dark:text-gray-200"
-                      placeholder="Masukkan alamat client" required></textarea>
+                      placeholder="Masukkan alamat client" required>{{ old('client_address') }}</textarea>
         </div>
 
         {{-- Tanggal --}}
         <div>
             <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300">Tanggal</label>
-            <input type="date" name="date" value="{{ now()->toDateString() }}"
+            <input type="date" name="date" value="{{ old('date', now()->toDateString()) }}"
                    class="w-full mt-2 border rounded-lg px-3 py-2 focus:ring focus:ring-blue-200 dark:bg-gray-700 dark:text-gray-200"
                    required>
         </div>
@@ -62,7 +65,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {{-- Auto load pakai JS --}}
+                    {{-- Akan diisi otomatis via JS --}}
                 </tbody>
             </table>
         </div>
@@ -90,6 +93,17 @@ document.getElementById('projectSelect').addEventListener('change', function() {
     fetch(`/api/projects/${projectId}/items`)
         .then(res => res.json())
         .then(data => {
+            if (data.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="text-center py-3 text-gray-500">
+                            Tidak ada item untuk project ini
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
             data.forEach((item, index) => {
                 tbody.innerHTML += `
                     <tr>
@@ -100,14 +114,24 @@ document.getElementById('projectSelect').addEventListener('change', function() {
                         <td class="border px-2 py-1 text-center">${item.ordered_qty}</td>
                         <td class="border px-2 py-1 text-center">${item.delivered_qty}</td>
                         <td class="border px-2 py-1 text-center">
-                            <input type="number" name="items[${index}][qty]" min="0" max="${item.remaining_qty}" value="0"
+                            <input type="number" name="items[${index}][qty]" 
+                                   min="0" max="${item.remaining_qty}" value="0"
                                    class="w-20 border rounded px-2 py-1 text-center">
                         </td>
                     </tr>
                 `;
             });
         })
-        .catch(err => console.error(err));
+        .catch(err => {
+            console.error(err);
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="4" class="text-center py-3 text-red-500">
+                        Gagal memuat data item
+                    </td>
+                </tr>
+            `;
+        });
 });
 </script>
 @endpush

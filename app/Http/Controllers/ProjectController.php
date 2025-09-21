@@ -7,7 +7,7 @@ use App\Models\Client;
 use App\Models\User;
 use App\Models\Invoice;
 use App\Models\Product;
-use App\Models\ProjectNegotiation; // ✅ tambahkan model ini
+use App\Models\ProjectNegotiation; // ✅ untuk history negosiasi
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -75,7 +75,7 @@ class ProjectController extends Controller
 
             $grandTotal = 0;
 
-            // === Produk lama (pivot) ===
+            // Produk lama (pivot)
             if ($request->has('products')) {
                 $sync = [];
                 foreach ($request->products as $p) {
@@ -98,7 +98,7 @@ class ProjectController extends Controller
                 }
             }
 
-            // === Produk baru (project_products) ===
+            // Produk baru (project_products)
             if ($request->has('product_id')) {
                 foreach ($request->product_id as $index => $productId) {
                     if (!$productId) continue;
@@ -151,7 +151,7 @@ class ProjectController extends Controller
             'client_id'   => 'nullable|exists:clients,id',
             'user_id'     => 'required|exists:users,id',
             'terms'       => 'nullable|string',
-            'status'      => 'required|in:pengajuan,negosiasi,deal,progress,completed,on_hold,cancelled',
+            'status'      => 'required|in:pengajuan,negosiasi,deal,progress,completed,on_hold,cancelled,diterima',
             'start_date'  => 'nullable|date',
             'end_date'    => 'nullable|date|after_or_equal:start_date',
         ]);
@@ -161,7 +161,7 @@ class ProjectController extends Controller
 
             $grandTotal = 0;
 
-            // === Produk lama (pivot) ===
+            // Produk lama (pivot)
             $sync = [];
             if ($request->has('products')) {
                 foreach ($request->products as $p) {
@@ -182,7 +182,7 @@ class ProjectController extends Controller
                 $project->products()->sync($sync);
             }
 
-            // === Produk baru (project_products) ===
+            // Produk baru (project_products)
             $project->projectProducts()->delete();
 
             if ($request->has('product_id')) {
@@ -283,6 +283,18 @@ class ProjectController extends Controller
     }
 
     /**
+     * Terima project
+     */
+    public function terima($id)
+    {
+        $project = Project::findOrFail($id);
+        $project->update(['status' => 'diterima']);
+
+        return redirect()->route('projects.index')
+            ->with('success', "Project '{$project->name}' berhasil diterima.");
+    }
+
+    /**
      * Export PDF
      */
     public function exportPdf($id)
@@ -312,7 +324,6 @@ class ProjectController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        // ✅ Simpan history ke tabel project_negotiations
         ProjectNegotiation::create([
             'project_id' => $project->id,
             'offer'      => $validated['offer'],
@@ -321,7 +332,6 @@ class ProjectController extends Controller
             'user_id'    => auth()->id(),
         ]);
 
-        // Update project utama
         $project->update([
             'offer'  => $validated['offer'],
             'terms'  => $validated['terms'] ?? null,
@@ -338,7 +348,7 @@ class ProjectController extends Controller
      */
     public function show(Project $project)
     {
-        $project->load('products', 'projectProducts.product', 'negotiations.user'); // ✅ load history negosiasi
+        $project->load('products', 'projectProducts.product', 'negotiations.user');
         return view('projects.show', compact('project'));
     }
 
@@ -354,22 +364,39 @@ class ProjectController extends Controller
             ->with('success', 'Project berhasil dibatalkan.');
     }
 
+    /**
+     * API get project items
+     */
     public function getProjectItems($id)
-{
-    $project = Project::with(['projectProducts.product', 'deliveryNotes.items'])->findOrFail($id);
+    {
+        $project = Project::with(['projectProducts.product', 'deliveryNotes.items'])->findOrFail($id);
 
-    $items = $project->projectProducts->map(function ($pp) {
-        $delivered = $pp->deliveryNoteItems()->sum('qty'); // relasi ke delivery_note_items
-        return [
-            'product_id'    => $pp->product_id,
-            'product_name'  => $pp->product->name,
-            'ordered_qty'   => $pp->quantity,
-            'delivered_qty' => $delivered,
-            'remaining_qty' => max(0, $pp->quantity - $delivered),
-        ];
-    });
+        $items = $project->projectProducts->map(function ($pp) {
+            $delivered = $pp->deliveryNoteItems()->sum('qty');
+            return [
+                'product_id'    => $pp->product_id,
+                'product_name'  => $pp->product->name,
+                'ordered_qty'   => $pp->quantity,
+                'delivered_qty' => $delivered,
+                'remaining_qty' => max(0, $pp->quantity - $delivered),
+            ];
+        });
 
-    return response()->json($items);
-}
+        return response()->json($items);
+    }
 
+    public function items(Project $project)
+    {
+        $items = $project->orders()->with('product')->get()->map(function ($order) {
+            return [
+                'product_id'    => $order->product_id,
+                'product_name'  => $order->product->name,
+                'ordered_qty'   => $order->quantity,
+                'delivered_qty' => $order->delivered_qty,
+                'remaining_qty' => $order->quantity - $order->delivered_qty,
+            ];
+        });
+
+        return response()->json($items);
+    }
 }
