@@ -20,6 +20,14 @@ class Project extends Model
         'status',
         'start_date',
         'end_date',
+        'accepted_by',   // ✅ Tambahkan biar bisa mass assign
+        'accepted_at',   // ✅ Tambahkan juga
+    ];
+
+    protected $dates = [
+        'start_date',
+        'end_date',
+        'accepted_at', // ✅ supaya otomatis jadi instance Carbon
     ];
 
     // 🔗 Relasi ke Client
@@ -66,10 +74,9 @@ class Project extends Model
         return $this->hasMany(Expense::class);
     }
 
-    // ❌ Relasi ke orders sebaiknya dihapus atau dijelaskan
-    // karena Project sudah punya relasi ke projectProducts
-    // public function orders()
-    // {
-    //     return $this->hasMany(Order::class);
-    // }
+    // ✅ Relasi siapa yang menerima negosiasi
+    public function acceptedBy()
+    {
+        return $this->belongsTo(User::class, 'accepted_by');
+    }
 }

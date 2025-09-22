@@ -78,6 +78,7 @@ Route::middleware('auth')->prefix('projects')->name('projects.')->group(function
     // Negosiasi
     Route::get('{id}/negosiasi', [ProjectController::class, 'negosiasi'])->middleware('can:negosiasi_project')->name('negosiasi');
     Route::post('{id}/negosiasi', [ProjectController::class, 'storeNegosiasi'])->middleware('can:negosiasi_project')->name('negosiasi.store');
+    Route::post('{id}/accept-negotiation', [ProjectController::class, 'acceptNegotiation'])->middleware('can:accept_negotiation')->name('acceptNegotiation');
 
     // Deal / Cancel / Terima
     Route::post('{id}/deal', [ProjectController::class, 'deal'])->middleware('can:deal_project')->name('deal');
@@ -225,6 +226,10 @@ Route::prefix('projects/{project}')->group(function () {
 });
 
 Route::get('/projects/{id}/items', [App\Http\Controllers\DeliveryNoteController::class, 'getProjectItems']);
+
+// pakai 2 var (opsional negotiation id)
+Route::post('{id}/accept-negotiation/{negotiationId?}', [ProjectController::class, 'acceptNegotiation'])
+    ->name('projects.acceptNegotiation');
 
 // =========================
 // Auth scaffolding

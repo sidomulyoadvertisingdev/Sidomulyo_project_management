@@ -71,7 +71,8 @@ class RolePermissionController extends Controller
                 'deal_project',
                 'cancel_project',
                 'negosiasi_project',
-                'terima_project', // ⬅️ sudah ditambahkan
+                'accept_negotiation',           
+            
             ],
 
             'Clients' => [

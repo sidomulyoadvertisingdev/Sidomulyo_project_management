@@ -41,7 +41,7 @@ class PermissionSeeder extends Seeder
             'deal_project',
             'cancel_project',
             'negosiasi_project',
-            'terima_project',
+            'accept_negotiation', // ✅ konsisten dengan controller
             'project_detail',
             'back_project',
             'send_project',
@@ -144,7 +144,6 @@ class PermissionSeeder extends Seeder
             'assign_permissions',
         ];
 
-        // Buat permission jika belum ada
         foreach ($permissions as $perm) {
             Permission::firstOrCreate([
                 'name'       => $perm,
@@ -152,9 +151,7 @@ class PermissionSeeder extends Seeder
             ]);
         }
 
-        // ====================
-        // Role Super Admin
-        // ====================
+        // Buat role Super Admin dengan semua izin
         $superAdmin = Role::firstOrCreate([
             'name'       => 'Super Admin',
             'guard_name' => 'web',

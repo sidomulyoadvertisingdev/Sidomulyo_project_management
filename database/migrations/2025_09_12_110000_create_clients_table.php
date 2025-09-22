@@ -10,15 +10,17 @@ return new class extends Migration
      * Run the migrations.
      */
     public function up(): void
-    {
-        Schema::create('clients', function (Blueprint $table) {
-    $table->id(); // BIGINT UNSIGNED
-    $table->string('name');
-    $table->string('email')->nullable()->unique();
-    $table->string('phone')->nullable();
-    $table->text('address')->nullable();
-    $table->timestamps();
-});
+{
+    Schema::create('clients', function (Blueprint $table) {
+        $table->id(); // BIGINT UNSIGNED
+        $table->string('name');
+        $table->string('email')->nullable()->unique();
+        $table->string('phone')->nullable();
+        $table->string('npwp', 30); // ✅ kolom baru NPWP
+        $table->string('finance_contact', 20); // ✅ kolom baru Nomor Kontak Finance
+        $table->text('address')->nullable();
+        $table->timestamps();
+    });
 
     }
 

@@ -7,13 +7,27 @@ use App\Models\Client;
 use App\Models\User;
 use App\Models\Invoice;
 use App\Models\Product;
-use App\Models\ProjectNegotiation; // ✅ untuk history negosiasi
+use App\Models\ProjectNegotiation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 class ProjectController extends Controller
 {
+    public function __construct()
+    {
+        $this->middleware('permission:view_project')->only(['index','show']);
+        $this->middleware('permission:create_project')->only(['create','store']);
+        $this->middleware('permission:edit_project')->only(['edit','update']);
+        $this->middleware('permission:delete_project')->only(['destroy','restore','forceDelete']);
+        $this->middleware('permission:export_po')->only(['exportPdf']);
+        $this->middleware('permission:send_project')->only(['send']);
+        $this->middleware('permission:back_project')->only(['back']);
+        $this->middleware('permission:negosiasi_project')->only(['negosiasi','storeNegosiasi']);
+
+        // 🔓 Tidak ada middleware untuk acceptNegotiation → semua user bisa akses
+    }
+
     /**
      * List project + filter
      */
@@ -40,9 +54,6 @@ class ProjectController extends Controller
         return view('projects.index', compact('projects', 'users', 'marketings'));
     }
 
-    /**
-     * Form create
-     */
     public function create()
     {
         $clients    = Client::all();
@@ -53,9 +64,6 @@ class ProjectController extends Controller
         return view('projects.create', compact('clients', 'users', 'marketings', 'products'));
     }
 
-    /**
-     * Store project
-     */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -75,21 +83,20 @@ class ProjectController extends Controller
 
             $grandTotal = 0;
 
-            // Produk lama (pivot)
             if ($request->has('products')) {
                 $sync = [];
                 foreach ($request->products as $p) {
                     if (empty($p['id'])) continue;
 
-                    $total = $p['total_price'] ?? 0;
+                    $total = (float)($p['total_price'] ?? 0);
                     $grandTotal += $total;
 
                     $sync[$p['id']] = [
-                        'quantity'    => $p['quantity'] ?? 1,
-                        'width'       => $p['width'] ?? 0,
-                        'height'      => $p['height'] ?? 0,
-                        'total_area'  => $p['total_area'] ?? 0,
-                        'price'       => $p['price'] ?? 0,
+                        'quantity'    => (int)($p['quantity'] ?? 1),
+                        'width'       => (float)($p['width'] ?? 0),
+                        'height'      => (float)($p['height'] ?? 0),
+                        'total_area'  => (float)($p['total_area'] ?? 0),
+                        'price'       => (float)($p['price'] ?? 0),
                         'total_price' => $total,
                     ];
                 }
@@ -98,21 +105,20 @@ class ProjectController extends Controller
                 }
             }
 
-            // Produk baru (project_products)
             if ($request->has('product_id')) {
                 foreach ($request->product_id as $index => $productId) {
                     if (!$productId) continue;
 
-                    $total = $request->total_price[$index] ?? 0;
+                    $total = (float)($request->total_price[$index] ?? 0);
                     $grandTotal += $total;
 
                     $project->projectProducts()->create([
                         'product_id'  => $productId,
-                        'quantity'    => $request->quantity[$index] ?? 1,
-                        'width'       => $request->width[$index] ?? 0,
-                        'height'      => $request->height[$index] ?? 0,
-                        'total_area'  => $request->total_area[$index] ?? 0,
-                        'price'       => $request->price[$index] ?? 0,
+                        'quantity'    => (int)($request->quantity[$index] ?? 1),
+                        'width'       => (float)($request->width[$index] ?? 0),
+                        'height'      => (float)($request->height[$index] ?? 0),
+                        'total_area'  => (float)($request->total_area[$index] ?? 0),
+                        'price'       => (float)($request->price[$index] ?? 0),
                         'total_price' => $total,
                     ]);
                 }
@@ -125,9 +131,6 @@ class ProjectController extends Controller
             ->with('success', 'Project berhasil dibuat.');
     }
 
-    /**
-     * Edit form
-     */
     public function edit(Project $project)
     {
         $clients    = Client::all();
@@ -140,9 +143,6 @@ class ProjectController extends Controller
         return view('projects.edit', compact('project', 'clients', 'users', 'marketings', 'products'));
     }
 
-    /**
-     * Update project
-     */
     public function update(Request $request, Project $project)
     {
         $validated = $request->validate([
@@ -160,45 +160,45 @@ class ProjectController extends Controller
             $project->update($validated);
 
             $grandTotal = 0;
-
-            // Produk lama (pivot)
             $sync = [];
+
             if ($request->has('products')) {
                 foreach ($request->products as $p) {
                     if (empty($p['id'])) continue;
 
-                    $total = $p['total_price'] ?? 0;
+                    $total = (float)($p['total_price'] ?? 0);
                     $grandTotal += $total;
 
                     $sync[$p['id']] = [
-                        'quantity'    => $p['quantity'] ?? 1,
-                        'width'       => $p['width'] ?? 0,
-                        'height'      => $p['height'] ?? 0,
-                        'total_area'  => $p['total_area'] ?? 0,
-                        'price'       => $p['price'] ?? 0,
+                        'quantity'    => (int)($p['quantity'] ?? 1),
+                        'width'       => (float)($p['width'] ?? 0),
+                        'height'      => (float)($p['height'] ?? 0),
+                        'total_area'  => (float)($p['total_area'] ?? 0),
+                        'price'       => (float)($p['price'] ?? 0),
                         'total_price' => $total,
                     ];
                 }
-                $project->products()->sync($sync);
+                if (!empty($sync)) {
+                    $project->products()->sync($sync);
+                }
             }
 
-            // Produk baru (project_products)
             $project->projectProducts()->delete();
 
             if ($request->has('product_id')) {
                 foreach ($request->product_id as $index => $productId) {
                     if (!$productId) continue;
 
-                    $total = $request->total_price[$index] ?? 0;
+                    $total = (float)($request->total_price[$index] ?? 0);
                     $grandTotal += $total;
 
                     $project->projectProducts()->create([
                         'product_id'  => $productId,
-                        'quantity'    => $request->quantity[$index] ?? 1,
-                        'width'       => $request->width[$index] ?? 0,
-                        'height'      => $request->height[$index] ?? 0,
-                        'total_area'  => $request->total_area[$index] ?? 0,
-                        'price'       => $request->price[$index] ?? 0,
+                        'quantity'    => (int)($request->quantity[$index] ?? 1),
+                        'width'       => (float)($request->width[$index] ?? 0),
+                        'height'      => (float)($request->height[$index] ?? 0),
+                        'total_area'  => (float)($request->total_area[$index] ?? 0),
+                        'price'       => (float)($request->price[$index] ?? 0),
                         'total_price' => $total,
                     ]);
                 }
@@ -211,9 +211,6 @@ class ProjectController extends Controller
             ->with('success', 'Project berhasil diperbarui.');
     }
 
-    /**
-     * Soft delete
-     */
     public function destroy(Project $project)
     {
         $project->delete();
@@ -240,13 +237,19 @@ class ProjectController extends Controller
     }
 
     /**
-     * Deal project → generate invoice
+     * Deal project → buat invoice otomatis
+     *
+     * Note: menerima model Project via route-model binding.
      */
-    public function deal($id)
+    public function deal(Project $project)
     {
-        DB::transaction(function () use ($id) {
-            $project = Project::findOrFail($id);
+        // Jika sudah deal, skip pembuatan invoice baru
+        if ($project->status === 'deal') {
+            return redirect()->route('projects.index')
+                ->with('info', 'Project sudah berstatus deal sebelumnya.');
+        }
 
+        DB::transaction(function () use ($project) {
             $project->update(['status' => 'deal']);
 
             $total = $project->offer ?? 0;
@@ -263,7 +266,7 @@ class ProjectController extends Controller
                 ]);
             } else {
                 foreach ($terms as $index => $term) {
-                    $percent = $term['percent'] ?? 0;
+                    $percent = (float)($term['percent'] ?? 0);
                     $amount  = ($total * $percent) / 100;
 
                     Invoice::create([
@@ -283,8 +286,52 @@ class ProjectController extends Controller
     }
 
     /**
-     * Terima project
+     * Accept negotiation → ambil data dari nego terakhir atau nego yg dipilih lalu deal
+     *
+     * Signature supports:
+     *  - POST /projects/{id}/accept-negotiation                 (will use last negotiation)
+     *  - POST /projects/{id}/accept-negotiation/{negotiationId} (use specific nego)
      */
+    public function acceptNegotiation(Request $request, $id, $negotiationId = null)
+    {
+        $project = Project::findOrFail($id);
+
+        // jika project sudah deal — jangan duplikat invoice
+        if ($project->status === 'deal') {
+            return redirect()->route('projects.show', $project->id)
+                ->with('info', 'Project sudah berstatus deal.');
+        }
+
+        // pilih negotiation: jika diberikan ID -> pakai itu, else ambil terakhir
+        if ($negotiationId) {
+            $lastNegotiation = ProjectNegotiation::where('id', $negotiationId)
+                ->where('project_id', $project->id)
+                ->first();
+            if (!$lastNegotiation) {
+                return redirect()->back()->with('error', 'Negosiasi tidak ditemukan untuk project ini.');
+            }
+        } else {
+            $lastNegotiation = ProjectNegotiation::where('project_id', $project->id)
+                ->latest()
+                ->first();
+            if (!$lastNegotiation) {
+                return redirect()->back()->with('error', 'Belum ada negosiasi yang bisa diterima.');
+            }
+        }
+
+        // update project dengan data negosiasi dan catat siapa yang menerima
+        $project->update([
+            'offer'       => $lastNegotiation->offer,
+            'terms'       => $lastNegotiation->terms,
+            'notes'       => $lastNegotiation->notes,
+            'accepted_by' => auth()->id(),
+            'accepted_at' => now(),
+        ]);
+
+        // panggil deal (deal akan membuat invoice jika belum deal)
+        return $this->deal($project);
+    }
+
     public function terima($id)
     {
         $project = Project::findOrFail($id);
@@ -294,9 +341,6 @@ class ProjectController extends Controller
             ->with('success', "Project '{$project->name}' berhasil diterima.");
     }
 
-    /**
-     * Export PDF
-     */
     public function exportPdf($id)
     {
         $project = Project::with(['client', 'products', 'projectProducts.product'])->findOrFail($id);
@@ -305,9 +349,6 @@ class ProjectController extends Controller
         return $pdf->download("project_{$project->id}.pdf");
     }
 
-    /**
-     * Negosiasi
-     */
     public function negosiasi($id)
     {
         $project = Project::findOrFail($id);
@@ -334,8 +375,8 @@ class ProjectController extends Controller
 
         $project->update([
             'offer'  => $validated['offer'],
-            'terms'  => $validated['terms'] ?? null,
-            'notes'  => $validated['notes'] ?? null,
+            'terms'  => $validated['terms'] ?? $project->terms,
+            'notes'  => $validated['notes'] ?? $project->notes,
             'status' => 'negosiasi',
         ]);
 
@@ -343,18 +384,13 @@ class ProjectController extends Controller
             ->with('success', 'Project berhasil masuk tahap negosiasi & history dicatat.');
     }
 
-    /**
-     * Show detail
-     */
     public function show(Project $project)
     {
-        $project->load('products', 'projectProducts.product', 'negotiations.user');
+        // pastikan acceptedBy relation diload supaya blade bisa akses acceptedBy->name
+        $project->load('products', 'projectProducts.product', 'negotiations.user', 'acceptedBy');
         return view('projects.show', compact('project'));
     }
 
-    /**
-     * Cancel project
-     */
     public function cancel($id)
     {
         $project = Project::findOrFail($id);
@@ -364,15 +400,15 @@ class ProjectController extends Controller
             ->with('success', 'Project berhasil dibatalkan.');
     }
 
-    /**
-     * API get project items
-     */
     public function getProjectItems($id)
     {
         $project = Project::with(['projectProducts.product', 'deliveryNotes.items'])->findOrFail($id);
 
         $items = $project->projectProducts->map(function ($pp) {
-            $delivered = $pp->deliveryNoteItems()->sum('qty');
+            $delivered = method_exists($pp, 'deliveryNoteItems')
+                ? $pp->deliveryNoteItems()->sum('qty')
+                : 0;
+
             return [
                 'product_id'    => $pp->product_id,
                 'product_name'  => $pp->product->name,
@@ -387,15 +423,18 @@ class ProjectController extends Controller
 
     public function items(Project $project)
     {
-        $items = $project->orders()->with('product')->get()->map(function ($order) {
-            return [
-                'product_id'    => $order->product_id,
-                'product_name'  => $order->product->name,
-                'ordered_qty'   => $order->quantity,
-                'delivered_qty' => $order->delivered_qty,
-                'remaining_qty' => $order->quantity - $order->delivered_qty,
-            ];
-        });
+        $items = $project->orders()
+            ->with('product')
+            ->get()
+            ->map(function ($order) {
+                return [
+                    'product_id'    => $order->product_id,
+                    'product_name'  => $order->product->name,
+                    'ordered_qty'   => $order->quantity,
+                    'delivered_qty' => $order->delivered_qty ?? 0,
+                    'remaining_qty' => max(0, $order->quantity - ($order->delivered_qty ?? 0)),
+                ];
+            });
 
         return response()->json($items);
     }

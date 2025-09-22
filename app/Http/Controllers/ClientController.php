@@ -21,10 +21,15 @@ class ClientController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name'  => 'required|string|max:255',
-            'email' => 'nullable|email|unique:clients,email',
-            'phone' => 'nullable|string|max:20',
-            'address' => 'nullable|string',
+            'name'            => 'required|string|max:255',
+            'email'           => 'nullable|email|unique:clients,email',
+            'phone'           => 'nullable|string|max:20',
+            'npwp'            => 'required|string|max:30',
+            'finance_contact' => 'required|string|max:20',
+            'address'         => 'nullable|string',
+        ], [
+            'npwp.required'            => 'NPWP wajib diisi.',
+            'finance_contact.required' => 'Nomor Kontak Finance wajib diisi.',
         ]);
 
         Client::create($validated);
@@ -40,10 +45,15 @@ class ClientController extends Controller
     public function update(Request $request, Client $client)
     {
         $validated = $request->validate([
-            'name'  => 'required|string|max:255',
-            'email' => 'nullable|email|unique:clients,email,'.$client->id,
-            'phone' => 'nullable|string|max:20',
-            'address' => 'nullable|string',
+            'name'            => 'required|string|max:255',
+            'email'           => 'nullable|email|unique:clients,email,' . $client->id,
+            'phone'           => 'nullable|string|max:20',
+            'npwp'            => 'required|string|max:30',
+            'finance_contact' => 'required|string|max:20',
+            'address'         => 'nullable|string',
+        ], [
+            'npwp.required'            => 'NPWP wajib diisi.',
+            'finance_contact.required' => 'Nomor Kontak Finance wajib diisi.',
         ]);
 
         $client->update($validated);

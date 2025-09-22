@@ -20,7 +20,9 @@
 
         {{-- Nama --}}
         <div>
-            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300">Nama <span class="text-red-500">*</span></label>
+            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300">
+                Nama <span class="text-red-500">*</span>
+            </label>
             <input type="text" name="name" value="{{ old('name') }}"
                    class="w-full mt-1 border rounded px-3 py-2 focus:ring focus:ring-blue-200"
                    placeholder="Nama client" required>
@@ -40,6 +42,26 @@
             <input type="text" name="phone" value="{{ old('phone') }}"
                    class="w-full mt-1 border rounded px-3 py-2 focus:ring focus:ring-blue-200"
                    placeholder="08xxxxxxxxxx">
+        </div>
+
+        {{-- NPWP --}}
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300">
+                NPWP <span class="text-red-500">*</span>
+            </label>
+            <input type="text" name="npwp" value="{{ old('npwp') }}"
+                   class="w-full mt-1 border rounded px-3 py-2 focus:ring focus:ring-blue-200"
+                   placeholder="Nomor NPWP perusahaan" required>
+        </div>
+
+        {{-- Nomor Kontak Finance --}}
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300">
+                Nomor Kontak Finance <span class="text-red-500">*</span>
+            </label>
+            <input type="text" name="finance_contact" value="{{ old('finance_contact') }}"
+                   class="w-full mt-1 border rounded px-3 py-2 focus:ring focus:ring-blue-200"
+                   placeholder="Nomor telepon/HP penanggung jawab finance" required>
         </div>
 
         {{-- Alamat --}}

@@ -14,5 +14,7 @@ class Client extends Model
         'email',
         'phone',
         'address',
+        'npwp',
+        'finance_contact',
     ];
 }

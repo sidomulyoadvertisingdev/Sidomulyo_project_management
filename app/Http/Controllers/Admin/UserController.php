@@ -69,6 +69,7 @@ class UserController extends Controller
                 'back_project',
                 'send_project',
                 'negosiasi_project',
+                'accept_negotiation',
 
             ],
             'Invoice' => [

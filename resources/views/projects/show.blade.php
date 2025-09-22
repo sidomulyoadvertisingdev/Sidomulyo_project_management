@@ -31,6 +31,14 @@
         </div>
     </div>
 
+    {{-- Info siapa yang menerima negosiasi --}}
+    @if($project->status === 'deal' && $project->acceptedBy)
+        <div class="mt-2 text-sm text-green-600 dark:text-green-400">
+            ✅ Negosiasi diterima oleh <strong>{{ $project->acceptedBy->name }}</strong>
+            pada {{ $project->accepted_at?->format('d M Y H:i') }}
+        </div>
+    @endif
+
     <div class="mt-6">
         <h3 class="text-sm font-semibold text-gray-600 dark:text-gray-300">Deskripsi</h3>
         <p class="text-gray-700 dark:text-gray-200 whitespace-pre-line">{{ $project->description ?? '-' }}</p>
@@ -110,21 +118,23 @@
             <a href="{{ route('projects.edit', $project->id) }}" class="px-4 py-2 bg-yellow-500 text-white rounded">✏️ Edit</a>
         @endcan
 
-        {{-- Tombol Negosiasi, Deal, Cancel (hanya jika belum deal/cancelled) --}}
+        {{-- Tombol Negosiasi, Terima Negosiasi, Cancel (hanya jika belum deal/cancelled) --}}
         @if($project->status !== 'deal' && $project->status !== 'cancelled')
             @can('negosiasi_project')
                 <a href="{{ route('projects.negosiasi', $project->id) }}"
                    class="px-4 py-2 bg-blue-500 text-white rounded">🗨️ Negosiasi</a>
             @endcan
 
-            @can('deal_project')
-                <form action="{{ route('projects.deal', $project->id) }}" method="POST"
-                      onsubmit="return confirm('Terima project ini dan buat invoice?')">
+            {{-- Semua user bisa terima negosiasi --}}
+            @if($project->negotiations->count())
+                @php $lastNego = $project->negotiations->last(); @endphp
+                <form action="{{ route('projects.acceptNegotiation', [$project->id, $lastNego->id]) }}" method="POST"
+                      onsubmit="return confirm('Terima negosiasi terakhir untuk project ini?')">
                     @csrf
                     <button type="submit"
-                            class="px-4 py-2 bg-green-600 text-white rounded">✅ Terima</button>
+                            class="px-4 py-2 bg-green-600 text-white rounded">✅ Terima Negosiasi</button>
                 </form>
-            @endcan
+            @endif
 
             @can('cancel_project')
                 <form action="{{ route('projects.cancel', $project->id) }}" method="POST"
@@ -136,7 +146,7 @@
             @endcan
         @endif
 
-        {{-- Tombol Export PO (hanya muncul jika project deal) --}}
+        {{-- Tombol Export PO (hanya muncul jika project sudah deal) --}}
         @if($project->status === 'deal')
             <a href="{{ route('projects.exportPdf', $project->id) }}"
                class="px-4 py-2 bg-indigo-600 text-white rounded" target="_blank">
