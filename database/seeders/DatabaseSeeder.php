@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use App\Models\Production;
 use App\Models\Project;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 class DatabaseSeeder extends Seeder
 {
@@ -24,6 +26,21 @@ class DatabaseSeeder extends Seeder
             ProductSeeder::class,    // seeder produk dengan unit_price
             InvoiceSeeder::class,
         ]);
+
+        // ✅ Pastikan permission 'view_dashboard' ada
+        $viewDashboard = Permission::firstOrCreate([
+            'name'       => 'view_dashboard',
+            'guard_name' => 'web',
+        ]);
+
+        // ✅ Pastikan role superadmin ada
+        $superadmin = Role::firstOrCreate([
+            'name'       => 'superadmin',
+            'guard_name' => 'web',
+        ]);
+
+        // ✅ Kasih superadmin semua permission
+        $superadmin->givePermissionTo(Permission::all());
 
         // ✅ Buat produksi default untuk project pertama (jika ada)
         if (Project::first()) {

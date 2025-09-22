@@ -15,6 +15,20 @@ class PermissionSeeder extends Seeder
             // Dashboard
             // ====================
             'view_dashboard',
+            'view_dashboard_total_pemasukan',
+            'view_dashboard_total_pengeluaran',
+            'view_dashboard_total_project',
+            'view_dashboard_total_invoice',
+            'view_dashboard_laba_kotor',
+            'view_dashboard_laba_bersih',
+            'view_dashboard_piutang',
+            'view_dashboard_hutang',
+            'view_dashboard_arus_kas',
+            'view_dashboard_pemasukan_vs_pengeluaran',
+            'view_dashboard_modal_kerja_bersih',
+            'view_dashboard_ringkasan_laba_rugi',
+            'view_dashboard_pemasukan_per_proyek',
+            'view_dashboard_pengeluaran_per_proyek',
 
             // ====================
             // Projects
@@ -27,7 +41,10 @@ class PermissionSeeder extends Seeder
             'deal_project',
             'cancel_project',
             'negosiasi_project',
-            'terima_project', // ✅ izin baru
+            'terima_project',
+            'project_detail',
+            'back_project',
+            'send_project',
 
             // ====================
             // Clients
@@ -48,6 +65,7 @@ class PermissionSeeder extends Seeder
             'confirm_payment',
             'export_invoice_pdf',
             'approve_invoice',
+            'invoice_detail',
 
             // ====================
             // Expenses
@@ -65,6 +83,7 @@ class PermissionSeeder extends Seeder
             'update_progress',
             'mark_done',
             'add_expense',
+            'produksi_detail',
 
             // ====================
             // Keuangan
@@ -88,6 +107,7 @@ class PermissionSeeder extends Seeder
             'create_product',
             'edit_product',
             'delete_product',
+            'product_detail',
 
             // ====================
             // Inventory
@@ -126,13 +146,20 @@ class PermissionSeeder extends Seeder
 
         // Buat permission jika belum ada
         foreach ($permissions as $perm) {
-            Permission::firstOrCreate(['name' => $perm, 'guard_name' => 'web']);
+            Permission::firstOrCreate([
+                'name'       => $perm,
+                'guard_name' => 'web',
+            ]);
         }
 
         // ====================
         // Role Super Admin
         // ====================
-        $superAdmin = Role::firstOrCreate(['name' => 'Super Admin']);
+        $superAdmin = Role::firstOrCreate([
+            'name'       => 'Super Admin',
+            'guard_name' => 'web',
+        ]);
+
         $superAdmin->syncPermissions(Permission::all());
     }
 }
