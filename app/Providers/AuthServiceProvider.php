@@ -3,31 +3,30 @@
 namespace App\Providers;
 
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
-use Illuminate\Support\Facades\Gate;
 
 class AuthServiceProvider extends ServiceProvider
 {
     /**
-     * The model to policy mappings for the application.
+     * The policy mappings for the application.
      *
      * @var array<class-string, class-string>
      */
     protected $policies = [
-        // 'App\Models\Model' => 'App\Policies\ModelPolicy',
+        \App\Models\Project::class    => \App\Policies\ProjectPolicy::class,
+        \App\Models\Production::class => \App\Policies\ProductionPolicy::class,
+        \App\Models\Invoice::class    => \App\Policies\InvoicePolicy::class,
     ];
 
     /**
      * Register any authentication / authorization services.
-     *
-     * @return void
      */
-    public function boot()
+    public function boot(): void
     {
         $this->registerPolicies();
 
-        // ✅ Super Admin bypass semua permission
-        Gate::before(function ($user, $ability) {
-            return $user->hasRole('Super Admin') ? true : null;
-        });
+        // 🔧 Opsional: Gate global untuk admin (akses semua tanpa policy)
+        // Gate::before(function ($user, $ability) {
+        //     return $user->hasRole('admin') ? true : null;
+        // });
     }
 }

@@ -3,7 +3,7 @@
 @section('title', 'Tambah Project')
 
 @section('content')
-<div class="container mx-auto bg-white dark:bg-gray-800 p-6 rounded shadow">
+<div class="container mx-auto bg-white dark:bg-gray-800 p-6 rounded shadow" x-data="{ openModal: false }">
     <h1 class="text-xl font-bold mb-4 text-gray-700 dark:text-gray-200">Tambah Project</h1>
 
     {{-- Error Handling --}}
@@ -31,10 +31,22 @@
                             <option value="{{ $client->id }}">{{ $client->name }}</option>
                         @endforeach
                     </select>
-                    <a href="{{ route('clients.create') }}" class="bg-blue-500 text-white px-3 py-2 rounded">
+                    <button type="button" 
+                            @click="openModal = true"
+                            class="bg-blue-500 text-white px-3 py-2 rounded">
                         + Tambah Client
-                    </a>
+                    </button>
                 </div>
+            </div>
+
+            <!-- Target User -->
+            <div>
+                <label class="block text-sm font-semibold text-gray-600">Ditujukan Untuk User:</label>
+                <select name="target_user_id" class="w-full border rounded px-3 py-2" required>
+                    @foreach($users as $user)
+                        <option value="{{ $user->id }}">{{ $user->name }}</option>
+                    @endforeach
+                </select>
             </div>
 
             <!-- Nama Project -->
@@ -139,6 +151,55 @@
             <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded">Kirim</button>
         </div>
     </form>
+
+    <!-- Modal Tambah Client -->
+    <div x-show="openModal" 
+         class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50"
+         x-cloak>
+        <div class="bg-white dark:bg-gray-800 p-6 rounded shadow-lg w-1/3">
+            <h2 class="text-lg font-bold mb-4">Tambah Client</h2>
+
+            <!-- Tempat pesan error -->
+            <div id="clientError" class="hidden mb-3 p-2 rounded bg-red-100 text-red-700 text-sm"></div>
+
+            <form id="formAddClient" method="POST" action="{{ route('clients.store') }}">
+                @csrf
+                <div class="mb-3">
+                    <label class="block text-sm font-semibold">Nama Client</label>
+                    <input type="text" name="name" class="w-full border rounded px-3 py-2" required>
+                </div>
+                <div class="mb-3">
+                    <label class="block text-sm font-semibold">Email</label>
+                    <input type="email" name="email" class="w-full border rounded px-3 py-2">
+                </div>
+                <div class="mb-3">
+                    <label class="block text-sm font-semibold">Telepon</label>
+                    <input type="text" name="phone" class="w-full border rounded px-3 py-2">
+                </div>
+                <div class="mb-3">
+                    <label class="block text-sm font-semibold">NPWP</label>
+                    <input type="text" name="npwp" class="w-full border rounded px-3 py-2" required>
+                </div>
+                <div class="mb-3">
+                    <label class="block text-sm font-semibold">Kontak Finance</label>
+                    <input type="text" name="finance_contact" class="w-full border rounded px-3 py-2" required>
+                </div>
+                <div class="mb-3">
+                    <label class="block text-sm font-semibold">Alamat</label>
+                    <textarea name="address" class="w-full border rounded px-3 py-2"></textarea>
+                </div>
+
+                <div class="flex justify-end space-x-2">
+                    <button type="button" @click="openModal = false" class="px-4 py-2 rounded bg-gray-400 text-white">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-4 py-2 rounded bg-blue-600 text-white">
+                        Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 
 {{-- JS --}}
@@ -218,6 +279,68 @@
         document.getElementById('dim_x').value = 1;
         document.getElementById('dim_y').value = 1;
         document.getElementById('quantity').value = 1;
+    });
+
+    // AJAX Tambah Client
+    document.getElementById('formAddClient').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        let form = this;
+        let formData = new FormData(form);
+        let errorBox = document.getElementById('clientError');
+        errorBox.classList.add('hidden');
+        errorBox.innerHTML = "";
+
+        fetch(form.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            },
+        })
+        .then(async res => {
+            const contentType = res.headers.get('content-type') || '';
+            if (!res.ok) {
+                if (contentType.includes('application/json')) {
+                    const err = await res.json();
+                    if (err.errors) {
+                        errorBox.innerHTML = Object.values(err.errors).flat().join('<br>');
+                        errorBox.classList.remove('hidden');
+                    } else if (err.message) {
+                        errorBox.innerText = err.message;
+                        errorBox.classList.remove('hidden');
+                    }
+                } else {
+                    errorBox.innerText = 'Terjadi kesalahan pada server.';
+                    errorBox.classList.remove('hidden');
+                }
+                throw new Error('Validation failed');
+            }
+            return res.json();
+        })
+        .then(data => {
+            if (data.success) {
+                // Tambahkan ke dropdown client
+                let select = document.querySelector('select[name="client_id"]');
+                let option = document.createElement('option');
+                option.value = data.client.id;
+                option.text = data.client.name;
+                option.selected = true;
+                select.add(option);
+
+                // ✅ Kosongkan form
+                form.reset();
+
+                // ✅ Tutup modal
+                document.querySelector('[x-data]').__x.$data.openModal = false;
+
+                // ✅ Notifikasi sukses
+                alert('Client berhasil disimpan!');
+            }
+        })
+        .catch(err => console.error(err));
     });
 </script>
 @endsection

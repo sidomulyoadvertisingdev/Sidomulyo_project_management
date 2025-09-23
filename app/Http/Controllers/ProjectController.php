@@ -24,23 +24,21 @@ class ProjectController extends Controller
         $this->middleware('permission:send_project')->only(['send']);
         $this->middleware('permission:back_project')->only(['back']);
         $this->middleware('permission:negosiasi_project')->only(['negosiasi','storeNegosiasi']);
-
-        // 🔓 Tidak ada middleware untuk acceptNegotiation → semua user bisa akses
     }
 
     /**
-     * List project + filter
+     * List project (hanya project milik user atau target user)
      */
     public function index(Request $request)
     {
-        $query = Project::with(['client', 'owner', 'products', 'projectProducts.product']);
+        $query = Project::with(['client', 'owner', 'targetUser', 'products', 'projectProducts.product'])
+            ->where(function ($q) {
+                $q->where('user_id', auth()->id())
+                  ->orWhere('target_user_id', auth()->id());
+            });
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
-        }
-
-        if ($request->filled('user_id')) {
-            $query->where('user_id', $request->user_id);
         }
 
         if ($request->filled('start_date') && $request->filled('end_date')) {
@@ -67,13 +65,14 @@ class ProjectController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name'        => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'client_id'   => 'nullable|exists:clients,id',
-            'user_id'     => 'required|exists:users,id',
-            'terms'       => 'nullable|string',
-            'start_date'  => 'nullable|date',
-            'end_date'    => 'nullable|date|after_or_equal:start_date',
+            'name'           => 'required|string|max:255',
+            'description'    => 'nullable|string',
+            'client_id'      => 'nullable|exists:clients,id',
+            'user_id'        => 'required|exists:users,id',
+            'target_user_id' => 'required|exists:users,id',
+            'terms'          => 'nullable|string',
+            'start_date'     => 'nullable|date',
+            'end_date'       => 'nullable|date|after_or_equal:start_date',
         ]);
 
         $validated['status'] = 'pengajuan';
@@ -133,6 +132,8 @@ class ProjectController extends Controller
 
     public function edit(Project $project)
     {
+        $this->authorizeProject($project);
+
         $clients    = Client::all();
         $users      = User::all();
         $marketings = User::where('role', 'marketing')->get();
@@ -145,15 +146,18 @@ class ProjectController extends Controller
 
     public function update(Request $request, Project $project)
     {
+        $this->authorizeProject($project);
+
         $validated = $request->validate([
-            'name'        => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'client_id'   => 'nullable|exists:clients,id',
-            'user_id'     => 'required|exists:users,id',
-            'terms'       => 'nullable|string',
-            'status'      => 'required|in:pengajuan,negosiasi,deal,progress,completed,on_hold,cancelled,diterima',
-            'start_date'  => 'nullable|date',
-            'end_date'    => 'nullable|date|after_or_equal:start_date',
+            'name'           => 'required|string|max:255',
+            'description'    => 'nullable|string',
+            'client_id'      => 'nullable|exists:clients,id',
+            'user_id'        => 'required|exists:users,id',
+            'target_user_id' => 'required|exists:users,id',
+            'terms'          => 'nullable|string',
+            'status'         => 'required|in:pengajuan,negosiasi,deal,progress,completed,on_hold,cancelled,diterima',
+            'start_date'     => 'nullable|date',
+            'end_date'       => 'nullable|date|after_or_equal:start_date',
         ]);
 
         DB::transaction(function () use ($validated, $project, $request) {
@@ -213,6 +217,8 @@ class ProjectController extends Controller
 
     public function destroy(Project $project)
     {
+        $this->authorizeProject($project);
+
         $project->delete();
         return redirect()->route('projects.index')
             ->with('success', 'Project berhasil dihapus.');
@@ -221,8 +227,9 @@ class ProjectController extends Controller
     public function restore($id)
     {
         $project = Project::withTrashed()->findOrFail($id);
-        $project->restore();
+        $this->authorizeProject($project);
 
+        $project->restore();
         return redirect()->route('projects.index')
             ->with('success', 'Project berhasil direstore.');
     }
@@ -230,20 +237,17 @@ class ProjectController extends Controller
     public function forceDelete($id)
     {
         $project = Project::withTrashed()->findOrFail($id);
-        $project->forceDelete();
+        $this->authorizeProject($project);
 
+        $project->forceDelete();
         return redirect()->route('projects.index')
             ->with('success', 'Project dihapus permanen.');
     }
 
-    /**
-     * Deal project → buat invoice otomatis
-     *
-     * Note: menerima model Project via route-model binding.
-     */
     public function deal(Project $project)
     {
-        // Jika sudah deal, skip pembuatan invoice baru
+        $this->authorizeProject($project);
+
         if ($project->status === 'deal') {
             return redirect()->route('projects.index')
                 ->with('info', 'Project sudah berstatus deal sebelumnya.');
@@ -285,24 +289,16 @@ class ProjectController extends Controller
             ->with('success', 'Project berhasil di-deal & invoice otomatis dibuat.');
     }
 
-    /**
-     * Accept negotiation → ambil data dari nego terakhir atau nego yg dipilih lalu deal
-     *
-     * Signature supports:
-     *  - POST /projects/{id}/accept-negotiation                 (will use last negotiation)
-     *  - POST /projects/{id}/accept-negotiation/{negotiationId} (use specific nego)
-     */
     public function acceptNegotiation(Request $request, $id, $negotiationId = null)
     {
         $project = Project::findOrFail($id);
+        $this->authorizeProject($project);
 
-        // jika project sudah deal — jangan duplikat invoice
         if ($project->status === 'deal') {
             return redirect()->route('projects.show', $project->id)
                 ->with('info', 'Project sudah berstatus deal.');
         }
 
-        // pilih negotiation: jika diberikan ID -> pakai itu, else ambil terakhir
         if ($negotiationId) {
             $lastNegotiation = ProjectNegotiation::where('id', $negotiationId)
                 ->where('project_id', $project->id)
@@ -319,7 +315,6 @@ class ProjectController extends Controller
             }
         }
 
-        // update project dengan data negosiasi dan catat siapa yang menerima
         $project->update([
             'offer'       => $lastNegotiation->offer,
             'terms'       => $lastNegotiation->terms,
@@ -328,13 +323,14 @@ class ProjectController extends Controller
             'accepted_at' => now(),
         ]);
 
-        // panggil deal (deal akan membuat invoice jika belum deal)
         return $this->deal($project);
     }
 
     public function terima($id)
     {
         $project = Project::findOrFail($id);
+        $this->authorizeProject($project);
+
         $project->update(['status' => 'diterima']);
 
         return redirect()->route('projects.index')
@@ -344,20 +340,24 @@ class ProjectController extends Controller
     public function exportPdf($id)
     {
         $project = Project::with(['client', 'products', 'projectProducts.product'])->findOrFail($id);
-        $pdf     = Pdf::loadView('pdf.project-detail', compact('project'));
+        $this->authorizeProject($project);
 
+        $pdf = Pdf::loadView('pdf.project-detail', compact('project'));
         return $pdf->download("project_{$project->id}.pdf");
     }
 
     public function negosiasi($id)
     {
         $project = Project::findOrFail($id);
+        $this->authorizeProject($project);
+
         return view('projects.negosiasi', compact('project'));
     }
 
     public function storeNegosiasi(Request $request, $id)
     {
         $project = Project::findOrFail($id);
+        $this->authorizeProject($project);
 
         $validated = $request->validate([
             'offer' => 'required|numeric|min:0',
@@ -386,14 +386,17 @@ class ProjectController extends Controller
 
     public function show(Project $project)
     {
-        // pastikan acceptedBy relation diload supaya blade bisa akses acceptedBy->name
-        $project->load('products', 'projectProducts.product', 'negotiations.user', 'acceptedBy');
+        $this->authorizeProject($project);
+
+        $project->load('products', 'projectProducts.product', 'negotiations.user', 'acceptedBy', 'targetUser');
         return view('projects.show', compact('project'));
     }
 
     public function cancel($id)
     {
         $project = Project::findOrFail($id);
+        $this->authorizeProject($project);
+
         $project->update(['status' => 'cancelled']);
 
         return redirect()->route('projects.index')
@@ -403,6 +406,7 @@ class ProjectController extends Controller
     public function getProjectItems($id)
     {
         $project = Project::with(['projectProducts.product', 'deliveryNotes.items'])->findOrFail($id);
+        $this->authorizeProject($project);
 
         $items = $project->projectProducts->map(function ($pp) {
             $delivered = method_exists($pp, 'deliveryNoteItems')
@@ -423,6 +427,8 @@ class ProjectController extends Controller
 
     public function items(Project $project)
     {
+        $this->authorizeProject($project);
+
         $items = $project->orders()
             ->with('product')
             ->get()
@@ -437,5 +443,15 @@ class ProjectController extends Controller
             });
 
         return response()->json($items);
+    }
+
+    /**
+     * 🔒 Helper otorisasi project berdasarkan user_id atau target_user_id
+     */
+    private function authorizeProject(Project $project)
+    {
+        if ($project->user_id !== auth()->id() && $project->target_user_id !== auth()->id()) {
+            abort(403, 'Anda tidak berhak mengakses project ini.');
+        }
     }
 }

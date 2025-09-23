@@ -41,7 +41,7 @@ class PermissionSeeder extends Seeder
             'deal_project',
             'cancel_project',
             'negosiasi_project',
-            'accept_negotiation', // ✅ konsisten dengan controller
+            'accept_negotiation', // konsisten dengan controller
             'project_detail',
             'back_project',
             'send_project',

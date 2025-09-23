@@ -29,7 +29,7 @@
             </div>
         </div>
 
-        {{-- Filter status pakai tombol --}}
+        {{-- Filter status --}}
         <div class="flex flex-wrap gap-2 mt-3">
             @php
                 $statuses = [
@@ -61,6 +61,7 @@
                     <th class="p-3 text-left">Nama Project</th>
                     <th class="p-3 text-left">Client</th>
                     <th class="p-3 text-left">Marketing</th>
+                    <th class="p-3 text-left">Ditujukan</th> {{-- ✅ kolom baru --}}
                     <th class="p-3 text-left">Total Harga</th>
                     <th class="p-3 text-left">Status</th>
                     <th class="p-3 text-center">Aksi</th>
@@ -77,6 +78,9 @@
 
                         <!-- Marketing / User -->
                         <td class="p-3 whitespace-nowrap">{{ $project->owner->name ?? '-' }}</td>
+
+                        <!-- Ditujukan -->
+                        <td class="p-3 whitespace-nowrap">{{ $project->targetUser->name ?? '-' }}</td>
 
                         <!-- Total Harga -->
                         <td class="p-3 whitespace-nowrap font-semibold text-green-600 dark:text-green-400">
@@ -103,13 +107,12 @@
                                    class="px-3 py-1 rounded bg-indigo-600 text-white text-xs md:text-sm hover:bg-indigo-700 transition">
                                     📋 Detail
                                 </a>
-                                {{-- Tombol aksi lain tetap sama --}}
                             </div>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="p-3 text-center text-gray-500 dark:text-gray-400">
+                        <td colspan="7" class="p-3 text-center text-gray-500 dark:text-gray-400">
                             Tidak ada project.
                         </td>
                     </tr>

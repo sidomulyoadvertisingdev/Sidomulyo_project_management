@@ -13,6 +13,7 @@ class Project extends Model
     protected $fillable = [
         'client_id',
         'user_id',
+        'target_user_id', // ✅ WAJIB ada
         'name',
         'description',
         'offer',
@@ -20,14 +21,14 @@ class Project extends Model
         'status',
         'start_date',
         'end_date',
-        'accepted_by',   // ✅ Tambahkan biar bisa mass assign
-        'accepted_at',   // ✅ Tambahkan juga
+        'accepted_by',
+        'accepted_at',
     ];
 
     protected $dates = [
         'start_date',
         'end_date',
-        'accepted_at', // ✅ supaya otomatis jadi instance Carbon
+        'accepted_at',
     ];
 
     // 🔗 Relasi ke Client
@@ -36,10 +37,16 @@ class Project extends Model
         return $this->belongsTo(Client::class);
     }
 
-    // 🔗 Relasi ke User (pemilik/marketing)
+    // 🔗 Relasi ke User (pemilik/marketing/project creator)
     public function owner()
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    // 🔗 Relasi ke User (target project → hanya dia yang bisa lihat)
+    public function targetUser()
+    {
+        return $this->belongsTo(User::class, 'target_user_id');
     }
 
     // 🔗 Relasi ke Produk melalui pivot project_products
@@ -79,5 +86,4 @@ class Project extends Model
     {
         return $this->belongsTo(User::class, 'accepted_by');
     }
-    
 }
