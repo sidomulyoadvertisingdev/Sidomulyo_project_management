@@ -3,12 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Models\Production;
+use App\Models\ProductionProgress;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class ProductionController extends Controller
 {
+    public function __construct()
+    {
+        // 🔒 Pastikan hanya user login yang bisa akses
+        $this->middleware('auth');
+    }
+
     /**
-     * List produksi
+     * 📌 List produksi
      */
     public function index(Request $request)
     {
@@ -19,7 +27,7 @@ class ProductionController extends Controller
             $query->where('status', $request->status);
         }
 
-        // 🔍 Filter project name
+        // 🔍 Filter berdasarkan nama project
         if ($request->filled('project')) {
             $query->whereHas('project', function ($q) use ($request) {
                 $q->where('name', 'like', '%' . $request->project . '%');
@@ -32,23 +40,29 @@ class ProductionController extends Controller
     }
 
     /**
-     * Detail produksi per project
+     * 📌 Detail produksi per project
      */
     public function show($id)
     {
         $production = Production::with([
             'project.client',
-            'progressUpdates',
+            'progressUpdates.user',   // relasi ke user pada progress
             'expenses',
             'mobilityCosts',
             'manpowerInvites.user',
         ])->findOrFail($id);
 
+        // 🟢 Tambahan: jika request via AJAX, return partial view (modal)
+        if (request()->ajax()) {
+            return view('production.show', compact('production'))->render();
+        }
+
+        // default fallback
         return view('production.show', compact('production'));
     }
 
     /**
-     * Update status produksi (pending, progress, done)
+     * 📌 Update status produksi (pending, progress, done)
      */
     public function updateStatus(Request $request, Production $production)
     {
@@ -58,38 +72,39 @@ class ProductionController extends Controller
 
         $production->update($validated);
 
-        return back()->with('success', 'Status produksi diperbarui!');
+        return back()->with('success', '✅ Status produksi berhasil diperbarui!');
     }
 
     /**
-     * Update progress produksi
+     * 📌 Tambah progress produksi
      */
     public function updateProgress(Request $request, Production $production)
     {
-        $request->validate([
+        $validated = $request->validate([
             'ready_qty' => 'required|integer|min:0',
             'note'      => 'nullable|string',
-            'photo'     => 'nullable|image|max:2048',
+            'photo'     => 'nullable|image|max:2048', // max 2MB
         ]);
 
         $data = [
             'production_id' => $production->id,
-            'user_id'       => auth()->id(),
-            'ready_qty'     => $request->ready_qty,
-            'note'          => $request->note,
+            'user_id'       => Auth::id(),
+            'ready_qty'     => $validated['ready_qty'],
+            'note'          => $validated['note'] ?? null,
         ];
 
+        // 📂 Upload foto progress jika ada
         if ($request->hasFile('photo')) {
             $data['photo'] = $request->file('photo')->store('progress_photos', 'public');
         }
 
-        \App\Models\ProductionProgress::create($data);
+        ProductionProgress::create($data);
 
-        // auto update status jadi progress jika belum done
+        // 🔄 Auto update status jadi "progress" jika belum selesai
         if ($production->status !== 'done') {
             $production->update(['status' => 'progress']);
         }
 
-        return back()->with('success', 'Progress berhasil ditambahkan');
+        return back()->with('success', '✅ Progress produksi berhasil ditambahkan!');
     }
 }

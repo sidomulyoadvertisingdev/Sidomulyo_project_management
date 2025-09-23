@@ -10,6 +10,7 @@ use App\Http\Controllers\{
     ReportController,
     FinanceReportController,
     ProductionController,
+    ProductionProgressController,
     InventoryController,
     MobilityCostController,
     ManpowerInviteController,
@@ -17,7 +18,8 @@ use App\Http\Controllers\{
     Admin\UserController,
     Admin\RolePermissionController,
     DashboardController,
-    ProductController
+    ProductController,
+    ProjectProductController
 };
 
 /*
@@ -78,7 +80,11 @@ Route::middleware('auth')->prefix('projects')->name('projects.')->group(function
     // Negosiasi
     Route::get('{id}/negosiasi', [ProjectController::class, 'negosiasi'])->middleware('can:negosiasi_project')->name('negosiasi');
     Route::post('{id}/negosiasi', [ProjectController::class, 'storeNegosiasi'])->middleware('can:negosiasi_project')->name('negosiasi.store');
-    Route::post('{id}/accept-negotiation', [ProjectController::class, 'acceptNegotiation'])->middleware('can:accept_negotiation')->name('acceptNegotiation');
+
+    // Accept negotiation (opsional negotiationId)
+    Route::post('{id}/accept-negotiation/{negotiationId?}', [ProjectController::class, 'acceptNegotiation'])
+        ->middleware('can:accept_negotiation')
+        ->name('acceptNegotiation');
 
     // Deal / Cancel / Terima
     Route::post('{id}/deal', [ProjectController::class, 'deal'])->middleware('can:deal_project')->name('deal');
@@ -89,6 +95,13 @@ Route::middleware('auth')->prefix('projects')->name('projects.')->group(function
     Route::post('{id}/invite-manpower', [ManpowerInviteController::class, 'invite'])
         ->middleware('can:invite_manpower')
         ->name('invite.manpower');
+
+    // Project Products
+    Route::post('{project}/products', [ProjectProductController::class, 'store'])->name('products.store');
+    Route::delete('{project}/products/{projectProduct}', [ProjectProductController::class, 'destroy'])->name('products.destroy');
+
+    // Get Project Items (Delivery Notes)
+    Route::get('{id}/items', [DeliveryNoteController::class, 'getProjectItems'])->name('items');
 });
 
 // =========================
@@ -161,15 +174,22 @@ Route::middleware('auth')->prefix('laporan')->name('laporan.')->group(function (
 // =========================
 Route::middleware('auth')->prefix('produksi')->name('production.')->group(function () {
     Route::get('/', [ProductionController::class, 'index'])->name('index');
-    Route::get('{id}', [ProductionController::class, 'show'])->name('show');
     Route::post('{production}/status', [ProductionController::class, 'updateStatus'])->name('updateStatus');
+
+    // Progress produksi
+    Route::get('{production}/progress/create', [ProductionProgressController::class, 'create'])->name('progress.create');
+    Route::post('{production}/progress', [ProductionProgressController::class, 'store'])->name('progress.store');
+    Route::put('{production}/progress/{progress}', [ProductionProgressController::class, 'update'])->name('progress.update');
+
+    // Detail produksi (paling bawah biar tidak bentrok)
+    Route::get('{id}', [ProductionController::class, 'show'])->name('show');
 });
 
 // =========================
 // Inventory
 // =========================
 Route::middleware('auth')->prefix('inventory')->name('inventory.')->group(function () {
-    Route::resource('/', InventoryController::class)->parameters(['' => 'inventory'])->middleware('can:view_inventory');
+    Route::resource('items', InventoryController::class)->parameters(['items' => 'inventory'])->middleware('can:view_inventory');
     Route::post('{id}/stock-in', [InventoryController::class, 'stockIn'])->middleware('can:edit_inventory')->name('stockIn');
     Route::post('{id}/stock-out', [InventoryController::class, 'stockOut'])->middleware('can:edit_inventory')->name('stockOut');
 });
@@ -216,20 +236,6 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::put('roles-permissions/{role}', [RolePermissionController::class, 'update'])
         ->middleware('can:assign_permissions')->name('roles-permissions.update');
 });
-
-// =========================
-// Project Products (pivot management)
-// =========================
-Route::prefix('projects/{project}')->group(function () {
-    Route::post('/products', [App\Http\Controllers\ProjectProductController::class, 'store'])->name('projects.products.store');
-    Route::delete('/products/{projectProduct}', [App\Http\Controllers\ProjectProductController::class, 'destroy'])->name('projects.products.destroy');
-});
-
-Route::get('/projects/{id}/items', [App\Http\Controllers\DeliveryNoteController::class, 'getProjectItems']);
-
-// pakai 2 var (opsional negotiation id)
-Route::post('{id}/accept-negotiation/{negotiationId?}', [ProjectController::class, 'acceptNegotiation'])
-    ->name('projects.acceptNegotiation');
 
 // =========================
 // Auth scaffolding

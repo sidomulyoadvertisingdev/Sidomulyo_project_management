@@ -55,4 +55,12 @@ class Production extends Model
     {
         return $this->hasMany(ManpowerInvite::class, 'project_id', 'project_id');
     }
+
+    public function progresses()
+{
+    return $this->hasMany(ProductionProgress::class);
+}
+
+
+
 }
