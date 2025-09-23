@@ -12,11 +12,15 @@ use Barryvdh\DomPDF\Facade\Pdf;
 class InvoiceController extends Controller
 {
     /**
-     * List semua invoice (bisa filter by project_id)
+     * List semua invoice (hanya project milik user atau target_user)
      */
     public function index(Request $request)
     {
-        $query = Invoice::with('project');
+        $query = Invoice::with('project.client')
+            ->whereHas('project', function ($q) {
+                $q->where('user_id', auth()->id())
+                  ->orWhere('target_user_id', auth()->id());
+            });
 
         if ($request->filled('project_id')) {
             $query->where('project_id', $request->project_id);
@@ -32,7 +36,11 @@ class InvoiceController extends Controller
      */
     public function create()
     {
-        $projects = Project::all();
+        $projects = Project::where(function ($q) {
+            $q->where('user_id', auth()->id())
+              ->orWhere('target_user_id', auth()->id());
+        })->get();
+
         return view('invoices.create', compact('projects'));
     }
 
@@ -49,6 +57,9 @@ class InvoiceController extends Controller
             'status'     => 'required|in:unpaid,partial,paid,overdue',
         ]);
 
+        $project = Project::findOrFail($validated['project_id']);
+        $this->authorizeInvoiceByProject($project);
+
         Invoice::create($validated);
 
         return redirect()->route('invoices.index')
@@ -60,7 +71,13 @@ class InvoiceController extends Controller
      */
     public function edit(Invoice $invoice)
     {
-        $projects = Project::all();
+        $this->authorizeInvoice($invoice);
+
+        $projects = Project::where(function ($q) {
+            $q->where('user_id', auth()->id())
+              ->orWhere('target_user_id', auth()->id());
+        })->get();
+
         return view('invoices.edit', compact('invoice', 'projects'));
     }
 
@@ -69,6 +86,8 @@ class InvoiceController extends Controller
      */
     public function update(Request $request, Invoice $invoice)
     {
+        $this->authorizeInvoice($invoice);
+
         $validated = $request->validate([
             'project_id' => 'required|exists:projects,id',
             'amount'     => 'required|numeric|min:0',
@@ -88,6 +107,8 @@ class InvoiceController extends Controller
      */
     public function destroy(Invoice $invoice)
     {
+        $this->authorizeInvoice($invoice);
+
         $invoice->delete();
 
         return redirect()->route('invoices.index')
@@ -100,6 +121,7 @@ class InvoiceController extends Controller
     public function exportPdf($id)
     {
         $invoice = Invoice::with('project.client')->findOrFail($id);
+        $this->authorizeInvoice($invoice);
 
         $invoiceNumber = $invoice->invoice_number;
 
@@ -115,6 +137,7 @@ class InvoiceController extends Controller
     public function recordPayment(Request $request, $id)
     {
         $invoice = Invoice::with('project')->findOrFail($id);
+        $this->authorizeInvoice($invoice);
 
         $validated = $request->validate([
             'amount'       => 'required|numeric|min:1',
@@ -163,6 +186,8 @@ class InvoiceController extends Controller
     public function detail($id)
     {
         $invoice = Invoice::with(['project.client', 'payments.user'])->findOrFail($id);
+        $this->authorizeInvoice($invoice);
+
         return view('invoices.detail', compact('invoice'));
     }
 
@@ -172,11 +197,32 @@ class InvoiceController extends Controller
     public function process($id)
     {
         $invoice = Invoice::with(['project.client'])->findOrFail($id);
+        $this->authorizeInvoice($invoice);
+
         return view('invoices.process', compact('invoice'));
     }
 
     public function show($id)
     {
         return $this->detail($id);
+    }
+
+    /**
+     * 🔒 Helper otorisasi invoice berdasarkan project user_id/target_user_id
+     */
+    private function authorizeInvoice(Invoice $invoice)
+    {
+        $project = $invoice->project;
+
+        if ($project->user_id !== auth()->id() && $project->target_user_id !== auth()->id()) {
+            abort(403, 'Anda tidak berhak mengakses invoice ini.');
+        }
+    }
+
+    private function authorizeInvoiceByProject(Project $project)
+    {
+        if ($project->user_id !== auth()->id() && $project->target_user_id !== auth()->id()) {
+            abort(403, 'Anda tidak berhak membuat invoice untuk project ini.');
+        }
     }
 }

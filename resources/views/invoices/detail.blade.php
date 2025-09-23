@@ -16,8 +16,8 @@
     </div>
 
     @php
-        $pph = ($invoice->include_pph ?? true) ? $invoice->amount * 0.02 : 0;
-        $ppn = ($invoice->include_ppn ?? true) ? $invoice->amount * 0.11 : 0;
+        $pph = ($invoice->include_pph ?? false) ? $invoice->amount * 0.02 : 0;
+        $ppn = ($invoice->include_ppn ?? false) ? $invoice->amount * 0.11 : 0;
         $total_setelah_pajak = $invoice->amount - $pph + $ppn;
         $sisa = $total_setelah_pajak - $invoice->amount_paid;
     @endphp
@@ -27,7 +27,8 @@
         <div class="space-y-1">
             <p><strong>Project:</strong> {{ $invoice->project->name ?? '-' }}</p>
             <p><strong>Client:</strong> {{ $invoice->project->client->name ?? '-' }}</p>
-            <p><strong>Marketing:</strong> {{ $invoice->project->owner->name ?? ($invoice->project->user->name ?? '-') }}</p>
+            <p><strong>Marketing:</strong> {{ $invoice->project->owner->name ?? '-' }}</p>
+            <p><strong>Ditujukan:</strong> {{ $invoice->project->targetUser->name ?? '-' }}</p>
         </div>
         <div class="space-y-1">
             <p>
@@ -50,11 +51,11 @@
     <div class="mb-6 space-y-1">
         <p><strong>Nilai Tagihan (Sebelum Pajak):</strong> Rp {{ number_format($invoice->amount, 0, ',', '.') }}</p>
 
-        @if($invoice->include_pph ?? true)
+        @if($invoice->include_pph ?? false)
             <p><strong>PPh 23 (2%):</strong> -Rp {{ number_format($pph, 0, ',', '.') }}</p>
         @endif
 
-        @if($invoice->include_ppn ?? true)
+        @if($invoice->include_ppn ?? false)
             <p><strong>PPN (11%):</strong> +Rp {{ number_format($ppn, 0, ',', '.') }}</p>
         @endif
 

@@ -52,9 +52,8 @@
                     <th class="p-3 text-left">Project</th>
                     <th class="p-3 text-left">Client</th>
                     <th class="p-3 text-left">Marketing</th>
-                    <th class="p-3 text-right">Total Setelah Pajak</th>
-                    <th class="p-3 text-right">Dibayar</th>
-                    <th class="p-3 text-right">Sisa</th>
+                    <th class="p-3 text-left">Ditujukan</th>
+                    <th class="p-3 text-right">Total</th>
                     <th class="p-3 text-left">Status</th>
                     <th class="p-3 text-left">Tanggal</th>
                     <th class="p-3 text-center">Aksi</th>
@@ -67,45 +66,32 @@
                         <td class="p-3 font-medium">{{ $invoice->project->name ?? '-' }}</td>
                         <td class="p-3">{{ $invoice->project->client->name ?? '-' }}</td>
                         <td class="p-3">{{ $invoice->project->owner->name ?? '-' }}</td>
+                        <td class="p-3">{{ $invoice->project->targetUser->name ?? '-' }}</td>
 
-                        {{-- Total Setelah Pajak --}}
+                        {{-- Total --}}
                         <td class="p-3 font-semibold text-gray-800 dark:text-gray-200 text-right">
-                            Rp {{ number_format($invoice->total_after_tax, 0, ',', '.') }}
-                        </td>
-
-                        {{-- Dibayar --}}
-                        <td class="p-3 font-semibold text-green-600 dark:text-green-400 text-right">
-                            Rp {{ number_format($invoice->amount_paid, 0, ',', '.') }}
-                        </td>
-
-                        {{-- Sisa --}}
-                        <td class="p-3 font-semibold text-red-600 dark:text-red-400 text-right">
-                            Rp {{ number_format($invoice->remaining_amount, 0, ',', '.') }}
+                            Rp {{ number_format($invoice->amount ?? 0, 0, ',', '.') }}
                         </td>
 
                         {{-- Status --}}
                         <td class="p-3">
-                            @if($invoice->isPaid())
-                                <span class="px-2 py-1 rounded text-xs font-semibold bg-green-100 text-green-700 dark:bg-green-700 dark:text-green-100">
-                                    ✅ Lunas
-                                </span>
-                            @elseif($invoice->isOverdue())
-                                <span class="px-2 py-1 rounded text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-700 dark:text-red-100">
-                                    ⏰ Terlambat
-                                </span>
-                            @else
-                                <span class="px-2 py-1 rounded text-xs font-semibold bg-yellow-100 text-yellow-700 dark:bg-yellow-700 dark:text-yellow-100">
-                                    ⏳ Belum Lunas
-                                </span>
-                            @endif
+                            <span class="px-2 py-1 rounded text-xs font-semibold
+                                @if($invoice->status === 'paid') bg-green-100 text-green-700 dark:bg-green-700 dark:text-green-100
+                                @elseif($invoice->status === 'partial') bg-yellow-100 text-yellow-700 dark:bg-yellow-700 dark:text-yellow-100
+                                @elseif($invoice->status === 'overdue') bg-red-100 text-red-700 dark:bg-red-700 dark:text-red-100
+                                @else bg-gray-100 text-gray-700 dark:bg-gray-600 dark:text-gray-200
+                                @endif">
+                                {{ ucfirst($invoice->status) }}
+                            </span>
                         </td>
 
+                        {{-- Tanggal --}}
                         <td class="p-3">{{ $invoice->created_at->format('d/m/Y') }}</td>
 
                         {{-- Aksi --}}
                         <td class="p-3 text-center">
                             <div class="flex flex-wrap gap-1 justify-center">
-                                @if(!$invoice->isPaid())
+                                @if($invoice->status !== 'paid')
                                     <a href="{{ route('invoices.process', $invoice->id) }}"
                                        class="px-3 py-1 bg-green-500 text-white text-xs md:text-sm rounded hover:bg-green-600">
                                         💵 Process
@@ -120,7 +106,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="10" class="p-3 text-center text-gray-500 dark:text-gray-400">
+                        <td colspan="9" class="p-3 text-center text-gray-500 dark:text-gray-400">
                             Belum ada invoice.
                         </td>
                     </tr>

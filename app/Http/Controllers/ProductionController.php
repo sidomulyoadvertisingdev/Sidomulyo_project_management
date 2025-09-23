@@ -16,11 +16,17 @@ class ProductionController extends Controller
     }
 
     /**
-     * 📌 List produksi
+     * 📌 List produksi (hanya milik user terkait)
      */
     public function index(Request $request)
     {
-        $query = Production::with(['project.client']);
+        $userId = Auth::id();
+
+        $query = Production::with(['project.client'])
+            ->whereHas('project', function ($q) use ($userId) {
+                $q->where('user_id', $userId)
+                  ->orWhere('target_user_id', $userId);
+            });
 
         // 🔍 Filter status
         if ($request->has('status') && in_array($request->status, ['pending', 'progress', 'done'])) {
@@ -46,26 +52,28 @@ class ProductionController extends Controller
     {
         $production = Production::with([
             'project.client',
-            'progressUpdates.user',   // relasi ke user pada progress
+            'progressUpdates.user',
             'expenses',
             'mobilityCosts',
             'manpowerInvites.user',
         ])->findOrFail($id);
 
-        // 🟢 Tambahan: jika request via AJAX, return partial view (modal)
+        $this->authorizeAccess($production);
+
         if (request()->ajax()) {
             return view('production.show', compact('production'))->render();
         }
 
-        // default fallback
         return view('production.show', compact('production'));
     }
 
     /**
-     * 📌 Update status produksi (pending, progress, done)
+     * 📌 Update status produksi
      */
     public function updateStatus(Request $request, Production $production)
     {
+        $this->authorizeAccess($production);
+
         $validated = $request->validate([
             'status' => 'required|in:pending,progress,done',
         ]);
@@ -80,10 +88,12 @@ class ProductionController extends Controller
      */
     public function updateProgress(Request $request, Production $production)
     {
+        $this->authorizeAccess($production);
+
         $validated = $request->validate([
             'ready_qty' => 'required|integer|min:0',
             'note'      => 'nullable|string',
-            'photo'     => 'nullable|image|max:2048', // max 2MB
+            'photo'     => 'nullable|image|max:2048',
         ]);
 
         $data = [
@@ -93,18 +103,31 @@ class ProductionController extends Controller
             'note'          => $validated['note'] ?? null,
         ];
 
-        // 📂 Upload foto progress jika ada
         if ($request->hasFile('photo')) {
             $data['photo'] = $request->file('photo')->store('progress_photos', 'public');
         }
 
         ProductionProgress::create($data);
 
-        // 🔄 Auto update status jadi "progress" jika belum selesai
         if ($production->status !== 'done') {
             $production->update(['status' => 'progress']);
         }
 
         return back()->with('success', '✅ Progress produksi berhasil ditambahkan!');
+    }
+
+    /**
+     * 🔒 Batasi akses berdasarkan project.user_id & project.target_user_id
+     */
+    private function authorizeAccess(Production $production)
+    {
+        $userId = Auth::id();
+
+        if (
+            $production->project->user_id !== $userId &&
+            $production->project->target_user_id !== $userId
+        ) {
+            abort(403, 'Anda tidak memiliki akses ke produksi ini.');
+        }
     }
 }
