@@ -144,8 +144,10 @@ Route::middleware('auth')->prefix('invoices')->name('invoices.')->group(function
 // =========================
 Route::middleware('auth')->group(function () {
     Route::resource('expenses', ExpenseController::class)->middleware('can:view_expense');
-    Route::post('expenses/{id}/approve', [ExpenseController::class, 'approve'])->middleware('can:approve_pengeluaran')->name('expenses.approve');
-    Route::post('expenses/{id}/reject', [ExpenseController::class, 'reject'])->middleware('can:approve_pengeluaran')->name('expenses.reject');
+
+    // cek role di controller, bukan middleware
+    Route::post('expenses/{expense}/approve', [ExpenseController::class, 'approve'])->name('expenses.approve');
+    Route::post('expenses/{expense}/reject', [ExpenseController::class, 'reject'])->name('expenses.reject');
 });
 
 // =========================

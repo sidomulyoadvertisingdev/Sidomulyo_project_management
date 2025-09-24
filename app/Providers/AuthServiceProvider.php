@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
+use Illuminate\Support\Facades\Gate;
 
 class AuthServiceProvider extends ServiceProvider
 {
@@ -15,6 +16,7 @@ class AuthServiceProvider extends ServiceProvider
         \App\Models\Project::class    => \App\Policies\ProjectPolicy::class,
         \App\Models\Production::class => \App\Policies\ProductionPolicy::class,
         \App\Models\Invoice::class    => \App\Policies\InvoicePolicy::class,
+        \App\Models\Expense::class => \App\Policies\ExpensePolicy::class,
     ];
 
     /**
@@ -24,9 +26,17 @@ class AuthServiceProvider extends ServiceProvider
     {
         $this->registerPolicies();
 
-        // 🔧 Opsional: Gate global untuk admin (akses semua tanpa policy)
-        // Gate::before(function ($user, $ability) {
-        //     return $user->hasRole('admin') ? true : null;
-        // });
+        /**
+         * 🔧 Global Gate
+         * Semua aksi otomatis diizinkan jika role = admin_produksi
+         * (jadi tidak perlu cek policy satu per satu)
+         */
+        Gate::before(function ($user, $ability) {
+            if ($user->role === 'admin_produksi') {
+                return true;
+            }
+        });
     }
+
+    
 }
