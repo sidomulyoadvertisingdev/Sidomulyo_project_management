@@ -8,12 +8,10 @@ use App\Models\Payment;
 use App\Models\Production;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
+use App\Services\Activities\ActivityService; // ✅ tambahkan
 
 class InvoiceController extends Controller
 {
-    /**
-     * List semua invoice (hanya project milik user atau target_user)
-     */
     public function index(Request $request)
     {
         $query = Invoice::with('project.client')
@@ -31,9 +29,6 @@ class InvoiceController extends Controller
         return view('invoices.index', compact('invoices'));
     }
 
-    /**
-     * Form create invoice
-     */
     public function create()
     {
         $projects = Project::where(function ($q) {
@@ -44,9 +39,6 @@ class InvoiceController extends Controller
         return view('invoices.create', compact('projects'));
     }
 
-    /**
-     * Simpan invoice baru
-     */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -60,15 +52,15 @@ class InvoiceController extends Controller
         $project = Project::findOrFail($validated['project_id']);
         $this->authorizeInvoiceByProject($project);
 
-        Invoice::create($validated);
+        $invoice = Invoice::create($validated);
+
+        // 🔔 Catat aktivitas
+        ActivityService::add('invoice_created', "Invoice #{$invoice->invoice_number} berhasil dibuat", $invoice);
 
         return redirect()->route('invoices.index')
             ->with('success', 'Invoice berhasil dibuat.');
     }
 
-    /**
-     * Form edit invoice
-     */
     public function edit(Invoice $invoice)
     {
         $this->authorizeInvoice($invoice);
@@ -81,9 +73,6 @@ class InvoiceController extends Controller
         return view('invoices.edit', compact('invoice', 'projects'));
     }
 
-    /**
-     * Update invoice
-     */
     public function update(Request $request, Invoice $invoice)
     {
         $this->authorizeInvoice($invoice);
@@ -98,26 +87,27 @@ class InvoiceController extends Controller
 
         $invoice->update($validated);
 
+        // 🔔 Catat aktivitas
+        ActivityService::add('invoice_updated', "Invoice #{$invoice->invoice_number} berhasil diperbarui", $invoice);
+
         return redirect()->route('invoices.index')
             ->with('success', 'Invoice berhasil diperbarui.');
     }
 
-    /**
-     * Hapus invoice
-     */
     public function destroy(Invoice $invoice)
     {
         $this->authorizeInvoice($invoice);
 
+        $invoiceNumber = $invoice->invoice_number;
         $invoice->delete();
+
+        // 🔔 Catat aktivitas
+        ActivityService::add('invoice_deleted', "Invoice #{$invoiceNumber} berhasil dihapus", $invoice);
 
         return redirect()->route('invoices.index')
             ->with('success', 'Invoice berhasil dihapus.');
     }
 
-    /**
-     * Export PDF
-     */
     public function exportPdf($id)
     {
         $invoice = Invoice::with('project.client')->findOrFail($id);
@@ -131,9 +121,6 @@ class InvoiceController extends Controller
         return $pdf->download("invoice_{$invoiceNumber}.pdf");
     }
 
-    /**
-     * Catat pembayaran
-     */
     public function recordPayment(Request $request, $id)
     {
         $invoice = Invoice::with('project')->findOrFail($id);
@@ -147,7 +134,7 @@ class InvoiceController extends Controller
         ]);
 
         // Simpan pembayaran baru
-        $invoice->payments()->create([
+        $payment = $invoice->payments()->create([
             'amount'       => $validated['amount'],
             'payment_date' => $validated['payment_date'],
             'method'       => $validated['method'],
@@ -176,13 +163,17 @@ class InvoiceController extends Controller
             );
         }
 
+        // 🔔 Catat aktivitas pembayaran
+        ActivityService::add(
+            'invoice_payment',
+            "Pembayaran sebesar Rp {$payment->amount} dicatat untuk Invoice #{$invoice->invoice_number}",
+            $invoice
+        );
+
         return redirect()->route('invoices.detail', $invoice->id)
             ->with('success', 'Pembayaran berhasil dicatat.');
     }
 
-    /**
-     * Detail invoice (hanya baca)
-     */
     public function detail($id)
     {
         $invoice = Invoice::with(['project.client', 'payments.user'])->findOrFail($id);
@@ -191,9 +182,6 @@ class InvoiceController extends Controller
         return view('invoices.detail', compact('invoice'));
     }
 
-    /**
-     * Process invoice (form konfirmasi pembayaran)
-     */
     public function process($id)
     {
         $invoice = Invoice::with(['project.client'])->findOrFail($id);
@@ -207,9 +195,6 @@ class InvoiceController extends Controller
         return $this->detail($id);
     }
 
-    /**
-     * 🔒 Helper otorisasi invoice berdasarkan project user_id/target_user_id
-     */
     private function authorizeInvoice(Invoice $invoice)
     {
         $project = $invoice->project;

@@ -12,6 +12,8 @@ return new class extends Migration
             // Tambahkan kolom hanya jika belum ada
             if (!Schema::hasColumn('projects', 'target_user_id')) {
                 $table->unsignedBigInteger('target_user_id')->after('user_id');
+
+                // tambahkan foreign key
                 $table->foreign('target_user_id')
                       ->references('id')->on('users')
                       ->onDelete('cascade');
@@ -23,6 +25,7 @@ return new class extends Migration
     {
         Schema::table('projects', function (Blueprint $table) {
             if (Schema::hasColumn('projects', 'target_user_id')) {
+                // drop foreign key lebih aman pakai array
                 $table->dropForeign(['target_user_id']);
                 $table->dropColumn('target_user_id');
             }

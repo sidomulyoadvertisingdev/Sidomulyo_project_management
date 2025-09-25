@@ -52,9 +52,8 @@ class ExpenseController extends Controller
             ]);
         }
 
-        // ✅ Balik ke Produksi, bukan daftar expenses
         return redirect()
-            ->route('production.index')
+            ->back()
             ->with('success', '✅ Pengeluaran berhasil ditambahkan, menunggu approval!');
     }
 
@@ -87,7 +86,7 @@ class ExpenseController extends Controller
             'description'  => 'required|string',
             'amount'       => 'required|numeric|min:0',
             'receipt'      => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
-            'status'       => 'in:pending,approved', // ✅ update status
+            'status'       => 'in:pending,approved,rejected',
         ]);
 
         $expense->update($validated);
@@ -98,9 +97,8 @@ class ExpenseController extends Controller
             ]);
         }
 
-        // ✅ Tetap redirect ke Produksi
         return redirect()
-            ->route('production.index')
+            ->back()
             ->with('success', '✅ Pengeluaran berhasil diperbarui!');
     }
 
@@ -112,7 +110,37 @@ class ExpenseController extends Controller
         $expense->delete();
 
         return redirect()
-            ->route('production.index')
+            ->back()
             ->with('success', '🗑️ Pengeluaran berhasil dihapus!');
+    }
+
+    /**
+     * Approve pengeluaran.
+     */
+    public function approve(Expense $expense)
+    {
+        $expense->update([
+            'status' => 'approved',
+            'approved_at' => now(),
+        ]);
+
+        return redirect()
+            ->back()
+            ->with('success', '✅ Pengeluaran berhasil disetujui!');
+    }
+
+    /**
+     * Reject pengeluaran.
+     */
+    public function reject(Expense $expense)
+    {
+        $expense->update([
+            'status' => 'rejected',
+            'approved_at' => null,
+        ]);
+
+        return redirect()
+            ->back()
+            ->with('error', '❌ Pengeluaran ditolak!');
     }
 }

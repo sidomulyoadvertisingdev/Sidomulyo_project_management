@@ -18,6 +18,8 @@ class ProjectSeeder extends Seeder
             'email'   => 'client@example.com',
             'phone'   => '08123456789',
             'address' => 'Jl. Raya No. 123',
+            'npwp'    => '123456789012345',
+            'finance_contact' => 'finance@example.com', // kalau kolom wajib
         ]);
 
         // Pastikan ada user (super admin)
@@ -31,14 +33,15 @@ class ProjectSeeder extends Seeder
         $project = Project::updateOrCreate(
             ['name' => 'Project Gedung A'],
             [
-                'client_id' => $client->id,
-                'user_id'   => $user->id,
-                'offer'     => 100000000,
-                'terms'     => json_encode([
+                'client_id'      => $client->id,
+                'user_id'        => $user->id,
+                'target_user_id' => $user->id, // tambahkan agar tidak error
+                'offer'          => 100000000,
+                'terms'          => json_encode([
                     ['type' => 'dp', 'percent' => 30],
                     ['type' => 'termin', 'percent' => 70],
                 ]),
-                'status'    => 'pengajuan',
+                'status'         => 'pengajuan',
             ]
         );
 

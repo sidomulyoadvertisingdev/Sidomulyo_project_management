@@ -12,19 +12,25 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('progress_updates', function (Blueprint $table) {
-            $table->engine = 'InnoDB'; // ✅ pastikan FK bisa dipakai
+            $table->engine = 'InnoDB'; // ✅ pastikan support FK
             $table->id();
 
             // Relasi ke project
             $table->foreignId('project_id')
-                  ->constrained('projects')
-                  ->onDelete('cascade');
+                  ->constrained()
+                  ->cascadeOnDelete();
+
+            // Relasi ke user (siapa yang update progress)
+            $table->foreignId('user_id')
+                  ->nullable()
+                  ->constrained()
+                  ->nullOnDelete();
 
             // Info progress
-            $table->string('title'); // ✅ supaya tiap progress punya judul
+            $table->string('title'); 
             $table->text('description')->nullable();
-            $table->integer('percent_complete')->default(0); // ✅ progress persen
-            $table->json('images')->nullable(); // ✅ simpan path foto progress dalam JSON
+            $table->unsignedTinyInteger('percent_complete')->default(0); // ✅ 0-100
+            $table->json('images')->nullable(); // ✅ bisa simpan banyak foto
             $table->date('update_date')->nullable();
 
             $table->timestamps();

@@ -143,11 +143,23 @@ Route::middleware('auth')->prefix('invoices')->name('invoices.')->group(function
 // Expenses
 // =========================
 Route::middleware('auth')->group(function () {
-    Route::resource('expenses', ExpenseController::class)->middleware('can:view_expense');
+    // Semua user login bisa mengajukan pengeluaran
+    Route::get('expenses/create', [ExpenseController::class, 'create'])->name('expenses.create');
+    Route::post('expenses', [ExpenseController::class, 'store'])->name('expenses.store');
 
-    // cek role di controller, bukan middleware
-    Route::post('expenses/{expense}/approve', [ExpenseController::class, 'approve'])->name('expenses.approve');
-    Route::post('expenses/{expense}/reject', [ExpenseController::class, 'reject'])->name('expenses.reject');
+    // Admin keuangan (punya izin view_expense) bisa buka daftar expenses
+    Route::resource('expenses', ExpenseController::class)
+        ->except(['create', 'store'])
+        ->middleware('can:view_expense');
+
+    // Admin keuangan (punya izin approve_expense) bisa approve/reject
+    Route::post('expenses/{expense}/approve', [ExpenseController::class, 'approve'])
+        ->middleware('can:approve_expense')
+        ->name('expenses.approve');
+
+    Route::post('expenses/{expense}/reject', [ExpenseController::class, 'reject'])
+        ->middleware('can:approve_expense')
+        ->name('expenses.reject');
 });
 
 // =========================

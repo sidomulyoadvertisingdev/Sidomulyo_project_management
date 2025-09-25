@@ -96,10 +96,17 @@ class ProductionController extends Controller
             'photo'     => 'nullable|image|max:2048',
         ]);
 
+        // Hitung persentase progress berdasarkan target_qty produksi
+        $targetQty = $production->target_qty ?? 0;
+        $progressPercent = $targetQty > 0
+            ? min(100, round(($validated['ready_qty'] / $targetQty) * 100))
+            : 0;
+
         $data = [
             'production_id' => $production->id,
             'user_id'       => Auth::id(),
             'ready_qty'     => $validated['ready_qty'],
+            'progress'      => $progressPercent,
             'note'          => $validated['note'] ?? null,
         ];
 

@@ -37,7 +37,6 @@
 
         <!-- Navigation -->
         <nav class="flex-1 space-y-1 px-2 overflow-y-auto">
-
             {{-- Dashboard --}}
             @can('view_dashboard')
                 <a href="{{ route('dashboard') }}" 
@@ -181,7 +180,7 @@
                             <span class="material-icons text-2xl text-gray-600 dark:text-gray-300">notifications</span>
                             @if(isset($activities) && $activities->count() > 0)
                                 <span class="absolute -top-1 -right-1 bg-red-600 text-white text-xs px-1 rounded-full">
-                                    {{ $activities->count() }}
+                                    {{ $activities->where('is_read', false)->count() }}
                                 </span>
                             @endif
                         </button>
@@ -192,9 +191,11 @@
                             <ul class="max-h-64 overflow-y-auto divide-y divide-gray-200 dark:divide-gray-700 text-sm">
                                 @forelse($activities ?? [] as $activity)
                                     <li>
-                                        <a href="{{ $activity->link ?? '#' }}" 
+                                        <a href="{{ $activity->url }}" 
                                            class="block p-3 hover:bg-gray-50 dark:hover:bg-gray-700">
-                                            <span class="block text-xs text-gray-500">{{ $activity->created_at->diffForHumans() }}</span>
+                                            <span class="block text-xs text-gray-500">
+                                                {{ $activity->created_at->diffForHumans() }}
+                                            </span>
                                             <span>{{ $activity->title }}</span>
                                         </a>
                                     </li>
@@ -253,7 +254,7 @@
 <!-- 🔊 Script untuk mainkan suara saat ada notifikasi -->
 <script>
     document.addEventListener("DOMContentLoaded", function () {
-        const notifCount = {{ isset($activities) ? $activities->count() : 0 }};
+        const notifCount = {{ isset($activities) ? $activities->where('is_read', false)->count() : 0 }};
         if (notifCount > 0) {
             const audio = document.getElementById("notifSound");
             if (audio) {

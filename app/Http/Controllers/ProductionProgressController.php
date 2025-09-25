@@ -24,6 +24,7 @@ class ProductionProgressController extends Controller
     public function store(Request $request, Production $production)
     {
         $validated = $request->validate([
+            'title'     => 'required|string|max:255',  // ✅ tambahin validasi title
             'ready_qty' => 'required|integer|min:0',
             'note'      => 'nullable|string',
             'photo'     => 'nullable|image|max:2048',
@@ -63,11 +64,13 @@ class ProductionProgressController extends Controller
     public function update(Request $request, Production $production, ProductionProgress $progress)
     {
         $validated = $request->validate([
+            'title'     => 'required|string|max:255',  // ✅ tambahin validasi title
             'ready_qty' => 'required|integer|min:0',
             'note'      => 'nullable|string',
             'photo'     => 'nullable|image|max:2048',
         ]);
 
+        $progress->title     = $validated['title'];
         $progress->ready_qty = $validated['ready_qty'];
         $progress->note      = $validated['note'] ?? null;
 

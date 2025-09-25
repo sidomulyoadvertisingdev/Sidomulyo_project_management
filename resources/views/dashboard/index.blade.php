@@ -6,7 +6,7 @@
 <div class="p-4 lg:p-6 space-y-6">
 
     <!-- Ringkasan Keuangan -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow text-center">
             <p class="text-sm text-gray-500">Total Pemasukan</p>
             <p class="text-xl font-bold text-green-600">
@@ -35,19 +35,16 @@
 
     <!-- Grafik Utama -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Bar: Pemasukan vs Pengeluaran -->
         <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow h-80">
             <h3 class="text-gray-700 dark:text-gray-200 mb-2 font-semibold text-sm">📊 Pemasukan vs Pengeluaran</h3>
             <canvas id="barChart"></canvas>
         </div>
 
-        <!-- Line: Modal Kerja Bersih -->
         <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow h-80">
             <h3 class="text-gray-700 dark:text-gray-200 mb-2 font-semibold text-sm">📈 Modal Kerja Bersih</h3>
             <canvas id="lineChart"></canvas>
         </div>
 
-        <!-- Laba Rugi -->
         <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow h-80">
             <h3 class="text-gray-700 dark:text-gray-200 mb-2 font-semibold text-sm">💹 Ringkasan Laba Rugi</h3>
             <canvas id="profitLossChart"></canvas>
@@ -56,10 +53,8 @@
 
     <!-- Donat Pemasukan & Pengeluaran per Proyek -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
         <!-- Pemasukan -->
         <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow h-80 flex">
-            <!-- List Proyek -->
             <div class="w-1/2 pr-4 overflow-y-auto">
                 <h3 class="text-gray-700 dark:text-gray-200 mb-3 font-semibold text-sm">💰 Pemasukan per Proyek</h3>
                 <ul class="space-y-2 text-sm">
@@ -80,8 +75,6 @@
                     @endforeach
                 </ul>
             </div>
-
-            <!-- Chart -->
             <div class="w-1/2 flex items-center justify-center">
                 <canvas id="incomePie"></canvas>
             </div>
@@ -89,7 +82,6 @@
 
         <!-- Pengeluaran -->
         <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow h-80 flex">
-            <!-- List Proyek -->
             <div class="w-1/2 pr-4 overflow-y-auto">
                 <h3 class="text-gray-700 dark:text-gray-200 mb-3 font-semibold text-sm">📉 Pengeluaran per Proyek</h3>
                 <ul class="space-y-2 text-sm">
@@ -110,15 +102,28 @@
                     @endforeach
                 </ul>
             </div>
-
-            <!-- Chart -->
             <div class="w-1/2 flex items-center justify-center">
                 <canvas id="expensePie"></canvas>
             </div>
         </div>
-
     </div>
 
+    <!-- Aktivitas Terbaru -->
+    <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
+        <h3 class="text-gray-700 dark:text-gray-200 mb-3 font-semibold text-sm">🔔 Aktivitas Terbaru</h3>
+        <ul class="divide-y divide-gray-200 dark:divide-gray-700">
+            @forelse ($activities as $act)
+                <li class="py-2 flex justify-between items-center">
+                    <a href="{{ $act->url }}" class="text-blue-600 hover:underline">
+                        {{ $act->title }}
+                    </a>
+                    <span class="text-xs text-gray-400">{{ $act->created_at->diffForHumans() }}</span>
+                </li>
+            @empty
+                <li class="py-2 text-gray-500">Belum ada aktivitas</li>
+            @endforelse
+        </ul>
+    </div>
 </div>
 
 <!-- Chart.js -->
@@ -126,7 +131,6 @@
 <script>
     const bulan = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 
-    // Bar Chart
     new Chart(document.getElementById('barChart'), {
         type: 'bar',
         data: {
@@ -139,7 +143,6 @@
         options: { responsive: true, maintainAspectRatio: false }
     });
 
-    // Line Chart
     new Chart(document.getElementById('lineChart'), {
         type: 'line',
         data: {
@@ -152,7 +155,6 @@
         options: { responsive: true, maintainAspectRatio: false }
     });
 
-    // Profit & Loss
     new Chart(document.getElementById('profitLossChart'), {
         type: 'bar',
         data: {
@@ -170,7 +172,6 @@
         }
     });
 
-    // Donat Pemasukan per Proyek
     const incomeColors = ['#16a34a','#22c55e','#4ade80','#86efac','#bbf7d0','#15803d','#65a30d','#84cc16'];
     new Chart(document.getElementById('incomePie'), {
         type: 'doughnut',
@@ -184,7 +185,6 @@
         options: { responsive: true, maintainAspectRatio: false }
     });
 
-    // Donat Pengeluaran per Proyek
     const expenseColors = ['#dc2626','#ef4444','#f87171','#fca5a5','#fecaca','#991b1b','#b91c1c','#fb7185'];
     new Chart(document.getElementById('expensePie'), {
         type: 'doughnut',

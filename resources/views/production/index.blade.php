@@ -75,6 +75,12 @@
     @if(($productions ?? collect())->count() > 0)
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             @foreach($productions as $production)
+                @php
+                    $doneQty = $production->progressUpdates->sum('ready_qty');
+                    $targetQty = $production->target_qty ?? 1;
+                    $progressPercent = min(100, round(($doneQty / $targetQty) * 100));
+                @endphp
+
                 <div class="bg-white dark:bg-gray-700 rounded-lg shadow p-4 flex flex-col justify-between">
                     {{-- Header --}}
                     <div class="mb-3">
@@ -90,7 +96,7 @@
                     </div>
 
                     {{-- Status --}}
-                    <div class="mb-4">
+                    <div class="mb-2">
                         <span class="px-3 py-1 rounded text-xs font-semibold
                             @if($production->status === 'pending') bg-gray-200 text-gray-700
                             @elseif($production->status === 'progress') bg-blue-200 text-blue-800
@@ -98,6 +104,16 @@
                             @endif">
                             {{ ucfirst($production->status) }}
                         </span>
+                    </div>
+
+                    {{-- Progress Bar --}}
+                    <div class="mb-4">
+                        <div class="w-full bg-gray-200 dark:bg-gray-600 rounded h-3 overflow-hidden">
+                            <div class="bg-green-500 h-3" style="width: {{ $progressPercent }}%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 dark:text-gray-300 mt-1">
+                            {{ $progressPercent }}% ({{ $doneQty }}/{{ $targetQty }} pcs)
+                        </p>
                     </div>
 
                     {{-- Tombol Aksi --}}
@@ -295,7 +311,7 @@
                            class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
                 </div>
 
-                {{-- Bukti (opsional) --}}
+                {{-- Bukti --}}
                 <div>
                     <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Bukti Pembelanjaan</label>
                     <input type="file" name="receipt" accept="image/*,application/pdf"

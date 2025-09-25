@@ -39,7 +39,7 @@
                         {{-- Kategori --}}
                         <td class="px-3 py-2">{{ $expense->category ?? '-' }}</td>
 
-                        {{-- Sumber Dana (dropdown input) --}}
+                        {{-- Sumber Dana --}}
                         <td class="px-3 py-2">{{ $expense->fund_source ?? '-' }}</td>
 
                         {{-- Keterangan --}}
@@ -64,18 +64,23 @@
                         {{-- Bukti --}}
                         <td class="px-3 py-2">
                             @if($expense->receipt)
-                                <a href="{{ asset('storage/' . $expense->receipt) }}" target="_blank">
-                                    <img src="{{ asset('storage/' . $expense->receipt) }}" 
-                                         alt="Bukti" class="h-12 rounded shadow">
-                                </a>
+                                @if(\Illuminate\Support\Str::endsWith($expense->receipt, ['.jpg', '.jpeg', '.png']))
+                                    <a href="{{ asset('storage/' . $expense->receipt) }}" target="_blank">
+                                        <img src="{{ asset('storage/' . $expense->receipt) }}" 
+                                             alt="Bukti" class="h-12 rounded shadow">
+                                    </a>
+                                @else
+                                    <a href="{{ asset('storage/' . $expense->receipt) }}" target="_blank"
+                                       class="text-blue-600 underline">Lihat File</a>
+                                @endif
                             @else
                                 <span class="text-gray-500 text-sm">-</span>
                             @endif
                         </td>
 
-                        {{-- Dibuat Oleh (akun login) --}}
+                        {{-- Dibuat Oleh --}}
                         <td class="px-3 py-2">
-                            {{ $expense->user->name ?? '-' }}
+                            {{ $expense->user?->name ?? '-' }}
                         </td>
 
                         {{-- Aksi --}}

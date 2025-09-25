@@ -11,6 +11,7 @@ use App\Models\ProjectNegotiation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
+use App\Services\Activities\ActivityService;
 
 class ProjectController extends Controller
 {
@@ -124,6 +125,9 @@ class ProjectController extends Controller
             }
 
             $project->update(['offer' => $grandTotal]);
+
+            // 🔔 Tambah aktivitas
+            ActivityService::add('project_created', $project->name, $project, auth()->id());
         });
 
         return redirect()->route('projects.index')
@@ -209,6 +213,9 @@ class ProjectController extends Controller
             }
 
             $project->update(['offer' => $grandTotal]);
+
+            // 🔔 Tambah aktivitas
+            ActivityService::add('project_updated', $project->name, $project, auth()->id());
         });
 
         return redirect()->route('projects.index')
@@ -220,6 +227,9 @@ class ProjectController extends Controller
         $this->authorizeProject($project);
 
         $project->delete();
+
+        ActivityService::add('project_deleted', $project->name, $project, auth()->id());
+
         return redirect()->route('projects.index')
             ->with('success', 'Project berhasil dihapus.');
     }
@@ -230,6 +240,9 @@ class ProjectController extends Controller
         $this->authorizeProject($project);
 
         $project->restore();
+
+        ActivityService::add('project_restored', $project->name, $project, auth()->id());
+
         return redirect()->route('projects.index')
             ->with('success', 'Project berhasil direstore.');
     }
@@ -240,6 +253,9 @@ class ProjectController extends Controller
         $this->authorizeProject($project);
 
         $project->forceDelete();
+
+        ActivityService::add('project_forcedelete', $project->name, $project, auth()->id());
+
         return redirect()->route('projects.index')
             ->with('success', 'Project dihapus permanen.');
     }
@@ -283,6 +299,8 @@ class ProjectController extends Controller
                     ]);
                 }
             }
+
+            ActivityService::add('project_deal', $project->name, $project, auth()->id());
         });
 
         return redirect()->route('projects.index')
@@ -323,6 +341,8 @@ class ProjectController extends Controller
             'accepted_at' => now(),
         ]);
 
+        ActivityService::add('project_negotiation_accepted', $project->name, $project, auth()->id());
+
         return $this->deal($project);
     }
 
@@ -332,6 +352,8 @@ class ProjectController extends Controller
         $this->authorizeProject($project);
 
         $project->update(['status' => 'diterima']);
+
+        ActivityService::add('project_accepted', $project->name, $project, auth()->id());
 
         return redirect()->route('projects.index')
             ->with('success', "Project '{$project->name}' berhasil diterima.");
@@ -380,6 +402,8 @@ class ProjectController extends Controller
             'status' => 'negosiasi',
         ]);
 
+        ActivityService::add('project_negotiation', $project->name, $project, auth()->id());
+
         return redirect()->route('projects.index')
             ->with('success', 'Project berhasil masuk tahap negosiasi & history dicatat.');
     }
@@ -398,6 +422,8 @@ class ProjectController extends Controller
         $this->authorizeProject($project);
 
         $project->update(['status' => 'cancelled']);
+
+        ActivityService::add('project_cancelled', $project->name, $project, auth()->id());
 
         return redirect()->route('projects.index')
             ->with('success', 'Project berhasil dibatalkan.');

@@ -2,26 +2,28 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class UserOrder extends Model
 {
-    protected $table = 'user_orders'; // pastikan nama tabel sesuai di DB
+    use HasFactory;
 
     protected $fillable = [
-        'user_id',
         'product_name',
-        'qty',
-        'price',
+        'description',
+        'note',
+        'quantity',
+        'unit_price',
         'total',
         'invoice_id',
     ];
 
-    /* =======================
-     |  🔗 Relasi
-     ======================= */
+    /**
+     * Relasi ke invoice
+     */
     public function invoice()
     {
-        return $this->belongsTo(Invoice::class);
+        return $this->belongsTo(Invoice::class, 'invoice_id');
     }
 }

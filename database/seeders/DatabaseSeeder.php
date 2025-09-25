@@ -15,16 +15,17 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // ✅ Jalankan seeder-seeder utama
+        // ✅ Jalankan semua seeder utama
         $this->call([
             RoleSeeder::class,
             PermissionSeeder::class,
             SuperAdminSeeder::class,
-            ClientSeeder::class,     // kalau ada client bawaan
-            UserSeeder::class,       // kalau ada user tambahan
-            ProjectSeeder::class,    // seeder project contoh
-            ProductSeeder::class,    // seeder produk dengan unit_price
-            InvoiceSeeder::class,
+            ClientSeeder::class,     // data client bawaan
+            UserSeeder::class,       // user tambahan
+            ProjectSeeder::class,    // contoh project
+            ProductSeeder::class,    // produk dengan unit_price
+            InvoiceSeeder::class,    // contoh invoice
+            ActivitySeeder::class,   // aktivitas dummy (opsional)
         ]);
 
         // ✅ Pastikan permission 'view_dashboard' ada
@@ -39,13 +40,14 @@ class DatabaseSeeder extends Seeder
             'guard_name' => 'web',
         ]);
 
-        // ✅ Kasih superadmin semua permission
+        // ✅ Superadmin otomatis punya semua permission
         $superadmin->givePermissionTo(Permission::all());
 
         // ✅ Buat produksi default untuk project pertama (jika ada)
-        if (Project::first()) {
+        $firstProject = Project::first();
+        if ($firstProject) {
             Production::firstOrCreate(
-                ['project_id' => Project::first()->id],
+                ['project_id' => $firstProject->id],
                 ['status' => 'pending']
             );
         }
