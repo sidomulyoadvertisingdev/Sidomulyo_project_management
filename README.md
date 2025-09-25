@@ -46,7 +46,7 @@ npm run build
 
 npm run dev
 
-php artisan db:seed --class=SuperAdminSeeder
+php artisan db:seed
 
 
 ## Lisensi
