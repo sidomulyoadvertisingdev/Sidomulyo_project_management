@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="max-w-6xl mx-auto bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-    <h1 class="text-2xl font-bold mb-6">📉 Daftar Pengeluaran</h1>
+       <h1 class="text-2xl font-bold mb-6">📉 Daftar Pengeluaran</h1>
 
     <a href="{{ route('expenses.create') }}" 
        class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition">
