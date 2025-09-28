@@ -4,15 +4,59 @@
 <div class="container mx-auto bg-white p-6 rounded shadow">
     <div class="flex justify-between items-center mb-4">
         <h1 class="text-xl font-bold">Daftar Produk</h1>
-        <a href="{{ route('products.create') }}" class="bg-blue-600 text-white px-4 py-2 rounded">+ Tambah Produk</a>
+        <div class="flex space-x-2">
+
+            <!-- 🔹 Tombol Download Template -->
+            <a href="{{ route('products.template.csv') }}" 
+               class="bg-green-600 text-white px-3 py-2 rounded text-sm">
+                ⬇ Download Template
+            </a>
+
+            <!-- 🔹 Form Upload CSV -->
+            <form action="{{ route('products.import') }}" method="POST" enctype="multipart/form-data" class="flex items-center space-x-2">
+                @csrf
+                <input type="file" name="file" accept=".csv" required 
+                       class="border p-1 rounded text-sm">
+                <button type="submit" 
+                        class="bg-purple-600 text-white px-3 py-2 rounded text-sm">
+                    📂 Upload CSV
+                </button>
+            </form>
+
+            <!-- 🔹 Tombol Tambah Produk -->
+            <a href="{{ route('products.create') }}" 
+               class="bg-blue-600 text-white px-4 py-2 rounded">
+                + Tambah Produk
+            </a>
+        </div>
     </div>
 
+    {{-- Notifikasi sukses --}}
     @if(session('success'))
         <div class="bg-green-100 text-green-700 px-4 py-2 rounded mb-4">
             {{ session('success') }}
         </div>
     @endif
 
+    {{-- Notifikasi error --}}
+    @if(session('error'))
+        <div class="bg-red-100 text-red-700 px-4 py-2 rounded mb-4">
+            {{ session('error') }}
+        </div>
+    @endif
+
+    {{-- Validasi error --}}
+    @if($errors->any())
+        <div class="bg-red-100 text-red-700 px-4 py-2 rounded mb-4">
+            <ul class="list-disc ml-4 text-sm">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    {{-- Tabel Produk --}}
     <table class="w-full border">
         <thead class="bg-gray-200">
             <tr>

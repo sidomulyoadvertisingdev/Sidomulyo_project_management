@@ -99,9 +99,6 @@ Route::middleware('auth')->prefix('projects')->name('projects.')->group(function
     // Project Products
     Route::post('{project}/products', [ProjectProductController::class, 'store'])->name('products.store');
     Route::delete('{project}/products/{projectProduct}', [ProjectProductController::class, 'destroy'])->name('products.destroy');
-
-    // Get Project Items (Delivery Notes)
-    Route::get('{id}/items', [DeliveryNoteController::class, 'getProjectItems'])->name('items');
 });
 
 // =========================
@@ -112,11 +109,22 @@ Route::middleware('auth')->prefix('products')->name('products.')->group(function
     Route::get('/create', [ProductController::class, 'create'])->middleware('can:create_product')->name('create');
     Route::post('/', [ProductController::class, 'store'])->middleware('can:create_product')->name('store');
 
+    // 🔹 Import Produk via CSV
+    Route::post('/import', [ProductController::class, 'import'])
+        ->middleware('can:create_product')
+        ->name('import');
+
+    // 🔹 Download Template CSV Produk
+    Route::get('/template/csv', [ProductController::class, 'downloadTemplate'])
+        ->middleware('can:create_product')
+        ->name('template.csv');
+
     Route::get('{product}', [ProductController::class, 'show'])->middleware('can:view_product')->name('show');
     Route::get('{product}/edit', [ProductController::class, 'edit'])->middleware('can:edit_product')->name('edit');
     Route::put('{product}', [ProductController::class, 'update'])->middleware('can:edit_product')->name('update');
     Route::delete('{product}', [ProductController::class, 'destroy'])->middleware('can:delete_product')->name('destroy');
 });
+
 
 // =========================
 // Invoices
@@ -143,16 +151,13 @@ Route::middleware('auth')->prefix('invoices')->name('invoices.')->group(function
 // Expenses
 // =========================
 Route::middleware('auth')->group(function () {
-    // Semua user login bisa mengajukan pengeluaran
     Route::get('expenses/create', [ExpenseController::class, 'create'])->name('expenses.create');
     Route::post('expenses', [ExpenseController::class, 'store'])->name('expenses.store');
 
-    // Admin keuangan (punya izin view_expense) bisa buka daftar expenses
     Route::resource('expenses', ExpenseController::class)
         ->except(['create', 'store'])
         ->middleware('can:view_expense');
 
-    // Admin keuangan (punya izin approve_expense) bisa approve/reject
     Route::post('expenses/{expense}/approve', [ExpenseController::class, 'approve'])
         ->middleware('can:approve_expense')
         ->name('expenses.approve');
@@ -163,7 +168,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // =========================
-// Finance Reports (Keuangan)
+// Finance Reports
 // =========================
 Route::middleware(['auth'])->prefix('keuangan')->name('keuangan.')->group(function () {
     Route::get('/', [FinanceReportController::class, 'index'])->name('index');
@@ -189,14 +194,21 @@ Route::middleware('auth')->prefix('laporan')->name('laporan.')->group(function (
 Route::middleware('auth')->prefix('produksi')->name('production.')->group(function () {
     Route::get('/', [ProductionController::class, 'index'])->name('index');
     Route::post('{production}/status', [ProductionController::class, 'updateStatus'])->name('updateStatus');
+    Route::get('{id}', [ProductionController::class, 'show'])->name('show');
 
-    // Progress produksi
+    // Progress terkait produksi
     Route::get('{production}/progress/create', [ProductionProgressController::class, 'create'])->name('progress.create');
     Route::post('{production}/progress', [ProductionProgressController::class, 'store'])->name('progress.store');
+    Route::get('{production}/progress/{progress}/edit', [ProductionProgressController::class, 'edit'])->name('progress.edit');
     Route::put('{production}/progress/{progress}', [ProductionProgressController::class, 'update'])->name('progress.update');
+    Route::delete('{production}/progress/{progress}', [ProductionProgressController::class, 'destroy'])->name('progress.destroy');
+});
 
-    // Detail produksi (paling bawah biar tidak bentrok)
-    Route::get('{id}', [ProductionController::class, 'show'])->name('show');
+// =========================
+// Progress (berdiri sendiri / global list)
+// =========================
+Route::middleware('auth')->prefix('progress')->name('progress.')->group(function () {
+    Route::get('/', [ProductionProgressController::class, 'index'])->name('index');
 });
 
 // =========================
@@ -229,18 +241,16 @@ Route::middleware('auth')->prefix('delivery-notes')->name('delivery_notes.')->gr
     Route::get('/', [DeliveryNoteController::class, 'index'])->middleware('can:view_delivery_note')->name('index');
     Route::get('/create', [DeliveryNoteController::class, 'create'])->middleware('can:create_delivery_note')->name('create');
     Route::post('/', [DeliveryNoteController::class, 'store'])->middleware('can:create_delivery_note')->name('store');
-    Route::get('{id}', [DeliveryNoteController::class, 'show'])->middleware('can:view_delivery_note')->name('show');
-    Route::get('{id}/pdf', [DeliveryNoteController::class, 'pdf'])->middleware('can:export_delivery_note_pdf')->name('pdf');
+    Route::get('{deliveryNote}', [DeliveryNoteController::class, 'show'])->middleware('can:view_delivery_note')->name('show');
+    Route::get('{deliveryNote}/pdf', [DeliveryNoteController::class, 'pdf'])->middleware('can:export_delivery_note_pdf')->name('pdf');
 });
 
 // =========================
 // Admin (User & Role Management)
 // =========================
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
-    // User Management
     Route::resource('users', UserController::class)->middleware('can:view_users');
 
-    // Role & Permission Management
     Route::get('roles-permissions', [RolePermissionController::class, 'index'])
         ->middleware('can:view_roles')->name('roles-permissions.index');
 
@@ -250,6 +260,12 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::put('roles-permissions/{role}', [RolePermissionController::class, 'update'])
         ->middleware('can:assign_permissions')->name('roles-permissions.update');
 });
+
+// =========================
+// Route tambahan: ambil produk project untuk surat jalan
+// =========================
+Route::get('/projects/{project}/products', [DeliveryNoteController::class, 'getProjectProducts']);
+
 
 // =========================
 // Auth scaffolding

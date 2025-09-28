@@ -1,88 +1,76 @@
-@extends('layouts.app')
-
-@section('content')
-<div class="max-w-3xl mx-auto p-6 bg-white shadow rounded">
-    <h2 class="text-xl font-bold mb-4">
-        {{ isset($progress) ? '✏️ Edit Progress' : '➕ Tambah Progress' }} 
-        untuk Produksi: {{ $production->project->name }}
-    </h2>
-
-    <form 
-        action="{{ isset($progress) 
-            ? route('production.progress.update', [$production->id, $progress->id]) 
-            : route('production.progress.store', $production->id) }}" 
-        method="POST"
-        enctype="multipart/form-data"
-    >
-        @csrf
-        @if(isset($progress))
-            @method('PUT')
-        @endif
-
-        {{-- Judul Progress --}}
-        <div class="mb-4">
-            <label class="block font-medium">Judul Progress</label>
-            <input type="text" name="title" 
-                class="w-full border rounded p-2"
-                value="{{ old('title', $progress->title ?? '') }}"
-                placeholder="Contoh: Perakitan, Finishing, Quality Check"
-                required>
+{{-- 📈 Modal Update Progress --}}
+<div x-show="openProgress && productionId"
+     style="display:none;"
+     class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg max-w-lg w-full overflow-y-auto max-h-[90vh]">
+        <div class="flex justify-between items-center p-4 border-b dark:border-gray-600">
+            <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200">
+                📈 Update Progress Produksi
+            </h2>
+            <button @click="openProgress = false; productionId = null"
+                    class="text-gray-600 dark:text-gray-300 hover:text-red-500">
+                ❌
+            </button>
         </div>
 
-        {{-- Kategori pekerjaan dari produk --}}
-        <div class="mb-4">
-            <label class="block font-medium">Kategori Pekerjaan (Produk)</label>
-            <select name="product_id" class="w-full border rounded p-2" required>
-                <option value="">-- Pilih Produk --</option>
-                @foreach($products as $product)
-                    <option value="{{ $product->id }}"
-                        {{ (old('product_id') == $product->id || (isset($progress) && $progress->product_id == $product->id)) ? 'selected' : '' }}>
-                        {{ $product->name }}
-                    </option>
-                @endforeach
-            </select>
-        </div>
+        <form method="POST" 
+              :action="'{{ url('produksi') }}/' + productionId + '/progress'" 
+              enctype="multipart/form-data" 
+              class="p-6 space-y-4">
+            @csrf
 
-        {{-- Status progress --}}
-        <div class="mb-4">
-            <label class="block font-medium">Status</label>
-            <select name="status" class="w-full border rounded p-2">
-                <option value="pending" {{ (old('status') == 'pending' || (isset($progress) && $progress->status == 'pending')) ? 'selected' : '' }}>Pending</option>
-                <option value="in_progress" {{ (old('status') == 'in_progress' || (isset($progress) && $progress->status == 'in_progress')) ? 'selected' : '' }}>Sedang Dikerjakan</option>
-                <option value="done" {{ (old('status') == 'done' || (isset($progress) && $progress->status == 'done')) ? 'selected' : '' }}>Selesai</option>
-            </select>
-        </div>
+            {{-- Judul Progress --}}
+            <div>
+                <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Judul Progress</label>
+                <input type="text" name="title" required
+                       placeholder="Contoh: Finishing, QC, Packing"
+                       class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
+            </div>
 
-        {{-- Progress (%) --}}
-        <div class="mb-4">
-            <label class="block font-medium">Progress (%)</label>
-            <input type="number" name="progress" 
-                class="w-full border rounded p-2" 
-                min="0" max="100" placeholder="0 - 100"
-                value="{{ old('progress', $progress->progress ?? '') }}">
-        </div>
+            {{-- Status Progress --}}
+            <div>
+                <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Status</label>
+                <select name="status" required
+                        class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
+                    <option value="pending">⏳ Pending</option>
+                    <option value="in_progress">⚙️ Sedang Dikerjakan</option>
+                    <option value="done">✅ Selesai</option>
+                </select>
+            </div>
 
-        {{-- Catatan --}}
-        <div class="mb-4">
-            <label class="block font-medium">Catatan</label>
-            <textarea name="notes" class="w-full border rounded p-2" rows="3" placeholder="Keterangan tambahan...">{{ old('notes', $progress->notes ?? '') }}</textarea>
-        </div>
+            {{-- Jumlah Selesai --}}
+            <div>
+                <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Jumlah Selesai (pcs)</label>
+                <input type="number" name="ready_qty" min="0" required
+                       class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
+            </div>
 
-        {{-- Foto --}}
-        <div class="mb-4">
-            <label class="block font-medium">Foto (opsional)</label>
-            <input type="file" name="photo" class="w-full border rounded p-2">
-            @if(isset($progress) && $progress->photo)
-                <p class="mt-2 text-sm text-gray-600">
-                    Foto saat ini: 
-                    <a href="{{ asset('storage/'.$progress->photo) }}" target="_blank" class="underline text-blue-600">Lihat</a>
-                </p>
-            @endif
-        </div>
+            {{-- Catatan --}}
+            <div>
+                <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Catatan</label>
+                <textarea name="note" rows="3"
+                          class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white"></textarea>
+            </div>
 
-        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
-            {{ isset($progress) ? 'Update Progress' : 'Simpan Progress' }}
-        </button>
-    </form>
+            {{-- Foto --}}
+            <div>
+                <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Upload Foto</label>
+                <input type="file" name="photo" accept="image/*"
+                       class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
+            </div>
+
+            {{-- Tombol --}}
+            <div class="flex justify-end gap-2 pt-4 border-t dark:border-gray-600">
+                <button type="button"
+                        @click="openProgress = false; productionId = null"
+                        class="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 text-sm">
+                    ❌ Batal
+                </button>
+                <button type="submit"
+                        class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm">
+                    ✅ Simpan Progress
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
-@endsection

@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\DeliveryNote;
 use App\Models\DeliveryNoteItem;
 use App\Models\Project;
-use App\Models\ProjectProduct; // pastikan ada model ini
+use App\Models\ProjectProduct;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 class DeliveryNoteController extends Controller
@@ -36,25 +38,58 @@ class DeliveryNoteController extends Controller
     }
 
     /**
-     * API: ambil item project + sisa pengiriman
+     * API lama: ambil item project + sisa pengiriman
      */
     public function getProjectItems($id)
     {
-        $project = Project::with(['projectProducts.product', 'projectProducts.deliveryNoteItems'])
-            ->findOrFail($id);
+        try {
+            $project = Project::with(['projectProducts.product', 'projectProducts.deliveryNoteItems'])
+                ->findOrFail($id);
 
-        $items = $project->projectProducts->map(function ($pp) {
-            $delivered = $pp->deliveryNoteItems->sum('qty');
-            return [
-                'product_id'    => $pp->product_id,
-                'product_name'  => $pp->product->name ?? '-',
-                'ordered_qty'   => $pp->quantity,
-                'delivered_qty' => $delivered,
-                'remaining_qty' => max(0, $pp->quantity - $delivered),
-            ];
-        });
+            $items = $project->projectProducts->map(function ($pp) {
+                $delivered = method_exists($pp, 'deliveryNoteItems')
+                    ? $pp->deliveryNoteItems()->sum('qty')
+                    : 0;
 
-        return response()->json($items);
+                $remaining = max(0, $pp->quantity - $delivered);
+
+                return [
+                    'product_id'    => $pp->product_id,
+                    'product_name'  => $pp->product ? $pp->product->name : '-',
+                    'ordered_qty'   => $pp->quantity,
+                    'delivered_qty' => $delivered,
+                    'remaining_qty' => $remaining,
+                ];
+            });
+
+            return response()->json($items);
+
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'Gagal memuat data produk: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * API baru: ambil semua produk sesuai project (untuk form create surat jalan)
+     */
+    public function getProjectProducts($projectId)
+    {
+        try {
+            $project = Project::with(['projectProducts.product'])->findOrFail($projectId);
+
+            $items = $project->projectProducts->map(function ($pp) {
+                return [
+                    'id'   => $pp->product_id,
+                    'name' => $pp->product ? $pp->product->name : '-',
+                    'qty'  => $pp->quantity,
+                ];
+            });
+
+            return response()->json($items);
+
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'Gagal memuat produk project: ' . $e->getMessage()], 500);
+        }
     }
 
     /**
@@ -71,43 +106,73 @@ class DeliveryNoteController extends Controller
             'items.*.qty'        => 'required|integer|min:0',
         ]);
 
-        // Cek validasi qty tidak boleh melebihi sisa
-        foreach ($validated['items'] as $item) {
-            $pp = ProjectProduct::where('project_id', $validated['project_id'])
-                ->where('product_id', $item['product_id'])
-                ->with('deliveryNoteItems')
-                ->first();
+        DB::beginTransaction();
 
-            $delivered = $pp->deliveryNoteItems->sum('qty');
-            $remaining = $pp->quantity - $delivered;
+        try {
+            // Validasi qty item
+            foreach ($validated['items'] as $item) {
+                $pp = ProjectProduct::where('project_id', $validated['project_id'])
+                    ->where('product_id', $item['product_id'])
+                    ->with(['deliveryNoteItems', 'product'])
+                    ->first();
 
-            if ($item['qty'] > $remaining) {
-                return back()->withErrors([
-                    "Jumlah kirim untuk {$pp->product->name} melebihi sisa pesanan ({$remaining})."
-                ])->withInput();
+                if (!$pp) {
+                    throw new \Exception("Produk tidak ditemukan di project.");
+                }
+
+                $delivered = $pp->deliveryNoteItems()->sum('qty');
+                $remaining = max(0, $pp->quantity - $delivered);
+
+                if ($item['qty'] > $remaining) {
+                    $productName = $pp->product ? $pp->product->name : 'Produk';
+                    throw new \Exception("Jumlah kirim untuk {$productName} melebihi sisa pesanan ({$remaining}).");
+                }
             }
-        }
 
-        // Simpan surat jalan
-        $deliveryNote = DeliveryNote::create([
-            'project_id'     => $validated['project_id'],
-            'client_address' => $validated['client_address'],
-            'date'           => $validated['date'],
-        ]);
+            // Simpan header surat jalan
+            $deliveryNote = DeliveryNote::create([
+                'project_id'     => $validated['project_id'],
+                'client_address' => $validated['client_address'],
+                'date'           => $validated['date'],
+                'user_id'        => auth()->id(),
+            ]);
 
-        // Simpan item surat jalan
-        foreach ($validated['items'] as $item) {
-            if ($item['qty'] > 0) {
-                DeliveryNoteItem::create([
-                    'delivery_note_id' => $deliveryNote->id,
-                    'product_id'       => $item['product_id'],
-                    'qty'              => $item['qty'],
-                ]);
+            // Simpan detail item
+            foreach ($validated['items'] as $item) {
+                if ($item['qty'] > 0) {
+                    $pp = ProjectProduct::where('project_id', $validated['project_id'])
+                        ->where('product_id', $item['product_id'])
+                        ->first();
+
+                    DeliveryNoteItem::create([
+                        'delivery_note_id'   => $deliveryNote->id,
+                        'project_product_id' => $pp->id,
+                        'product_id'         => $item['product_id'],
+                        'qty'                => $item['qty'],
+                    ]);
+                }
             }
-        }
 
-        return redirect()->route('delivery_notes.show', $deliveryNote->id)
-            ->with('success', '✅ Surat Jalan berhasil dibuat.');
+            DB::commit();
+
+            // Generate PDF & simpan file
+            try {
+                $deliveryNote->load('project.client', 'items.product');
+                $pdf = Pdf::loadView('pdf.delivery-note', compact('deliveryNote'))->setPaper('A4', 'portrait');
+
+                $storagePath = "delivery-notes/SuratJalan-{$deliveryNote->id}.pdf";
+                Storage::disk('public')->put($storagePath, $pdf->output());
+            } catch (\Exception $e) {
+                \Log::error("Gagal generate PDF surat jalan #{$deliveryNote->id}: " . $e->getMessage());
+            }
+
+            return redirect()->route('delivery_notes.show', $deliveryNote->id)
+                ->with('success', '✅ Surat Jalan berhasil dibuat.');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->withErrors(['items' => $e->getMessage()])->withInput();
+        }
     }
 
     /**
@@ -115,7 +180,21 @@ class DeliveryNoteController extends Controller
      */
     public function show(DeliveryNote $deliveryNote)
     {
-        $deliveryNote->load('project.client', 'items.product');
+        $deliveryNote->load('project.client', 'items.projectProduct.product', 'items.projectProduct.deliveryNoteItems');
+
+        // Tambahkan field tambahan untuk tiap item
+        $deliveryNote->items->transform(function ($item) use ($deliveryNote) {
+            $pp = $item->projectProduct;
+
+            $item->ordered_qty      = $pp->quantity ?? 0;
+            $item->delivered_before = $pp->deliveryNoteItems
+                ->where('delivery_note_id', '!=', $deliveryNote->id)
+                ->sum('qty');
+            $item->delivered_now    = $item->qty;
+
+            return $item;
+        });
+
         return view('delivery_notes.show', compact('deliveryNote'));
     }
 
@@ -124,7 +203,21 @@ class DeliveryNoteController extends Controller
      */
     public function pdf($id)
     {
-        $deliveryNote = DeliveryNote::with('project.client', 'items.product')->findOrFail($id);
+        $deliveryNote = DeliveryNote::with('project.client', 'items.projectProduct.product', 'items.projectProduct.deliveryNoteItems')
+            ->findOrFail($id);
+
+        // Tambahkan field tambahan untuk PDF
+        $deliveryNote->items->transform(function ($item) use ($deliveryNote) {
+            $pp = $item->projectProduct;
+
+            $item->ordered_qty      = $pp->quantity ?? 0;
+            $item->delivered_before = $pp->deliveryNoteItems
+                ->where('delivery_note_id', '!=', $deliveryNote->id)
+                ->sum('qty');
+            $item->delivered_now    = $item->qty;
+
+            return $item;
+        });
 
         $pdf = Pdf::loadView('pdf.delivery-note', compact('deliveryNote'))
             ->setPaper('A4', 'portrait');

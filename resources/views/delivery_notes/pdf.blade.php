@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Surat Jalan {{ $deliveryNote->number }}</title>
+    <title>Surat Jalan {{ $deliveryNote->id }}</title>
     <style>
         body { font-family: DejaVu Sans, sans-serif; font-size: 12px; margin: 30px; }
         .header { text-align: center; margin-bottom: 20px; }
@@ -12,15 +12,15 @@
         .title { font-size: 16px; font-weight: bold; margin: 20px 0; text-align: center; text-decoration: underline; }
 
         table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-        table th, table td { border: 1px solid #444; padding: 6px; text-align: left; }
+        table th, table td { border: 1px solid #444; padding: 6px; }
         table th { background: #f2f2f2; text-align: center; }
 
-        .info-table { margin-bottom: 15px; }
-        .info-table td { padding: 3px 6px; vertical-align: top; }
+        .info-table { margin-bottom: 15px; border: none; }
+        .info-table td { padding: 3px 6px; vertical-align: top; border: none; }
 
-        .footer { margin-top: 50px; display: flex; justify-content: space-between; }
-        .signature { text-align: center; width: 200px; }
-        .signature .line { margin-top: 60px; border-top: 1px solid #000; }
+        .footer { margin-top: 50px; width: 100%; }
+        .signature { text-align: center; width: 45%; display: inline-block; }
+        .signature .line { margin-top: 60px; border-top: 1px solid #000; padding-top: 5px; }
     </style>
 </head>
 <body>
@@ -41,8 +41,8 @@
     {{-- Info Surat Jalan --}}
     <table class="info-table">
         <tr>
-            <td width="20%"><strong>No. Surat Jalan</strong></td>
-            <td>: {{ $deliveryNote->number }}</td>
+            <td width="25%"><strong>No. Surat Jalan</strong></td>
+            <td>: SJ-{{ str_pad($deliveryNote->id, 4, '0', STR_PAD_LEFT) }}</td>
         </tr>
         <tr>
             <td><strong>Project</strong></td>
@@ -58,7 +58,7 @@
         </tr>
         <tr>
             <td><strong>Tanggal</strong></td>
-            <td>: {{ \Carbon\Carbon::parse($deliveryNote->date)->format('d M Y') }}</td>
+            <td>: {{ $deliveryNote->date?->format('d M Y') }}</td>
         </tr>
     </table>
 
@@ -75,8 +75,8 @@
             @foreach($deliveryNote->items as $i => $item)
                 <tr>
                     <td style="text-align: center;">{{ $i+1 }}</td>
-                    <td>{{ $item['name'] }}</td>
-                    <td style="text-align: center;">{{ $item['qty'] }}</td>
+                    <td>{{ $item->product->name ?? '-' }}</td>
+                    <td style="text-align: center;">{{ $item->qty }}</td>
                 </tr>
             @endforeach
         </tbody>
@@ -88,11 +88,10 @@
             <strong>Penerima</strong>
             <div class="line">Tanda Tangan</div>
         </div>
-        <div class="signature">
+        <div class="signature" style="float: right;">
             <strong>Hormat Kami</strong>
             <div class="line">
-                {{ $deliveryNote->project->owner->name ?? '-' }}
-                <br>
+                {{ $deliveryNote->project->owner->name ?? '-' }} <br>
                 <small>{{ now()->format('d M Y') }}</small>
             </div>
         </div>

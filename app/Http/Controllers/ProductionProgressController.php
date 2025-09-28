@@ -11,23 +11,40 @@ use Illuminate\Support\Facades\Storage;
 class ProductionProgressController extends Controller
 {
     /**
-     * Form tambah progress produksi
+     * 📋 Tampilkan semua progress (akses global via menu Progress)
      */
-    public function create(Production $production)
+    public function index()
     {
-        return view('production.progress.create', compact('production'));
+        $progress = ProductionProgress::with(['production.project', 'user'])
+            ->whereHas('production')
+            ->latest()
+            ->paginate(15);
+
+        return view('production.progress.index', compact('progress'));
     }
 
     /**
-     * Simpan progress produksi baru
+     * ➕ Form tambah progress produksi
+     */
+    public function create(Production $production)
+    {
+        $products = $production->project->projectProducts->map(fn($pp) => $pp->product);
+
+        return view('production.progress.create', compact('production', 'products'));
+    }
+
+    /**
+     * 💾 Simpan progress produksi baru
      */
     public function store(Request $request, Production $production)
     {
         $validated = $request->validate([
-            'title'     => 'required|string|max:255',  // ✅ tambahin validasi title
-            'ready_qty' => 'required|integer|min:0',
-            'note'      => 'nullable|string',
-            'photo'     => 'nullable|image|max:2048',
+            'title'      => 'required|string|max:255',
+            'ready_qty'  => 'required|integer|min:0',
+            'note'       => 'nullable|string',
+            'photo'      => 'nullable|image|max:2048',
+            'status'     => 'required|in:pending,in_progress,done',
+            'product_id' => 'nullable|exists:products,id',
         ]);
 
         $data = $validated;
@@ -40,42 +57,42 @@ class ProductionProgressController extends Controller
 
         ProductionProgress::create($data);
 
-        // ✅ update status otomatis jika belum selesai
-        if ($production->status !== 'done') {
-            $production->update(['status' => 'progress']);
-        }
+        // 🔄 update status produksi otomatis
+        $this->updateProductionStatus($production);
 
         return redirect()
             ->route('production.show', $production->id)
-            ->with('success', '✅ Progress produksi berhasil ditambahkan');
+            ->with('success', '✅ Progress produksi berhasil ditambahkan.');
     }
 
     /**
-     * Form edit progress produksi
+     * ✏️ Form edit progress produksi
      */
     public function edit(Production $production, ProductionProgress $progress)
     {
-        return view('production.progress.edit', compact('production', 'progress'));
+        $products = $production->project->projectProducts->map(fn($pp) => $pp->product);
+
+        return view('production.progress.edit', compact('production', 'progress', 'products'));
     }
 
     /**
-     * Update progress produksi
+     * 🔄 Update progress produksi
      */
     public function update(Request $request, Production $production, ProductionProgress $progress)
     {
         $validated = $request->validate([
-            'title'     => 'required|string|max:255',  // ✅ tambahin validasi title
-            'ready_qty' => 'required|integer|min:0',
-            'note'      => 'nullable|string',
-            'photo'     => 'nullable|image|max:2048',
+            'title'      => 'required|string|max:255',
+            'ready_qty'  => 'required|integer|min:0',
+            'note'       => 'nullable|string',
+            'photo'      => 'nullable|image|max:2048',
+            'status'     => 'required|in:pending,in_progress,done',
+            'product_id' => 'nullable|exists:products,id',
         ]);
 
-        $progress->title     = $validated['title'];
-        $progress->ready_qty = $validated['ready_qty'];
-        $progress->note      = $validated['note'] ?? null;
+        $progress->fill($validated);
 
         if ($request->hasFile('photo')) {
-            // hapus foto lama kalau ada
+            // hapus foto lama jika ada
             if ($progress->photo && Storage::disk('public')->exists($progress->photo)) {
                 Storage::disk('public')->delete($progress->photo);
             }
@@ -84,15 +101,18 @@ class ProductionProgressController extends Controller
 
         $progress->save();
 
+        // 🔄 update status produksi otomatis
+        $this->updateProductionStatus($production);
+
         return redirect()
             ->route('production.show', $production->id)
-            ->with('success', '✏️ Progress produksi berhasil diperbarui');
+            ->with('success', '✏️ Progress produksi berhasil diperbarui.');
     }
 
     /**
-     * Hapus progress produksi
+     * 🗑️ Hapus progress produksi
      */
-    public function destroy(Production $production, ProductionProgress $progress)
+    public function destroy(Production $production, ProductionProgress $progress, Request $request)
     {
         if ($progress->photo && Storage::disk('public')->exists($progress->photo)) {
             Storage::disk('public')->delete($progress->photo);
@@ -100,8 +120,39 @@ class ProductionProgressController extends Controller
 
         $progress->delete();
 
+        // 🔄 update status produksi otomatis
+        $this->updateProductionStatus($production);
+
+        // jika hapus dari halaman global progress
+        if ($request->is('progress*')) {
+            return redirect()
+                ->route('progress.index')
+                ->with('success', '🗑️ Progress berhasil dihapus.');
+        }
+
         return redirect()
             ->route('production.show', $production->id)
-            ->with('success', '🗑️ Progress produksi berhasil dihapus');
+            ->with('success', '🗑️ Progress produksi berhasil dihapus.');
+    }
+
+    /**
+     * 🔧 Helper untuk update status produksi
+     */
+    private function updateProductionStatus(Production $production)
+    {
+        $doneQty   = $production->progressUpdates()->sum('ready_qty');
+        $targetQty = $production->project?->projectProducts->sum('quantity') ?? 1;
+
+        if ($doneQty >= $targetQty) {
+            $production->status = 'done';
+        } elseif ($production->progressUpdates()->where('status', 'in_progress')->exists()) {
+            $production->status = 'progress';
+        } elseif ($production->progressUpdates()->where('status', 'pending')->exists()) {
+            $production->status = 'pending';
+        } else {
+            $production->status = 'pending';
+        }
+
+        $production->save();
     }
 }

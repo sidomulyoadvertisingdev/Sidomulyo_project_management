@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Gate;
 class AuthServiceProvider extends ServiceProvider
 {
     /**
-     * The policy mappings for the application.
+     * Policy mappings untuk model.
      *
      * @var array<class-string, class-string>
      */
@@ -16,11 +16,11 @@ class AuthServiceProvider extends ServiceProvider
         \App\Models\Project::class    => \App\Policies\ProjectPolicy::class,
         \App\Models\Production::class => \App\Policies\ProductionPolicy::class,
         \App\Models\Invoice::class    => \App\Policies\InvoicePolicy::class,
-        \App\Models\Expense::class => \App\Policies\ExpensePolicy::class,
+        \App\Models\Expense::class    => \App\Policies\ExpensePolicy::class,
     ];
 
     /**
-     * Register any authentication / authorization services.
+     * Register authentication / authorization services.
      */
     public function boot(): void
     {
@@ -28,15 +28,15 @@ class AuthServiceProvider extends ServiceProvider
 
         /**
          * 🔧 Global Gate
-         * Semua aksi otomatis diizinkan jika role = admin_produksi
-         * (jadi tidak perlu cek policy satu per satu)
+         * Semua aksi otomatis diizinkan jika role = admin_produksi atau super_admin
+         * (tidak perlu cek policy manual)
          */
         Gate::before(function ($user, $ability) {
-            if ($user->role === 'admin_produksi') {
-                return true;
+            if (in_array($user->role, ['admin_produksi', 'super_admin'])) {
+                return true; // ✅ bypass semua policy
             }
+
+            return null; // lanjut ke policy normal
         });
     }
-
-    
 }

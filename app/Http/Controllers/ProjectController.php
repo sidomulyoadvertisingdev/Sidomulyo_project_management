@@ -429,42 +429,25 @@ class ProjectController extends Controller
             ->with('success', 'Project berhasil dibatalkan.');
     }
 
-    public function getProjectItems($id)
-    {
-        $project = Project::with(['projectProducts.product', 'deliveryNotes.items'])->findOrFail($id);
-        $this->authorizeProject($project);
-
-        $items = $project->projectProducts->map(function ($pp) {
-            $delivered = method_exists($pp, 'deliveryNoteItems')
-                ? $pp->deliveryNoteItems()->sum('qty')
-                : 0;
-
-            return [
-                'product_id'    => $pp->product_id,
-                'product_name'  => $pp->product->name,
-                'ordered_qty'   => $pp->quantity,
-                'delivered_qty' => $delivered,
-                'remaining_qty' => max(0, $pp->quantity - $delivered),
-            ];
-        });
-
-        return response()->json($items);
-    }
-
+    /**
+     * 🔎 API untuk ambil produk project + sisa jumlah
+     */
     public function items(Project $project)
     {
         $this->authorizeProject($project);
 
-        $items = $project->orders()
-            ->with('product')
+        $items = $project->projectProducts()
+            ->with('product', 'deliveryNoteItems')
             ->get()
-            ->map(function ($order) {
+            ->map(function ($pp) {
+                $delivered = $pp->deliveryNoteItems->sum('qty');
+
                 return [
-                    'product_id'    => $order->product_id,
-                    'product_name'  => $order->product->name,
-                    'ordered_qty'   => $order->quantity,
-                    'delivered_qty' => $order->delivered_qty ?? 0,
-                    'remaining_qty' => max(0, $order->quantity - ($order->delivered_qty ?? 0)),
+                    'product_id'    => $pp->product_id,
+                    'product_name'  => $pp->product->name,
+                    'ordered_qty'   => $pp->quantity,
+                    'delivered_qty' => $delivered,
+                    'remaining_qty' => max(0, $pp->quantity - $delivered),
                 ];
             });
 
@@ -480,4 +463,5 @@ class ProjectController extends Controller
             abort(403, 'Anda tidak berhak mengakses project ini.');
         }
     }
+    
 }

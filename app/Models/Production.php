@@ -16,7 +16,7 @@ class Production extends Model
 
     /**
      * Relasi ke Project
-     * Hanya project dengan status 'deal'
+     * (hanya ambil project dengan status deal)
      */
     public function project()
     {
@@ -25,11 +25,20 @@ class Production extends Model
     }
 
     /**
-     * Relasi ke progress updates (by project_id)
+     * Relasi ke progress produksi (langsung by production_id)
+     */
+    public function progresses()
+    {
+        return $this->hasMany(ProductionProgress::class, 'production_id');
+    }
+
+    /**
+     * Relasi ke progress lama (by project_id)
+     * ⚠️ Optional, bisa dipakai kalau mau tarik data lama
      */
     public function progressUpdates()
     {
-        return $this->hasMany(ProgressUpdate::class, 'project_id', 'project_id');
+        return $this->hasMany(ProductionProgress::class, 'production_id');
     }
 
     /**
@@ -55,12 +64,4 @@ class Production extends Model
     {
         return $this->hasMany(ManpowerInvite::class, 'project_id', 'project_id');
     }
-
-    public function progresses()
-{
-    return $this->hasMany(ProductionProgress::class);
-}
-
-
-
 }

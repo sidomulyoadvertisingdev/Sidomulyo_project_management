@@ -2,7 +2,6 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\DeliveryNoteController;
 
 /*
@@ -10,12 +9,11 @@ use App\Http\Controllers\DeliveryNoteController;
 | API Routes
 |--------------------------------------------------------------------------
 |
-| Here is where you can register API routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| is assigned the "api" middleware group. Enjoy building your API!
+| Di sini kita daftarkan route API yang dipakai AJAX/Fetch dari Blade.
 |
 */
 
-
-Route::get('/projects/{id}/items', [DeliveryNoteController::class, 'getProjectItems']);
-
+// API untuk ambil produk dari project tertentu
+Route::middleware('auth:sanctum')->get('/projects/{project}/items', 
+    [DeliveryNoteController::class, 'getProjectItems']
+);

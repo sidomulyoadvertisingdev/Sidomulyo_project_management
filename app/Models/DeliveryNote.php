@@ -2,51 +2,46 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Str;
 
 class DeliveryNote extends Model
 {
-    public $incrementing = false;   // ✅ UUID bukan auto increment
-    protected $keyType = 'string';  // ✅ ID bertipe string (UUID)
+    use HasFactory;
 
     protected $fillable = [
         'project_id',
-        'number',
         'client_address',
-        'items',
         'date',
+        'user_id',
     ];
 
+    // ✅ Supaya $deliveryNote->date otomatis jadi Carbon
     protected $casts = [
-        'items' => 'array',
-        'date'  => 'date',
+        'date' => 'datetime',
     ];
 
-    // 🔹 Relasi
+    /**
+     * Relasi ke Project
+     */
     public function project()
     {
         return $this->belongsTo(Project::class);
     }
 
-    // 🔹 Auto-generate UUID & nomor surat jalan
-    protected static function booted()
+    /**
+     * Relasi ke DeliveryNoteItem (detail barang yang dikirim)
+     */
+    public function items()
     {
-        static::creating(function ($note) {
-            if (!$note->id) {
-                $note->id = (string) Str::uuid();
-            }
-
-            // Generate nomor unik (SJ-00001, SJ-00002, dst.)
-            $latest = self::latest()->first();
-            $next = $latest ? intval(substr($latest->number, 3)) + 1 : 1;
-            $note->number = 'SJ-' . str_pad($next, 5, '0', STR_PAD_LEFT);
-        });
+        return $this->hasMany(DeliveryNoteItem::class);
     }
 
-    public function items()
-{
-    return $this->hasMany(DeliveryNoteItem::class);
-}
-
+    /**
+     * Relasi ke User (pembuat surat jalan)
+     */
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 }

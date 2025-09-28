@@ -41,10 +41,13 @@
             @can('view_dashboard')
                 <a href="{{ route('dashboard') }}" 
                    class="flex items-center p-2 rounded 
-                          text-gray-700 dark:text-gray-200
+                          {{ request()->routeIs('dashboard') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
                           hover:bg-gray-100 dark:hover:bg-gray-700
                           transition-colors duration-200 group/item">
-                    <span class="material-icons text-gray-500 group-hover/item:text-blue-500">dashboard</span>
+                    <span class="material-icons 
+                                 {{ request()->routeIs('dashboard') ? 'text-blue-600' : 'text-gray-500 group-hover/item:text-blue-500' }}">
+                        dashboard
+                    </span>
                     <span class="ml-3" x-show="sidebarOpen" x-cloak>Dashboard</span>
                 </a>
             @endcan
@@ -53,10 +56,13 @@
             @can('view_project')
                 <a href="{{ route('projects.index') }}" 
                    class="flex items-center p-2 rounded 
-                          text-gray-700 dark:text-gray-200
+                          {{ request()->routeIs('projects.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
                           hover:bg-gray-100 dark:hover:bg-gray-700
                           transition-colors duration-200 group/item">
-                    <span class="material-icons text-gray-500 group-hover/item:text-blue-500">folder</span>
+                    <span class="material-icons 
+                                 {{ request()->routeIs('projects.*') ? 'text-blue-600' : 'text-gray-500 group-hover/item:text-blue-500' }}">
+                        folder
+                    </span>
                     <span class="ml-3" x-show="sidebarOpen" x-cloak>Daftar Project</span>
                 </a>
             @endcan
@@ -65,34 +71,79 @@
             @can('view_invoice')
                 <a href="{{ route('invoices.index') }}" 
                    class="flex items-center p-2 rounded 
-                          text-gray-700 dark:text-gray-200
+                          {{ request()->routeIs('invoices.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
                           hover:bg-gray-100 dark:hover:bg-gray-700
                           transition-colors duration-200 group/item">
-                    <span class="material-icons text-gray-500 group-hover/item:text-blue-500">receipt</span>
+                    <span class="material-icons 
+                                 {{ request()->routeIs('invoices.*') ? 'text-blue-600' : 'text-gray-500 group-hover/item:text-blue-500' }}">
+                        receipt
+                    </span>
                     <span class="ml-3" x-show="sidebarOpen" x-cloak>Invoice</span>
                 </a>
             @endcan
 
-            {{-- Produksi --}}
+            {{-- Produksi + Progress (Dropdown) --}}
             @can('view_produksi')
-                <a href="{{ route('production.index') }}" 
-                   class="flex items-center p-2 rounded 
-                          text-gray-700 dark:text-gray-200
-                          hover:bg-gray-100 dark:hover:bg-gray-700
-                          transition-colors duration-200 group/item">
-                    <span class="material-icons text-gray-500 group-hover/item:text-blue-500">build</span>
-                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Produksi</span>
-                </a>
+                <div x-data="{ open: {{ request()->routeIs('production.*') || request()->routeIs('progress.*') ? 'true' : 'false' }} }" class="space-y-1">
+                    <!-- Tombol Produksi -->
+                    <button @click="open = !open"
+                            class="w-full flex items-center p-2 rounded 
+                                   {{ request()->routeIs('production.*') || request()->routeIs('progress.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
+                                   hover:bg-gray-100 dark:hover:bg-gray-700
+                                   transition-colors duration-200 group/item">
+                        <span class="material-icons 
+                                     {{ request()->routeIs('production.*') || request()->routeIs('progress.*') ? 'text-blue-600' : 'text-gray-500 group-hover/item:text-blue-500' }}">
+                            build
+                        </span>
+                        <span class="ml-3 flex-1 text-left" x-show="sidebarOpen" x-cloak>Produksi</span>
+                        <span class="material-icons ml-auto transition-transform"
+                              x-show="sidebarOpen"
+                              :class="open ? 'rotate-180' : ''">expand_more</span>
+                    </button>
+
+                    <!-- Submenu -->
+                    <div x-show="open" x-cloak class="ml-10 space-y-1">
+                        <a href="{{ route('production.index') }}" 
+                           class="block p-2 rounded 
+                                  {{ request()->routeIs('production.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-600 dark:text-gray-300' }}
+                                  hover:bg-gray-200 dark:hover:bg-gray-600 text-sm">
+                            Daftar Produksi
+                        </a>
+
+                        <a href="{{ route('progress.index') }}" 
+                           class="block p-2 rounded 
+                                  {{ request()->routeIs('progress.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-600 dark:text-gray-300' }}
+                                  hover:bg-gray-200 dark:hover:bg-gray-600 text-sm">
+                            Progress Produksi
+                        </a>
+                    </div>
+                </div>
             @endcan
+
+            {{-- Surat Jalan (📌 Semua user bisa melihat) --}}
+            <a href="{{ route('delivery_notes.index') }}" 
+               class="flex items-center p-2 rounded 
+                      {{ request()->routeIs('delivery_notes.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
+                      hover:bg-gray-100 dark:hover:bg-gray-700
+                      transition-colors duration-200 group/item">
+                <span class="material-icons 
+                             {{ request()->routeIs('delivery_notes.*') ? 'text-blue-600' : 'text-gray-500 group-hover/item:text-blue-500' }}">
+                    local_shipping
+                </span>
+                <span class="ml-3" x-show="sidebarOpen" x-cloak>Surat Jalan</span>
+            </a>
 
             {{-- Keuangan --}}
             @canany(['view_buku_besar','view_neraca_saldo','view_laba_rugi','view_neraca','view_arus_kas'])
                 <a href="{{ route('keuangan.index') }}" 
                    class="flex items-center p-2 rounded 
-                          text-gray-700 dark:text-gray-200
+                          {{ request()->routeIs('keuangan.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
                           hover:bg-gray-100 dark:hover:bg-gray-700
                           transition-colors duration-200 group/item">
-                    <span class="material-icons text-gray-500 group-hover/item:text-blue-500">account_balance</span>
+                    <span class="material-icons 
+                                 {{ request()->routeIs('keuangan.*') ? 'text-blue-600' : 'text-gray-500 group-hover/item:text-blue-500' }}">
+                        account_balance
+                    </span>
                     <span class="ml-3" x-show="sidebarOpen" x-cloak>Keuangan</span>
                 </a>
             @endcanany
@@ -101,10 +152,13 @@
             @can('view_client')
                 <a href="{{ route('clients.index') }}" 
                    class="flex items-center p-2 rounded 
-                          text-gray-700 dark:text-gray-200
+                          {{ request()->routeIs('clients.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
                           hover:bg-gray-100 dark:hover:bg-gray-700
                           transition-colors duration-200 group/item">
-                    <span class="material-icons text-gray-500 group-hover/item:text-blue-500">people</span>
+                    <span class="material-icons 
+                                 {{ request()->routeIs('clients.*') ? 'text-blue-600' : 'text-gray-500 group-hover/item:text-blue-500' }}">
+                        people
+                    </span>
                     <span class="ml-3" x-show="sidebarOpen" x-cloak>List Client</span>
                 </a>
             @endcan
@@ -113,10 +167,13 @@
             @can('view_product')
                 <a href="{{ route('products.index') }}" 
                    class="flex items-center p-2 rounded 
-                          text-gray-700 dark:text-gray-200
+                          {{ request()->routeIs('products.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
                           hover:bg-gray-100 dark:hover:bg-gray-700
                           transition-colors duration-200 group/item">
-                    <span class="material-icons text-gray-500 group-hover/item:text-blue-500">inventory_2</span>
+                    <span class="material-icons 
+                                 {{ request()->routeIs('products.*') ? 'text-blue-600' : 'text-gray-500 group-hover/item:text-blue-500' }}">
+                        inventory_2
+                    </span>
                     <span class="ml-3" x-show="sidebarOpen" x-cloak>Produk</span>
                 </a>
             @endcan
@@ -125,10 +182,13 @@
             @can('view_users')
                 <a href="{{ route('admin.users.index') }}" 
                    class="flex items-center p-2 rounded 
-                          text-gray-700 dark:text-gray-200
+                          {{ request()->routeIs('admin.users.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
                           hover:bg-gray-100 dark:hover:bg-gray-700
                           transition-colors duration-200 group/item">
-                    <span class="material-icons text-gray-500 group-hover/item:text-blue-500">group</span>
+                    <span class="material-icons 
+                                 {{ request()->routeIs('admin.users.*') ? 'text-blue-600' : 'text-gray-500 group-hover/item:text-blue-500' }}">
+                        group
+                    </span>
                     <span class="ml-3" x-show="sidebarOpen" x-cloak>User Management</span>
                 </a>
             @endcan
@@ -148,8 +208,7 @@
     </div>
 
     <!-- Main Content -->
-    <div class="flex-1 flex flex-col transition-all duration-300"
-         :class="sidebarOpen ? 'ml-64' : 'ml-16'">
+    <div class="flex-1 flex flex-col ml-16"> <!-- ✅ FIXED: konten tidak ikut geser -->
 
         <!-- 🔝 Global Header -->
         <header class="bg-white dark:bg-gray-800 shadow sticky top-0 z-40">
@@ -162,7 +221,6 @@
 
                 <!-- Right Menu -->
                 <div class="flex items-center gap-4">
-
                     <!-- Toggle Mode -->
                     <button 
                         @click="document.documentElement.classList.toggle('dark')" 
@@ -202,24 +260,6 @@
                                 @empty
                                     <li class="p-3 text-center text-gray-500">📭 Tidak ada aktivitas</li>
                                 @endforelse
-                            </ul>
-                        </div>
-                    </div>
-
-                    <!-- 💬 Pesan -->
-                    <div x-data="{ open: false }" class="relative">
-                        <button @click="open = !open" class="relative focus:outline-none">
-                            <span class="material-icons text-2xl text-gray-600 dark:text-gray-300">mail</span>
-                            <span class="absolute -top-1 -right-1 bg-blue-600 text-white text-xs px-1 rounded-full">3</span>
-                        </button>
-                        <div x-show="open" @click.away="open = false"
-                             class="absolute right-0 mt-2 w-80 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg z-50"
-                             x-cloak>
-                            <div class="p-3 border-b dark:border-gray-700 font-semibold">Pesan</div>
-                            <ul class="max-h-64 overflow-y-auto divide-y divide-gray-200 dark:divide-gray-700 text-sm">
-                                <li class="p-3 hover:bg-gray-50 dark:hover:bg-gray-700">📩 Pesan 1</li>
-                                <li class="p-3 hover:bg-gray-50 dark:hover:bg-gray-700">📩 Pesan 2</li>
-                                <li class="p-3 hover:bg-gray-50 dark:hover:bg-gray-700">📩 Pesan 3</li>
                             </ul>
                         </div>
                     </div>

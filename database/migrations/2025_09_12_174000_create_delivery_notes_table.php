@@ -9,13 +9,27 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('delivery_notes', function (Blueprint $table) {
-            $table->uuid('id')->primary(); // ✅ UUID sebagai primary key
-            $table->foreignId('project_id')->constrained()->onDelete('cascade');
-            $table->string('number')->unique(); // nomor unik surat jalan (SJ-00001 dst.)
-            $table->string('client_address');
-            $table->json('items'); // daftar barang dalam JSON
+            $table->id();
+
+            // Relasi ke project
+            $table->foreignId('project_id')
+                ->constrained('projects')
+                ->onDelete('cascade');
+
+            // Alamat client
+            $table->text('client_address');
+
+            // Tanggal pengiriman
             $table->date('date');
+
+            // User pembuat (boleh null, kalau user dihapus jadi null)
+            $table->foreignId('user_id')
+                ->nullable()
+                ->constrained('users')
+                ->onDelete('set null');
+
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

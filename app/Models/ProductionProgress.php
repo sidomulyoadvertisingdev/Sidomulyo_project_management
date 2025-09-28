@@ -12,13 +12,14 @@ class ProductionProgress extends Model
     protected $table = 'production_progress';
 
     protected $fillable = [
-        'production_id',
-        'user_id',
-        'ready_qty',
-        'progress',
-        'note',
-        'photo',
-    ];
+    'production_id',
+    'title',
+    'ready_qty',
+    'status',
+    'photo',
+    'user_id',
+];
+
 
     /**
      * Relasi ke produksi

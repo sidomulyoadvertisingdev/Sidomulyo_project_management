@@ -13,7 +13,7 @@ class Project extends Model
     protected $fillable = [
         'client_id',
         'user_id',
-        'target_user_id', // ✅ WAJIB ada
+        'target_user_id',
         'name',
         'description',
         'offer',
@@ -25,10 +25,11 @@ class Project extends Model
         'accepted_at',
     ];
 
-    protected $dates = [
-        'start_date',
-        'end_date',
-        'accepted_at',
+    // ✅ Casting otomatis agar bisa pakai ->format()
+    protected $casts = [
+        'start_date'  => 'datetime',
+        'end_date'    => 'datetime',
+        'accepted_at' => 'datetime',
     ];
 
     // 🔗 Relasi ke Client
@@ -85,5 +86,11 @@ class Project extends Model
     public function acceptedBy()
     {
         return $this->belongsTo(User::class, 'accepted_by');
+    }
+
+    // 🔗 Relasi ke DeliveryNote (penting untuk fitur surat jalan)
+    public function deliveryNotes()
+    {
+        return $this->hasMany(DeliveryNote::class);
     }
 }

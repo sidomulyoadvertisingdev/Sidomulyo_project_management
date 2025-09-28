@@ -1,56 +1,49 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="max-w-3xl mx-auto bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-    <div class="flex items-center justify-between mb-4">
-        <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">
-            📦 Surat Jalan {{ $deliveryNote->number }}
-        </h1>
-        <a href="{{ route('delivery_notes.pdf', $deliveryNote->id) }}" target="_blank"
-           class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">
-            🖨 Cetak PDF
+<div class="max-w-4xl mx-auto bg-white p-6 shadow rounded">
+    <div class="flex justify-between items-center mb-6">
+        <div>
+            <h2 class="text-2xl font-bold">📦 Detail Surat Jalan</h2>
+            <p class="text-gray-600">No: SJ-{{ str_pad($deliveryNote->id, 4, '0', STR_PAD_LEFT) }}</p>
+        </div>
+        <a href="{{ route('delivery_notes.pdf', $deliveryNote->id) }}" 
+           target="_blank"
+           class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 text-sm">
+            📑 Export PDF
         </a>
     </div>
 
-    {{-- Info Project & Client --}}
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-        <div>
-            <p><strong>Project:</strong> {{ $deliveryNote->project->name ?? '-' }}</p>
-            <p><strong>Client:</strong> {{ $deliveryNote->project->client->name ?? '-' }}</p>
-        </div>
-        <div>
-            <p><strong>Alamat Client:</strong> {{ $deliveryNote->client_address }}</p>
-            <p><strong>Tanggal:</strong> {{ \Carbon\Carbon::parse($deliveryNote->date)->format('d M Y') }}</p>
-        </div>
+    {{-- Info Surat Jalan --}}
+    <div class="mb-6 text-sm">
+        <p><strong>Project:</strong> {{ $deliveryNote->project->name ?? '-' }}</p>
+        <p><strong>Client:</strong> {{ $deliveryNote->project->client->name ?? '-' }}</p>
+        <p><strong>Alamat:</strong> {{ $deliveryNote->client_address }}</p>
+        <p><strong>Tanggal:</strong> {{ $deliveryNote->date?->format('d/m/Y') }}</p>
     </div>
 
-    {{-- Daftar Barang --}}
-    <h3 class="text-lg font-bold mb-2">📋 Daftar Barang</h3>
-    <table class="w-full border-collapse border text-sm mb-6">
-        <thead class="bg-gray-100 dark:bg-gray-700">
+    {{-- Daftar Produk --}}
+    <table class="w-full border border-collapse text-sm">
+        <thead class="bg-gray-100">
             <tr>
-                <th class="border px-3 py-2 text-left">#</th>
-                <th class="border px-3 py-2 text-left">Nama Item</th>
-                <th class="border px-3 py-2 text-center">Qty</th>
+                <th class="border px-3 py-2 w-12 text-center">No</th>
+                <th class="border px-3 py-2">Produk</th>
+                <th class="border px-3 py-2 text-center">Dipesan</th>
+                <th class="border px-3 py-2 text-center">Sudah Dikirim</th>
+                <th class="border px-3 py-2 text-center">Dikirim Sekarang</th>
             </tr>
         </thead>
         <tbody>
             @foreach($deliveryNote->items as $i => $item)
-            <tr>
-                <td class="border px-3 py-2">{{ $i+1 }}</td>
-                <td class="border px-3 py-2">{{ $item['name'] }}</td>
-                <td class="border px-3 py-2 text-center">{{ $item['qty'] }}</td>
-            </tr>
+                <tr>
+                    <td class="border px-3 py-2 text-center">{{ $i+1 }}</td>
+                    <td class="border px-3 py-2">{{ $item->projectProduct->product->name ?? '-' }}</td>
+                    <td class="border px-3 py-2 text-center">{{ $item->ordered_qty }}</td>
+                    <td class="border px-3 py-2 text-center">{{ $item->delivered_before }}</td>
+                    <td class="border px-3 py-2 text-center">{{ $item->delivered_now }}</td>
+                </tr>
             @endforeach
         </tbody>
     </table>
-
-    {{-- Footer --}}
-    <div class="flex justify-between mt-6">
-        <a href="{{ route('delivery_notes.index') }}"
-           class="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700">
-            🔙 Kembali
-        </a>
-    </div>
 </div>
 @endsection

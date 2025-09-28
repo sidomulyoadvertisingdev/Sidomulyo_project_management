@@ -1,4 +1,3 @@
-{{-- resources/views/production/index.blade.php --}}
 @extends('layouts.app')
 
 @section('title', 'Produksi')
@@ -41,33 +40,36 @@
         </div>
     </div>
 
-    {{-- Filter Project --}}
-    <form method="GET" class="mb-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-        <input type="hidden" name="status" value="{{ request('status') }}">
-        <div>
-            <label class="text-xs text-gray-600 dark:text-gray-300">Project</label>
-            <input type="text" name="project" value="{{ request('project') }}"
-                   class="w-full border rounded px-2 py-1 text-sm dark:bg-gray-700 dark:text-gray-200"
-                   placeholder="Cari nama project...">
-        </div>
-        <div class="flex items-end">
-            <button type="submit"
-                    class="px-4 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700">
-                🔍 Cari
-            </button>
-            @if(request()->has('status') || request()->has('project'))
-                <a href="{{ route('production.index') }}" 
-                   class="ml-2 px-4 py-2 bg-gray-500 text-white text-sm rounded hover:bg-gray-600">
-                    ❌ Reset
-                </a>
-            @endif
-        </div>
-    </form>
-
-    {{-- Notifikasi --}}
+    {{-- ✅ Toast Sukses --}}
     @if(session('success'))
-        <div class="mb-4 px-4 py-2 bg-green-100 text-green-700 rounded">
+        <div 
+            x-data="{ show: true }" 
+            x-show="show" 
+            x-transition 
+            x-init="setTimeout(() => show = false, 4000)" 
+            class="fixed top-5 right-5 bg-green-600 text-white px-4 py-2 rounded shadow-lg z-50"
+            style="display: none;"
+        >
             {{ session('success') }}
+        </div>
+    @endif
+
+    {{-- ❌ Toast Error --}}
+    @if($errors->any())
+        <div 
+            x-data="{ show: true }" 
+            x-show="show" 
+            x-transition 
+            x-init="setTimeout(() => show = false, 6000)" 
+            class="fixed top-5 right-5 bg-red-600 text-white px-4 py-2 rounded shadow-lg z-50 max-w-sm"
+            style="display: none;"
+        >
+            <p class="font-bold">Terjadi Kesalahan:</p>
+            <ul class="list-disc list-inside text-sm mt-1">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
         </div>
     @endif
 
@@ -76,8 +78,11 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             @foreach($productions as $production)
                 @php
+                    // total qty selesai dari progress
                     $doneQty = $production->progressUpdates->sum('ready_qty');
-                    $targetQty = $production->target_qty ?? 1;
+                    // target qty real dari project_products
+                    $targetQty = $production->project?->projectProducts->sum('quantity') ?? 1;
+                    // hitung persen progress
                     $progressPercent = min(100, round(($doneQty / $targetQty) * 100));
                 @endphp
 
@@ -118,24 +123,21 @@
 
                     {{-- Tombol Aksi --}}
                     <div class="flex flex-wrap gap-2">
+                        {{-- Detail --}}
                         <button type="button"
                                 @click="openDetail = true; detailId = {{ $production->id }}"
                                 class="flex-1 px-3 py-2 bg-blue-500 text-white text-xs rounded hover:bg-blue-600 text-center">
                             🔍 Detail
                         </button>
 
+                        {{-- Progress --}}
                         <button type="button"
                                 @click="openProgress = true; productionId = {{ $production->id }}"
                                 class="flex-1 px-3 py-2 bg-green-500 text-white text-xs rounded hover:bg-green-600 text-center">
                             📈 Progress
                         </button>
 
-                        <button type="button"
-                                @click="openModal = true; actionUrl = '{{ route('production.updateStatus', $production->id) }}'; statusValue = 'done'"
-                                class="flex-1 px-3 py-2 bg-teal-500 text-white text-xs rounded hover:bg-teal-600 text-center">
-                            ✅ Done
-                        </button>
-
+                        {{-- Expense --}}
                         @if($production->project?->id)
                             <button type="button"
                                     @click="openExpense = true; projectId = {{ $production->project->id }}"
@@ -157,34 +159,7 @@
         </div>
     @endif
 
-    {{-- Modal Konfirmasi Done --}}
-    <div x-show="openModal"
-         style="display:none;"
-         class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50">
-        <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-md w-full">
-            <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">Konfirmasi</h2>
-            <p class="text-sm text-gray-600 dark:text-gray-300 mb-6">
-                Apakah Anda yakin ingin menandai produksi ini selesai?
-            </p>
-            <div class="flex justify-end gap-2">
-                <button type="button"
-                        @click="openModal = false"
-                        class="px-3 py-2 bg-gray-300 text-gray-800 text-xs rounded hover:bg-gray-400">
-                    ❌ Batal
-                </button>
-                <form :action="actionUrl" method="POST">
-                    @csrf
-                    <input type="hidden" name="status" :value="statusValue">
-                    <button type="submit"
-                            class="px-3 py-2 bg-green-500 text-white text-xs rounded hover:bg-green-600">
-                        ✅ Ya, Selesai
-                    </button>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    {{-- Modal Detail Produksi --}}
+    {{-- 🔍 Modal Detail Produksi --}}
     <div x-show="openDetail && detailId"
          style="display:none;"
          class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50">
@@ -194,70 +169,11 @@
                 <button @click="openDetail = false; detailId = null"
                         class="text-gray-600 dark:text-gray-300 hover:text-red-500">❌</button>
             </div>
-            {{-- Ambil isi dari production.show --}}
             <iframe :src="'{{ url('produksi') }}/' + detailId" class="w-full h-[80vh] border-0"></iframe>
         </div>
     </div>
 
-    {{-- Modal Update Progress --}}
-    <div x-show="openProgress && productionId"
-         style="display:none;"
-         class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50">
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg max-w-lg w-full overflow-y-auto max-h-[90vh]">
-            <div class="flex justify-between items-center p-4 border-b dark:border-gray-600">
-                <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200">
-                    📈 Update Progress Produksi
-                </h2>
-                <button @click="openProgress = false; productionId = null"
-                        class="text-gray-600 dark:text-gray-300 hover:text-red-500">
-                    ❌
-                </button>
-            </div>
-
-            <form method="POST" 
-                  :action="'{{ url('produksi') }}/' + productionId + '/progress'" 
-                  enctype="multipart/form-data" 
-                  class="p-6 space-y-4">
-                @csrf
-
-                {{-- Jumlah Selesai --}}
-                <div>
-                    <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Jumlah Selesai (pcs)</label>
-                    <input type="number" name="ready_qty" min="0" required
-                           class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
-                </div>
-
-                {{-- Catatan --}}
-                <div>
-                    <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Catatan</label>
-                    <textarea name="note" rows="3"
-                              class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white"></textarea>
-                </div>
-
-                {{-- Foto --}}
-                <div>
-                    <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Upload Foto</label>
-                    <input type="file" name="photo" accept="image/*"
-                           class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
-                </div>
-
-                {{-- Tombol --}}
-                <div class="flex justify-end gap-2 pt-4 border-t dark:border-gray-600">
-                    <button type="button"
-                            @click="openProgress = false; productionId = null"
-                            class="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 text-sm">
-                        ❌ Batal
-                    </button>
-                    <button type="submit"
-                            class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm">
-                        ✅ Simpan Progress
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    {{-- Modal Tambah Expense --}}
+    {{-- 💸 Modal Tambah Expense --}}
     <div x-show="openExpense && projectId"
          style="display:none;"
          class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50">
@@ -333,5 +249,83 @@
             </form>
         </div>
     </div>
+
+    {{-- 📈 Modal Update Progress --}}
+    <div x-show="openProgress && productionId"
+         style="display:none;"
+         class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg max-w-lg w-full overflow-y-auto max-h-[90vh]">
+            <div class="flex justify-between items-center p-4 border-b dark:border-gray-600">
+                <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200">
+                    📈 Update Progress Produksi
+                </h2>
+                <button @click="openProgress = false; productionId = null"
+                        class="text-gray-600 dark:text-gray-300 hover:text-red-500">
+                    ❌
+                </button>
+            </div>
+
+            <form method="POST" 
+                  :action="'{{ url('produksi') }}/' + productionId + '/progress'" 
+                  enctype="multipart/form-data" 
+                  class="p-6 space-y-4">
+                @csrf
+
+                {{-- Judul Progress --}}
+                <div>
+                    <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Judul Progress</label>
+                    <input type="text" name="title" required
+                           placeholder="Contoh: Finishing, QC, Packing"
+                           class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
+                </div>
+
+                {{-- Status Progress --}}
+                <div>
+                    <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Status</label>
+                    <select name="status" required
+                            class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
+                        <option value="pending">⏳ Pending</option>
+                        <option value="in_progress">⚙️ Sedang Dikerjakan</option>
+                        <option value="done">✅ Selesai</option>
+                    </select>
+                </div>
+
+                {{-- Jumlah Selesai --}}
+                <div>
+                    <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Jumlah Selesai (pcs)</label>
+                    <input type="number" name="ready_qty" min="0" required
+                           class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
+                </div>
+
+                {{-- Catatan --}}
+                <div>
+                    <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Catatan</label>
+                    <textarea name="note" rows="3"
+                              class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white"></textarea>
+                </div>
+
+                {{-- Foto --}}
+                <div>
+                    <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Upload Foto</label>
+                    <input type="file" name="photo" accept="image/*"
+                           class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
+                </div>
+
+                {{-- Tombol --}}
+                <div class="flex justify-end gap-2 pt-4 border-t dark:border-gray-600">
+                    <button type="button"
+                            @click="openProgress = false; productionId = null"
+                            class="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 text-sm">
+                        ❌ Batal
+                    </button>
+                    <button type="submit"
+                            class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm">
+                        ✅ Simpan Progress
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
 </div>
 @endsection
