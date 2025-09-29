@@ -28,12 +28,19 @@ class AuthServiceProvider extends ServiceProvider
 
         /**
          * 🔧 Global Gate
-         * Semua aksi otomatis diizinkan jika role = admin_produksi atau super_admin
-         * (tidak perlu cek policy manual)
+         * Semua aksi otomatis diizinkan jika user punya role:
+         * - super_admin
+         * - admin_produksi
          */
         Gate::before(function ($user, $ability) {
-            if (in_array($user->role, ['admin_produksi', 'super_admin'])) {
-                return true; // ✅ bypass semua policy
+            // ✅ Jika pakai Spatie Laravel Permission
+            if (method_exists($user, 'hasRole') && $user->hasRole(['super_admin', 'admin_produksi'])) {
+                return true;
+            }
+
+            // ✅ Jika pakai field `role` langsung di tabel users
+            if (isset($user->role) && in_array($user->role, ['super_admin', 'admin_produksi'])) {
+                return true;
             }
 
             return null; // lanjut ke policy normal

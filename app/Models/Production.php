@@ -25,7 +25,7 @@ class Production extends Model
     }
 
     /**
-     * Relasi ke progress produksi (langsung by production_id)
+     * Relasi ke progress produksi (by production_id)
      */
     public function progresses()
     {
@@ -33,8 +33,8 @@ class Production extends Model
     }
 
     /**
-     * Relasi ke progress lama (by project_id)
-     * ⚠️ Optional, bisa dipakai kalau mau tarik data lama
+     * Relasi progress lama (alias ke progresses)
+     * ✅ Disesuaikan agar tidak error mencari project_id
      */
     public function progressUpdates()
     {

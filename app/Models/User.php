@@ -61,4 +61,15 @@ class User extends Authenticatable
             ? asset('storage/' . $this->profile_photo)
             : asset('images/default-avatar.png');
     }
+
+    public function marketingRule()
+{
+    return $this->hasOne(MarketingRule::class);
+}
+
+public function marketingShares()
+{
+    return $this->hasMany(MarketingShare::class);
+}
+
 }

@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Production;
 use App\Models\ProductionProgress;
+use App\Models\Project;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Services\MarketingShareService;
 
 class ProductionController extends Controller
 {
@@ -79,6 +81,16 @@ class ProductionController extends Controller
         ]);
 
         $production->update($validated);
+
+        // ✅ Jika produksi sudah selesai, cek distribusi profit
+        if ($validated['status'] === 'done') {
+            $project = $production->project;
+
+            $allPaid = $project->invoices()->where('status', '!=', 'paid')->count() === 0;
+            if ($allPaid) {
+                MarketingShareService::distribute($project);
+            }
+        }
 
         return back()->with('success', '✅ Status produksi berhasil diperbarui!');
     }

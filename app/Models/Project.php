@@ -25,7 +25,6 @@ class Project extends Model
         'accepted_at',
     ];
 
-    // ✅ Casting otomatis agar bisa pakai ->format()
     protected $casts = [
         'start_date'  => 'datetime',
         'end_date'    => 'datetime',
@@ -88,9 +87,29 @@ class Project extends Model
         return $this->belongsTo(User::class, 'accepted_by');
     }
 
-    // 🔗 Relasi ke DeliveryNote (penting untuk fitur surat jalan)
+    // 🔗 Relasi ke DeliveryNote
     public function deliveryNotes()
     {
         return $this->hasMany(DeliveryNote::class);
+    }
+
+    // 🔗 Relasi ke Production ✅ FIX
+    public function productions()
+    {
+        return $this->hasMany(Production::class, 'project_id', 'id');
+    }
+
+    // ✅ Cek apakah semua invoice sudah lunas
+    public function isFullyPaid()
+    {
+        return $this->invoices()->exists() 
+            && $this->invoices()->where('status', '!=', 'paid')->count() === 0;
+    }
+
+    // ✅ Cek apakah produksi sudah selesai
+    public function isProductionDone()
+    {
+        return $this->productions()->exists()
+            && $this->productions()->where('status', '!=', 'done')->count() === 0;
     }
 }
