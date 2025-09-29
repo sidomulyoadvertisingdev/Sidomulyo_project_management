@@ -9,17 +9,19 @@ use Illuminate\Http\Request;
 class ExpenseController extends Controller
 {
     /**
-     * Daftar semua pengeluaran (opsional).
+     * 📋 Daftar semua pengeluaran.
      */
     public function index()
     {
-        $expenses = Expense::with('project')->latest()->paginate(10);
+        $expenses = Expense::with(['project', 'user'])
+            ->latest()
+            ->paginate(10);
 
         return view('expenses.index', compact('expenses'));
     }
 
     /**
-     * Form tambah pengeluaran.
+     * ➕ Form tambah pengeluaran.
      */
     public function create()
     {
@@ -28,7 +30,7 @@ class ExpenseController extends Controller
     }
 
     /**
-     * Simpan pengeluaran baru.
+     * 💾 Simpan pengeluaran baru.
      */
     public function store(Request $request)
     {
@@ -41,8 +43,8 @@ class ExpenseController extends Controller
             'receipt'      => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
         ]);
 
-        // ✅ Set default status = pending
-        $validated['status'] = 'pending';
+        $validated['status']  = 'pending';
+        $validated['user_id'] = auth()->id(); // ✅ simpan siapa yang input
 
         $expense = Expense::create($validated);
 
@@ -58,15 +60,16 @@ class ExpenseController extends Controller
     }
 
     /**
-     * Detail pengeluaran tertentu.
+     * 👁️ Detail pengeluaran.
      */
     public function show(Expense $expense)
     {
+        $expense->load(['project', 'user']);
         return view('expenses.show', compact('expense'));
     }
 
     /**
-     * Form edit pengeluaran.
+     * ✏️ Form edit pengeluaran.
      */
     public function edit(Expense $expense)
     {
@@ -75,7 +78,7 @@ class ExpenseController extends Controller
     }
 
     /**
-     * Update pengeluaran.
+     * 🔄 Update pengeluaran.
      */
     public function update(Request $request, Expense $expense)
     {
@@ -103,7 +106,7 @@ class ExpenseController extends Controller
     }
 
     /**
-     * Hapus pengeluaran.
+     * 🗑️ Hapus pengeluaran.
      */
     public function destroy(Expense $expense)
     {
@@ -115,12 +118,12 @@ class ExpenseController extends Controller
     }
 
     /**
-     * Approve pengeluaran.
+     * ✅ Approve pengeluaran.
      */
     public function approve(Expense $expense)
     {
         $expense->update([
-            'status' => 'approved',
+            'status'      => 'approved',
             'approved_at' => now(),
         ]);
 
@@ -130,12 +133,12 @@ class ExpenseController extends Controller
     }
 
     /**
-     * Reject pengeluaran.
+     * ❌ Reject pengeluaran.
      */
     public function reject(Expense $expense)
     {
         $expense->update([
-            'status' => 'rejected',
+            'status'      => 'rejected',
             'approved_at' => null,
         ]);
 

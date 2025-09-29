@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="max-w-6xl mx-auto bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-       <h1 class="text-2xl font-bold mb-6">📉 Daftar Pengeluaran</h1>
+    <h1 class="text-2xl font-bold mb-6">📉 Daftar Pengeluaran</h1>
 
     <a href="{{ route('expenses.create') }}" 
        class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition">
@@ -80,7 +80,16 @@
 
                         {{-- Dibuat Oleh --}}
                         <td class="px-3 py-2">
-                            {{ $expense->user?->name ?? '-' }}
+                            @if($expense->user)
+                                <div class="flex items-center gap-2">
+                                    <div class="h-8 w-8 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-bold">
+                                        {{ strtoupper(substr($expense->user->name, 0, 1)) }}
+                                    </div>
+                                    <span>{{ $expense->user->name }}</span>
+                                </div>
+                            @else
+                                <span class="text-gray-500 text-sm">Tidak diketahui</span>
+                            @endif
                         </td>
 
                         {{-- Aksi --}}
