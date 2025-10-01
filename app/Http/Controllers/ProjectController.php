@@ -8,15 +8,10 @@ use App\Models\User;
 use App\Models\Invoice;
 use App\Models\Product;
 use App\Models\ProjectNegotiation;
-<<<<<<< HEAD
 use App\Models\ProjectPo; // ✅ tambahan
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-=======
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
->>>>>>> 2e18da491b55f91d21ef36fd97fcc9430bcb4ab7
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Services\Activities\ActivityService;
 
@@ -28,24 +23,12 @@ class ProjectController extends Controller
         $this->middleware('permission:create_project')->only(['create','store']);
         $this->middleware('permission:edit_project')->only(['edit','update']);
         $this->middleware('permission:delete_project')->only(['destroy','restore','forceDelete']);
-<<<<<<< HEAD
         $this->middleware('permission:send_project')->only(['send']);
         $this->middleware('permission:back_project')->only(['back']);
         $this->middleware('permission:negosiasi_project')->only(['negosiasi','storeNegosiasi']);
         // 🚀 Export PDF bisa dilakukan siapapun
     }
 
-=======
-        $this->middleware('permission:export_po')->only(['exportPdf']);
-        $this->middleware('permission:send_project')->only(['send']);
-        $this->middleware('permission:back_project')->only(['back']);
-        $this->middleware('permission:negosiasi_project')->only(['negosiasi','storeNegosiasi']);
-    }
-
-    /**
-     * List project (hanya project milik user atau target user)
-     */
->>>>>>> 2e18da491b55f91d21ef36fd97fcc9430bcb4ab7
     public function index(Request $request)
     {
         $query = Project::with(['client', 'owner', 'targetUser', 'products', 'projectProducts.product'])
@@ -142,10 +125,6 @@ class ProjectController extends Controller
 
             $project->update(['offer' => $grandTotal]);
 
-<<<<<<< HEAD
-=======
-            // 🔔 Tambah aktivitas
->>>>>>> 2e18da491b55f91d21ef36fd97fcc9430bcb4ab7
             ActivityService::add('project_created', $project->name, $project, auth()->id());
         });
 
@@ -233,10 +212,6 @@ class ProjectController extends Controller
 
             $project->update(['offer' => $grandTotal]);
 
-<<<<<<< HEAD
-=======
-            // 🔔 Tambah aktivitas
->>>>>>> 2e18da491b55f91d21ef36fd97fcc9430bcb4ab7
             ActivityService::add('project_updated', $project->name, $project, auth()->id());
         });
 
@@ -383,7 +358,6 @@ class ProjectController extends Controller
 
     public function exportPdf($id)
     {
-<<<<<<< HEAD
         $project = Project::with(['client', 'products', 'projectProducts.product', 'owner'])
             ->findOrFail($id);
 
@@ -427,13 +401,6 @@ class ProjectController extends Controller
 
         return redirect()->route('projects.show', $project->id)
             ->with('success', 'File PO berhasil diupload.');
-=======
-        $project = Project::with(['client', 'products', 'projectProducts.product'])->findOrFail($id);
-        $this->authorizeProject($project);
-
-        $pdf = Pdf::loadView('pdf.project-detail', compact('project'));
-        return $pdf->download("project_{$project->id}.pdf");
->>>>>>> 2e18da491b55f91d21ef36fd97fcc9430bcb4ab7
     }
 
     public function negosiasi($id)
@@ -480,11 +447,7 @@ class ProjectController extends Controller
     {
         $this->authorizeProject($project);
 
-<<<<<<< HEAD
         $project->load('products', 'projectProducts.product', 'negotiations.user', 'acceptedBy', 'targetUser', 'pos');
-=======
-        $project->load('products', 'projectProducts.product', 'negotiations.user', 'acceptedBy', 'targetUser');
->>>>>>> 2e18da491b55f91d21ef36fd97fcc9430bcb4ab7
         return view('projects.show', compact('project'));
     }
 
@@ -501,12 +464,6 @@ class ProjectController extends Controller
             ->with('success', 'Project berhasil dibatalkan.');
     }
 
-<<<<<<< HEAD
-=======
-    /**
-     * 🔎 API untuk ambil produk project + sisa jumlah
-     */
->>>>>>> 2e18da491b55f91d21ef36fd97fcc9430bcb4ab7
     public function items(Project $project)
     {
         $this->authorizeProject($project);
@@ -529,7 +486,6 @@ class ProjectController extends Controller
         return response()->json($items);
     }
 
-<<<<<<< HEAD
     private function authorizeProject(Project $project)
     {
         if ($project->user_id === auth()->id() || $project->target_user_id === auth()->id()) {
@@ -542,16 +498,4 @@ class ProjectController extends Controller
 
         abort(403, 'Anda tidak berhak mengakses project ini.');
     }
-=======
-    /**
-     * 🔒 Helper otorisasi project berdasarkan user_id atau target_user_id
-     */
-    private function authorizeProject(Project $project)
-    {
-        if ($project->user_id !== auth()->id() && $project->target_user_id !== auth()->id()) {
-            abort(403, 'Anda tidak berhak mengakses project ini.');
-        }
-    }
-    
->>>>>>> 2e18da491b55f91d21ef36fd97fcc9430bcb4ab7
 }
