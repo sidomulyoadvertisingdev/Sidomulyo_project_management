@@ -1,0 +1,279 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\{
+    ProfileController,
+    ClientController,
+    ProjectController,
+    InvoiceController,
+    ExpenseController,
+    ReportController,
+    FinanceReportController,
+    ProductionController,
+    ProductionProgressController,
+    InventoryController,
+    MobilityCostController,
+    ManpowerInviteController,
+    DeliveryNoteController,
+    Admin\UserController,
+    Admin\RolePermissionController,
+    DashboardController,
+    ProductController,
+    ProjectProductController,
+    MarketingShareController,
+    MarketingRuleController
+};
+
+/*
+|--------------------------------------------------------------------------
+| Web Routes
+|--------------------------------------------------------------------------
+*/
+
+// =========================
+// Root redirect ke Dashboard
+// =========================
+Route::get('/', fn () => redirect()->route('dashboard'));
+
+// =========================
+// Dashboard
+// =========================
+Route::middleware(['auth', 'verified'])
+    ->get('/dashboard', [DashboardController::class, 'index'])
+    ->name('dashboard');
+
+// =========================
+// Profile
+// =========================
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+// =========================
+// Clients
+// =========================
+Route::middleware('auth')
+    ->resource('clients', ClientController::class)
+    ->middleware('can:view_client');
+
+// =========================
+// Projects
+// =========================
+Route::middleware('auth')->prefix('projects')->name('projects.')->group(function () {
+    Route::get('/', [ProjectController::class, 'index'])->middleware('can:view_project')->name('index');
+    Route::get('/create', [ProjectController::class, 'create'])->middleware('can:create_project')->name('create');
+    Route::post('/', [ProjectController::class, 'store'])->middleware('can:create_project')->name('store');
+
+    Route::get('{project}', [ProjectController::class, 'show'])->middleware('can:view_project')->name('show');
+    Route::get('{project}/edit', [ProjectController::class, 'edit'])->middleware('can:edit_project')->name('edit');
+    Route::put('{project}', [ProjectController::class, 'update'])->middleware('can:edit_project')->name('update');
+    Route::delete('{project}', [ProjectController::class, 'destroy'])->middleware('can:delete_project')->name('destroy');
+
+    // Restore & Force Delete
+    Route::post('{id}/restore', [ProjectController::class, 'restore'])->middleware('can:delete_project')->name('restore');
+    Route::delete('{id}/force-delete', [ProjectController::class, 'forceDelete'])->middleware('can:delete_project')->name('forceDelete');
+
+    // ✅ Export PDF (semua user login bisa export)
+    Route::get('{id}/pdf', [ProjectController::class, 'exportPdf'])->name('pdf');
+    Route::get('{id}/export-pdf', [ProjectController::class, 'exportPdf'])->name('exportPdf');
+
+    // ✅ Upload PO (khusus user login)
+    Route::post('{id}/upload-po', [ProjectController::class, 'uploadPo'])->name('uploadPo');
+
+    // Negosiasi
+    Route::get('{id}/negosiasi', [ProjectController::class, 'negosiasi'])->middleware('can:negosiasi_project')->name('negosiasi');
+    Route::post('{id}/negosiasi', [ProjectController::class, 'storeNegosiasi'])->middleware('can:negosiasi_project')->name('negosiasi.store');
+
+    // Accept negotiation
+    Route::post('{id}/accept-negotiation/{negotiationId?}', [ProjectController::class, 'acceptNegotiation'])
+        ->middleware('can:accept_negotiation')
+        ->name('acceptNegotiation');
+
+    // Deal / Cancel / Terima
+    Route::post('{id}/deal', [ProjectController::class, 'deal'])->middleware('can:deal_project')->name('deal');
+    Route::post('{id}/cancel', [ProjectController::class, 'cancel'])->middleware('can:cancel_project')->name('cancel');
+    Route::post('{id}/terima', [ProjectController::class, 'terima'])->middleware('can:terima_project')->name('terima');
+
+    // Invite manpower
+    Route::post('{id}/invite-manpower', [ManpowerInviteController::class, 'invite'])
+        ->middleware('can:invite_manpower')
+        ->name('invite.manpower');
+
+    // Project Products
+    Route::post('{project}/products', [ProjectProductController::class, 'store'])->name('products.store');
+    Route::delete('{project}/products/{projectProduct}', [ProjectProductController::class, 'destroy'])->name('products.destroy');
+});
+
+// =========================
+// Products
+// =========================
+Route::middleware('auth')->prefix('products')->name('products.')->group(function () {
+    Route::get('/', [ProductController::class, 'index'])->middleware('can:view_product')->name('index');
+    Route::get('/create', [ProductController::class, 'create'])->middleware('can:create_product')->name('create');
+    Route::post('/', [ProductController::class, 'store'])->middleware('can:create_product')->name('store');
+
+    Route::post('/import', [ProductController::class, 'import'])->middleware('can:create_product')->name('import');
+    Route::get('/template/csv', [ProductController::class, 'downloadTemplate'])->middleware('can:create_product')->name('template.csv');
+
+    Route::get('{product}', [ProductController::class, 'show'])->middleware('can:view_product')->name('show');
+    Route::get('{product}/edit', [ProductController::class, 'edit'])->middleware('can:edit_product')->name('edit');
+    Route::put('{product}', [ProductController::class, 'update'])->middleware('can:edit_product')->name('update');
+    Route::delete('{product}', [ProductController::class, 'destroy'])->middleware('can:delete_product')->name('destroy');
+});
+
+// =========================
+// Invoices
+// =========================
+Route::middleware('auth')->prefix('invoices')->name('invoices.')->group(function () {
+    Route::get('/', [InvoiceController::class, 'index'])->middleware('can:view_invoice')->name('index');
+    Route::get('/create', [InvoiceController::class, 'create'])->middleware('can:create_invoice')->name('create');
+    Route::post('/', [InvoiceController::class, 'store'])->middleware('can:create_invoice')->name('store');
+
+    Route::get('{invoice}/process', [InvoiceController::class, 'process'])->name('process');
+    Route::get('{invoice}/detail', [InvoiceController::class, 'detail'])->name('detail');
+
+    Route::get('{invoice}', [InvoiceController::class, 'show'])->middleware('can:view_invoice')->name('show');
+    Route::get('{invoice}/edit', [InvoiceController::class, 'edit'])->middleware('can:edit_invoice')->name('edit');
+    Route::put('{invoice}', [InvoiceController::class, 'update'])->middleware('can:edit_invoice')->name('update');
+    Route::delete('{invoice}', [InvoiceController::class, 'destroy'])->middleware('can:delete_invoice')->name('destroy');
+
+    Route::get('{id}/pdf', [InvoiceController::class, 'exportPdf'])->middleware('can:export_invoice_pdf')->name('pdf');
+    Route::post('{id}/payments', [InvoiceController::class, 'recordPayment'])->middleware('can:create_invoice')->name('recordPayment');
+    Route::post('{id}/approve', [InvoiceController::class, 'approve'])->middleware('can:approve_invoice')->name('approve');
+});
+
+// =========================
+// Expenses
+// =========================
+Route::middleware('auth')->group(function () {
+    Route::get('expenses/create', [ExpenseController::class, 'create'])->name('expenses.create');
+    Route::post('expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+
+    Route::resource('expenses', ExpenseController::class)
+        ->except(['create', 'store'])
+        ->middleware('can:view_expense');
+
+    Route::post('expenses/{expense}/approve', [ExpenseController::class, 'approve'])->middleware('can:approve_expense')->name('expenses.approve');
+    Route::post('expenses/{expense}/reject', [ExpenseController::class, 'reject'])->middleware('can:approve_expense')->name('expenses.reject');
+});
+
+// =========================
+// Finance Reports
+// =========================
+Route::middleware(['auth'])->prefix('keuangan')->name('keuangan.')->group(function () {
+    Route::get('/', [FinanceReportController::class, 'index'])->name('index');
+});
+
+// =========================
+// Laporan
+// =========================
+Route::middleware('auth')->prefix('laporan')->name('laporan.')->group(function () {
+    Route::get('/buku-besar', [FinanceReportController::class, 'ledger'])->name('buku-besar');
+    Route::get('/neraca-saldo', [FinanceReportController::class, 'trialBalance'])->name('neraca-saldo');
+    Route::get('/laba-rugi', [FinanceReportController::class, 'incomeStatement'])->name('laba-rugi');
+    Route::get('/neraca', [FinanceReportController::class, 'balanceSheet'])->name('neraca');
+    Route::get('/arus-kas', [FinanceReportController::class, 'cashFlow'])->name('arus-kas');
+    Route::get('/piutang', [FinanceReportController::class, 'receivables'])->name('piutang');
+    Route::get('/hutang', [FinanceReportController::class, 'payables'])->name('hutang');
+    Route::get('/saldo-pajak', [FinanceReportController::class, 'saldoPajak'])->name('saldo-pajak');
+});
+
+// =========================
+// Production
+// =========================
+Route::middleware('auth')->prefix('produksi')->name('production.')->group(function () {
+    Route::get('/', [ProductionController::class, 'index'])->name('index');
+    Route::post('{production}/status', [ProductionController::class, 'updateStatus'])->name('updateStatus');
+    Route::get('{id}', [ProductionController::class, 'show'])->name('show');
+
+    // Progress
+    Route::get('{production}/progress/create', [ProductionProgressController::class, 'create'])->name('progress.create');
+    Route::post('{production}/progress', [ProductionProgressController::class, 'store'])->name('progress.store');
+    Route::get('{production}/progress/{progress}/edit', [ProductionProgressController::class, 'edit'])->name('progress.edit');
+    Route::put('{production}/progress/{progress}', [ProductionProgressController::class, 'update'])->name('progress.update');
+    Route::delete('{production}/progress/{progress}', [ProductionProgressController::class, 'destroy'])->name('progress.destroy');
+});
+
+// =========================
+// Progress Global List
+// =========================
+Route::middleware('auth')->prefix('progress')->name('progress.')->group(function () {
+    Route::get('/', [ProductionProgressController::class, 'index'])->name('index');
+});
+
+// =========================
+// Inventory
+// =========================
+Route::middleware('auth')->prefix('inventory')->name('inventory.')->group(function () {
+    Route::resource('items', InventoryController::class)->parameters(['items' => 'inventory'])->middleware('can:view_inventory');
+    Route::post('{id}/stock-in', [InventoryController::class, 'stockIn'])->middleware('can:edit_inventory')->name('stockIn');
+    Route::post('{id}/stock-out', [InventoryController::class, 'stockOut'])->middleware('can:edit_inventory')->name('stockOut');
+});
+
+// =========================
+// Mobility Costs
+// =========================
+Route::middleware('auth')
+    ->resource('mobility', MobilityCostController::class)
+    ->middleware('can:view_mobility');
+
+// =========================
+// Manpower Invites
+// =========================
+Route::middleware('auth')
+    ->get('manpower-invite/{token}/{action}', [ManpowerInviteController::class, 'respond'])
+    ->name('manpower.invites.respond');
+
+// =========================
+// Delivery Notes
+// =========================
+Route::middleware('auth')->prefix('delivery-notes')->name('delivery_notes.')->group(function () {
+    Route::get('/', [DeliveryNoteController::class, 'index'])->middleware('can:view_delivery_note')->name('index');
+    Route::get('/create', [DeliveryNoteController::class, 'create'])->middleware('can:create_delivery_note')->name('create');
+    Route::post('/', [DeliveryNoteController::class, 'store'])->middleware('can:create_delivery_note')->name('store');
+    Route::get('{deliveryNote}', [DeliveryNoteController::class, 'show'])->middleware('can:view_delivery_note')->name('show');
+    Route::get('{deliveryNote}/pdf', [DeliveryNoteController::class, 'pdf'])->middleware('can:export_delivery_note_pdf')->name('pdf');
+});
+
+// =========================
+// Marketing Shares
+// =========================
+Route::middleware(['auth'])->prefix('marketing-shares')->name('marketing_shares.')->group(function () {
+    Route::get('/', [MarketingShareController::class, 'index'])->name('index');
+    Route::post('{share}/mark-as-paid', [MarketingShareController::class, 'markAsPaid'])->name('markAsPaid');
+});
+
+// =========================
+// Marketing Rules
+// =========================
+Route::middleware(['auth'])->prefix('marketing-rules')->name('marketing_rules.')->group(function () {
+    Route::get('/', [MarketingRuleController::class, 'index'])->name('index');
+    Route::get('/create', [MarketingRuleController::class, 'create'])->name('create');
+    Route::post('/', [MarketingRuleController::class, 'store'])->name('store');
+    Route::get('/{rule}/edit', [MarketingRuleController::class, 'edit'])->name('edit');
+    Route::put('{rule}', [MarketingRuleController::class, 'update'])->name('update');
+    Route::delete('{rule}', [MarketingRuleController::class, 'destroy'])->name('destroy');
+});
+
+// =========================
+// Admin
+// =========================
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    Route::resource('users', UserController::class)->middleware('can:view_users');
+
+    Route::get('roles-permissions', [RolePermissionController::class, 'index'])->middleware('can:view_roles')->name('roles-permissions.index');
+    Route::get('roles-permissions/{role}/edit', [RolePermissionController::class, 'edit'])->middleware('can:assign_permissions')->name('roles-permissions.edit');
+    Route::put('roles-permissions/{role}', [RolePermissionController::class, 'update'])->middleware('can:assign_permissions')->name('roles-permissions.update');
+});
+
+// =========================
+// Produk Project untuk Surat Jalan
+// =========================
+Route::get('/projects/{project}/products', [DeliveryNoteController::class, 'getProjectProducts']);
+
+// =========================
+// Auth scaffolding
+// =========================
+require __DIR__ . '/auth.php';
