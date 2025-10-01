@@ -3,7 +3,11 @@
 @section('title', 'Detail Project')
 
 @section('content')
+<<<<<<< HEAD
 <div class="max-w-4xl mx-auto bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+=======
+<div class="max-w-3xl mx-auto bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+>>>>>>> 2e18da491b55f91d21ef36fd97fcc9430bcb4ab7
     <h1 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">{{ $project->name }}</h1>
 
     {{-- ====== Info Project ====== --}}
@@ -39,13 +43,20 @@
         </div>
     @endif
 
+<<<<<<< HEAD
     {{-- Deskripsi --}}
+=======
+>>>>>>> 2e18da491b55f91d21ef36fd97fcc9430bcb4ab7
     <div class="mt-6">
         <h3 class="text-sm font-semibold text-gray-600 dark:text-gray-300">Deskripsi</h3>
         <p class="text-gray-700 dark:text-gray-200 whitespace-pre-line">{{ $project->description ?? '-' }}</p>
     </div>
 
+<<<<<<< HEAD
     {{-- ====== Produk ====== --}}
+=======
+    {{-- ====== Produk (ProjectProducts) ====== --}}
+>>>>>>> 2e18da491b55f91d21ef36fd97fcc9430bcb4ab7
     <div class="mt-6">
         <h3 class="text-sm font-semibold text-gray-600 dark:text-gray-300">Pesanan Produk</h3>
         @if($project->projectProducts->count())
@@ -119,18 +130,31 @@
             <a href="{{ route('projects.edit', $project->id) }}" class="px-4 py-2 bg-yellow-500 text-white rounded">✏️ Edit</a>
         @endcan
 
+<<<<<<< HEAD
+=======
+        {{-- Tombol Negosiasi, Terima Negosiasi, Cancel (hanya jika belum deal/cancelled) --}}
+>>>>>>> 2e18da491b55f91d21ef36fd97fcc9430bcb4ab7
         @if($project->status !== 'deal' && $project->status !== 'cancelled')
             @can('negosiasi_project')
                 <a href="{{ route('projects.negosiasi', $project->id) }}"
                    class="px-4 py-2 bg-blue-500 text-white rounded">🗨️ Negosiasi</a>
             @endcan
 
+<<<<<<< HEAD
+=======
+            {{-- Semua user bisa terima negosiasi --}}
+>>>>>>> 2e18da491b55f91d21ef36fd97fcc9430bcb4ab7
             @if($project->negotiations->count())
                 @php $lastNego = $project->negotiations->last(); @endphp
                 <form action="{{ route('projects.acceptNegotiation', [$project->id, $lastNego->id]) }}" method="POST"
                       onsubmit="return confirm('Terima negosiasi terakhir untuk project ini?')">
                     @csrf
+<<<<<<< HEAD
                     <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded">✅ Terima Negosiasi</button>
+=======
+                    <button type="submit"
+                            class="px-4 py-2 bg-green-600 text-white rounded">✅ Terima Negosiasi</button>
+>>>>>>> 2e18da491b55f91d21ef36fd97fcc9430bcb4ab7
                 </form>
             @endif
 
@@ -138,11 +162,17 @@
                 <form action="{{ route('projects.cancel', $project->id) }}" method="POST"
                       onsubmit="return confirm('Batalkan project ini?')">
                     @csrf
+<<<<<<< HEAD
                     <button type="submit" class="px-4 py-2 bg-red-500 text-white rounded">❌ Cancel</button>
+=======
+                    <button type="submit"
+                            class="px-4 py-2 bg-red-500 text-white rounded">❌ Cancel</button>
+>>>>>>> 2e18da491b55f91d21ef36fd97fcc9430bcb4ab7
                 </form>
             @endcan
         @endif
 
+<<<<<<< HEAD
         @if($project->status === 'pengajuan')
             <a href="{{ route('projects.exportPdf', $project->id) }}"
                class="px-4 py-2 bg-indigo-600 text-white rounded" target="_blank">📄 Export Surat Penawaran</a>
@@ -151,6 +181,14 @@
         @if($project->status === 'deal')
             <a href="{{ route('projects.exportPdf', $project->id) }}"
                class="px-4 py-2 bg-purple-600 text-white rounded" target="_blank">📄 Export PO</a>
+=======
+        {{-- Tombol Export PO (hanya muncul jika project sudah deal) --}}
+        @if($project->status === 'deal')
+            <a href="{{ route('projects.exportPdf', $project->id) }}"
+               class="px-4 py-2 bg-indigo-600 text-white rounded" target="_blank">
+                📄 Export PO
+            </a>
+>>>>>>> 2e18da491b55f91d21ef36fd97fcc9430bcb4ab7
         @endif
 
         @can('delete_project')
@@ -163,6 +201,7 @@
 
         <a href="{{ route('projects.index') }}" class="px-4 py-2 bg-gray-600 text-white rounded">🔙 Kembali</a>
     </div>
+<<<<<<< HEAD
 
     {{-- ====== Upload & List PO ====== --}}
     @if($project->status === 'deal')
@@ -207,5 +246,7 @@
             </div>
         </div>
     @endif
+=======
+>>>>>>> 2e18da491b55f91d21ef36fd97fcc9430bcb4ab7
 </div>
 @endsection

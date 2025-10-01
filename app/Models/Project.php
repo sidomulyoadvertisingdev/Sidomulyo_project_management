@@ -112,10 +112,13 @@ class Project extends Model
         return $this->productions()->exists()
             && $this->productions()->where('status', '!=', 'done')->count() === 0;
     }
+<<<<<<< HEAD
 
     public function pos()
 {
     return $this->hasMany(ProjectPo::class);
 }
 
+=======
+>>>>>>> 2e18da491b55f91d21ef36fd97fcc9430bcb4ab7
 }
