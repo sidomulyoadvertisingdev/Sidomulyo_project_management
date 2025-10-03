@@ -15,22 +15,46 @@
                     <th class="px-3 py-2">Client</th>
                     <th class="px-3 py-2">Marketing</th>
                     <th class="px-3 py-2 text-center">Profit Share (%)</th>
-                    <th class="px-3 py-2">Amount</th>
+                    <th class="px-3 py-2">Nominal</th>
                     <th class="px-3 py-2">Status</th>
                     <th class="px-3 py-2">Tanggal</th>
-                    <th class="px-3 py-2">Aksi</th>
+                    <th class="px-3 py-2 text-center">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y">
                 @forelse($shares as $share)
+                    @php
+                        // ✅ Ambil aturan terbaru dari tabel marketing_rules
+                        $rulePercentage = optional($share->user->marketingRule)->percentage ?? 10;
+
+                        // ✅ Kalau sudah disimpan, pakai amount
+                        // kalau belum, hitung ulang pakai persentase terbaru
+                        $nominal = $share->status === 'paid'
+                            ? $share->amount
+                            : ($share->calculated_amount ?? 0);
+                    @endphp
+
                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                        {{-- Project --}}
                         <td class="px-3 py-2">{{ $share->project->name ?? '-' }}</td>
+
+                        {{-- Client --}}
                         <td class="px-3 py-2">{{ $share->project->client->name ?? '-' }}</td>
+
+                        {{-- Marketing --}}
                         <td class="px-3 py-2">{{ $share->user->name ?? '-' }}</td>
-                        <td class="px-3 py-2 text-center font-semibold">{{ $share->percentage }}%</td>
-                        <td class="px-3 py-2 font-semibold">
-                            Rp {{ number_format($share->amount, 0, ',', '.') }}
+
+                        {{-- Persentase --}}
+                        <td class="px-3 py-2 text-center font-semibold">
+                            {{ $rulePercentage }}%
                         </td>
+
+                        {{-- Nominal --}}
+                        <td class="px-3 py-2 font-semibold text-blue-700 dark:text-blue-300">
+                            Rp {{ number_format($nominal, 0, ',', '.') }}
+                        </td>
+
+                        {{-- Status --}}
                         <td class="px-3 py-2">
                             @if($share->status === 'paid')
                                 <span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs">
@@ -42,15 +66,19 @@
                                 </span>
                             @endif
                         </td>
+
+                        {{-- Tanggal --}}
                         <td class="px-3 py-2 text-xs">
                             {{ $share->created_at->format('d/m/Y') }}
                         </td>
-                        <td class="px-3 py-2">
+
+                        {{-- Aksi --}}
+                        <td class="px-3 py-2 text-center">
                             @if($share->status !== 'paid')
                                 <form method="POST" action="{{ route('marketing_shares.markAsPaid', $share->id) }}">
                                     @csrf
                                     <button class="px-3 py-1 bg-blue-600 text-white rounded text-xs hover:bg-blue-700">
-                                        Tandai Sudah Dibayar
+                                        Tandai Dibayar
                                     </button>
                                 </form>
                             @else

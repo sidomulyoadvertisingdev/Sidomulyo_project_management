@@ -5,14 +5,35 @@ namespace App\Http\Controllers;
 use App\Models\Expense;
 use App\Models\Project;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use App\Enums\RoleEnum;
 
 class ExpenseController extends Controller
 {
     /**
-     * 📋 Daftar semua pengeluaran.
+     * 📌 Daftar kategori tetap
+     */
+    protected array $categories = [
+        'Produksi',
+        'Marketing Share',
+        'Operasional',
+        'Lainnya'
+    ];
+
+    public function __construct()
+    {
+        $this->middleware('auth');
+    }
+
+    /**
+     * 📋 Daftar semua pengeluaran (hanya Keuangan & Super Admin).
      */
     public function index()
     {
+        if (!Auth::user()->hasAnyRole([RoleEnum::KEUANGAN, RoleEnum::SUPER_ADMIN])) {
+            abort(403, 'Anda tidak memiliki akses ke daftar pengeluaran.');
+        }
+
         $expenses = Expense::with(['project', 'user'])
             ->latest()
             ->paginate(10);
@@ -25,8 +46,19 @@ class ExpenseController extends Controller
      */
     public function create()
     {
+        if (!Auth::user()->hasAnyRole([
+            RoleEnum::PRODUKSI,
+            RoleEnum::MARKETING,
+            RoleEnum::KEUANGAN,
+            RoleEnum::SUPER_ADMIN
+        ])) {
+            abort(403, 'Anda tidak boleh membuat pengeluaran.');
+        }
+
         $projects = Project::all();
-        return view('expenses.create', compact('projects'));
+        $categories = $this->categories;
+
+        return view('expenses.create', compact('projects', 'categories'));
     }
 
     /**
@@ -34,9 +66,18 @@ class ExpenseController extends Controller
      */
     public function store(Request $request)
     {
+        if (!Auth::user()->hasAnyRole([
+            RoleEnum::PRODUKSI,
+            RoleEnum::MARKETING,
+            RoleEnum::KEUANGAN,
+            RoleEnum::SUPER_ADMIN
+        ])) {
+            abort(403, 'Anda tidak boleh menambahkan pengeluaran.');
+        }
+
         $validated = $request->validate([
             'project_id'   => 'required|exists:projects,id',
-            'category'     => 'required|string|max:255',
+            'category'     => 'required|in:' . implode(',', $this->categories),
             'fund_source'  => 'required|string|max:255',
             'description'  => 'required|string',
             'amount'       => 'required|numeric|min:0',
@@ -44,7 +85,7 @@ class ExpenseController extends Controller
         ]);
 
         $validated['status']  = 'pending';
-        $validated['user_id'] = auth()->id(); // ✅ simpan siapa yang input
+        $validated['user_id'] = auth()->id();
 
         $expense = Expense::create($validated);
 
@@ -54,37 +95,58 @@ class ExpenseController extends Controller
             ]);
         }
 
+        // 🔄 Kalau dari produksi → balik ke produksi
+        if ($request->input('redirect_to') === 'production') {
+            return redirect()
+                ->route('production.index')
+                ->with('success', '✅ Pengeluaran berhasil ditambahkan ke produksi, menunggu approval!');
+        }
+
         return redirect()
-            ->back()
+            ->route('expenses.index')
             ->with('success', '✅ Pengeluaran berhasil ditambahkan, menunggu approval!');
     }
 
     /**
-     * 👁️ Detail pengeluaran.
+     * 👁️ Detail pengeluaran (hanya Keuangan & Super Admin).
      */
     public function show(Expense $expense)
     {
+        if (!Auth::user()->hasAnyRole([RoleEnum::KEUANGAN, RoleEnum::SUPER_ADMIN])) {
+            abort(403);
+        }
+
         $expense->load(['project', 'user']);
         return view('expenses.show', compact('expense'));
     }
 
     /**
-     * ✏️ Form edit pengeluaran.
+     * ✏️ Form edit pengeluaran (hanya Keuangan & Super Admin).
      */
     public function edit(Expense $expense)
     {
+        if (!Auth::user()->hasAnyRole([RoleEnum::KEUANGAN, RoleEnum::SUPER_ADMIN])) {
+            abort(403);
+        }
+
         $projects = Project::all();
-        return view('expenses.edit', compact('expense', 'projects'));
+        $categories = $this->categories;
+
+        return view('expenses.edit', compact('expense', 'projects', 'categories'));
     }
 
     /**
-     * 🔄 Update pengeluaran.
+     * 🔄 Update pengeluaran (hanya Keuangan & Super Admin).
      */
     public function update(Request $request, Expense $expense)
     {
+        if (!Auth::user()->hasAnyRole([RoleEnum::KEUANGAN, RoleEnum::SUPER_ADMIN])) {
+            abort(403);
+        }
+
         $validated = $request->validate([
             'project_id'   => 'required|exists:projects,id',
-            'category'     => 'required|string|max:255',
+            'category'     => 'required|in:' . implode(',', $this->categories),
             'fund_source'  => 'required|string|max:255',
             'description'  => 'required|string',
             'amount'       => 'required|numeric|min:0',
@@ -101,49 +163,61 @@ class ExpenseController extends Controller
         }
 
         return redirect()
-            ->back()
+            ->route('expenses.index')
             ->with('success', '✅ Pengeluaran berhasil diperbarui!');
     }
 
     /**
-     * 🗑️ Hapus pengeluaran.
+     * 🗑️ Hapus pengeluaran (hanya Keuangan & Super Admin).
      */
     public function destroy(Expense $expense)
     {
+        if (!Auth::user()->hasAnyRole([RoleEnum::KEUANGAN, RoleEnum::SUPER_ADMIN])) {
+            abort(403);
+        }
+
         $expense->delete();
 
         return redirect()
-            ->back()
+            ->route('expenses.index')
             ->with('success', '🗑️ Pengeluaran berhasil dihapus!');
     }
 
     /**
-     * ✅ Approve pengeluaran.
+     * ✅ Approve pengeluaran (hanya Keuangan & Super Admin).
      */
     public function approve(Expense $expense)
     {
+        if (!Auth::user()->hasAnyRole([RoleEnum::KEUANGAN, RoleEnum::SUPER_ADMIN])) {
+            abort(403);
+        }
+
         $expense->update([
             'status'      => 'approved',
             'approved_at' => now(),
         ]);
 
         return redirect()
-            ->back()
+            ->route('expenses.index')
             ->with('success', '✅ Pengeluaran berhasil disetujui!');
     }
 
     /**
-     * ❌ Reject pengeluaran.
+     * ❌ Reject pengeluaran (hanya Keuangan & Super Admin).
      */
     public function reject(Expense $expense)
     {
+        if (!Auth::user()->hasAnyRole([RoleEnum::KEUANGAN, RoleEnum::SUPER_ADMIN])) {
+            abort(403);
+        }
+
         $expense->update([
             'status'      => 'rejected',
             'approved_at' => null,
         ]);
 
         return redirect()
-            ->back()
+            ->route('expenses.index')
             ->with('error', '❌ Pengeluaran ditolak!');
     }
 }

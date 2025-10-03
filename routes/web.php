@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\MarketingDashboardController;
 use App\Http\Controllers\{
     ProfileController,
     ClientController,
@@ -144,16 +145,18 @@ Route::middleware('auth')->prefix('invoices')->name('invoices.')->group(function
 // =========================
 // Expenses
 // =========================
-Route::middleware('auth')->group(function () {
+
+// ✅ Role Produksi & Marketing hanya bisa create/store
+Route::middleware(['auth', 'role:Produksi|Marketing|Keuangan|Super Admin'])->group(function () {
     Route::get('expenses/create', [ExpenseController::class, 'create'])->name('expenses.create');
     Route::post('expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+});
 
-    Route::resource('expenses', ExpenseController::class)
-        ->except(['create', 'store'])
-        ->middleware('can:view_expense');
-
-    Route::post('expenses/{expense}/approve', [ExpenseController::class, 'approve'])->middleware('can:approve_expense')->name('expenses.approve');
-    Route::post('expenses/{expense}/reject', [ExpenseController::class, 'reject'])->middleware('can:approve_expense')->name('expenses.reject');
+// ✅ Role Keuangan & Super Admin full akses expenses
+Route::middleware(['auth', 'role:Keuangan|Super Admin'])->group(function () {
+    Route::resource('expenses', ExpenseController::class)->except(['create', 'store']);
+    Route::post('expenses/{expense}/approve', [ExpenseController::class, 'approve'])->name('expenses.approve');
+    Route::post('expenses/{expense}/reject', [ExpenseController::class, 'reject'])->name('expenses.reject');
 });
 
 // =========================
@@ -226,12 +229,13 @@ Route::middleware('auth')
 // =========================
 // Delivery Notes
 // =========================
-Route::middleware('auth')->prefix('delivery-notes')->name('delivery_notes.')->group(function () {
-    Route::get('/', [DeliveryNoteController::class, 'index'])->middleware('can:view_delivery_note')->name('index');
-    Route::get('/create', [DeliveryNoteController::class, 'create'])->middleware('can:create_delivery_note')->name('create');
-    Route::post('/', [DeliveryNoteController::class, 'store'])->middleware('can:create_delivery_note')->name('store');
-    Route::get('{deliveryNote}', [DeliveryNoteController::class, 'show'])->middleware('can:view_delivery_note')->name('show');
-    Route::get('{deliveryNote}/pdf', [DeliveryNoteController::class, 'pdf'])->middleware('can:export_delivery_note_pdf')->name('pdf');
+// ✅ Produksi juga boleh buat surat jalan
+Route::middleware(['auth', 'role:Produksi|Super Admin|Admin|Keuangan'])->prefix('delivery-notes')->name('delivery_notes.')->group(function () {
+    Route::get('/', [DeliveryNoteController::class, 'index'])->name('index');
+    Route::get('/create', [DeliveryNoteController::class, 'create'])->name('create');
+    Route::post('/', [DeliveryNoteController::class, 'store'])->name('store');
+    Route::get('{deliveryNote}', [DeliveryNoteController::class, 'show'])->name('show');
+    Route::get('{deliveryNote}/pdf', [DeliveryNoteController::class, 'pdf'])->name('pdf');
 });
 
 // =========================
@@ -269,6 +273,19 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 // Produk Project untuk Surat Jalan
 // =========================
 Route::get('/projects/{project}/products', [DeliveryNoteController::class, 'getProjectProducts']);
+
+// =========================
+// Laporan Marketing Shares
+// =========================
+Route::middleware('auth')->prefix('laporan')->name('laporan.')->group(function () {
+    Route::get('/marketing-shares', [\App\Http\Controllers\FinanceReportController::class, 'marketingShares'])
+        ->name('marketing-shares');
+});
+
+Route::middleware(['auth', 'role:marketing'])->group(function () {
+    Route::get('/marketing/dashboard', [MarketingDashboardController::class, 'index'])
+        ->name('marketing.dashboard');
+});
 
 // =========================
 // Auth scaffolding

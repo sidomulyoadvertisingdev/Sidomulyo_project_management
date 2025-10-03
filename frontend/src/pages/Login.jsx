@@ -1,55 +1,81 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import illustration from "../assets/illustrations/login1.png";
 
 export default function Login() {
   const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    // setelah login sukses → redirect ke dashboard
-    navigate("/");
+    setError(null);
+    setLoading(true);
+
+    try {
+      const res = await axios.post("http://127.0.0.1:8000/api/login", {
+        email,
+        password,
+      });
+
+      // Simpan token & data user ke localStorage
+      localStorage.setItem("token", res.data.token);
+      localStorage.setItem("user", JSON.stringify(res.data.user));
+
+      // Redirect ke Dashboard
+      navigate("/");
+    } catch (err) {
+      console.error("Login error:", err);
+      setError("Email atau password salah!");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="login-gradient min-h-screen flex items-center justify-center p-4">
-      <div className="w-full max-w-sm mx-auto">
-        {/* Logo */}
-        <div className="text-center mb-12 floating-animation">
-          <div className="w-20 h-20 mx-auto mb-4 glass-effect rounded-2xl flex items-center justify-center">
-            <svg className="w-10 h-10 text-white" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
-            </svg>
-          </div>
-        </div>
+    <div className="min-h-screen flex flex-col items-center justify-center px-6 py-8 text-center bg-gradient-to-b from-blue-400 via-blue-300 to-blue-500">
+      <img
+        src={illustration}
+        alt="Login"
+        className="max-w-[200px] w-full mb-8 drop-shadow-lg"
+      />
 
-        {/* Login Card */}
-        <div className="glass-effect rounded-3xl p-8 shadow-2xl">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-white mb-2">Welcome back!</h1>
-            <p className="text-white/70 text-sm">Sign in to continue</p>
-          </div>
+      <form onSubmit={handleLogin} className="w-full max-w-xs space-y-4">
+        {error && (
+          <p className="text-red-500 text-sm font-medium bg-red-100 py-2 px-3 rounded-lg">
+            {error}
+          </p>
+        )}
 
-          <form onSubmit={handleLogin} className="space-y-6">
-            <input
-              type="text"
-              placeholder="Username"
-              className="input-field w-full px-4 py-4 rounded-2xl border-0 focus:outline-none focus:ring-2 focus:ring-white/30"
-              required
-            />
-            <input
-              type="password"
-              placeholder="Password"
-              className="input-field w-full px-4 py-4 rounded-2xl border-0 focus:outline-none focus:ring-2 focus:ring-white/30"
-              required
-            />
-            <button
-              type="submit"
-              className="login-btn gradient-button w-full py-4 rounded-2xl text-white font-semibold text-lg shadow-lg"
-            >
-              Login
-            </button>
-          </form>
-        </div>
-      </div>
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Masukan alamat email anda"
+          className="w-full px-4 py-3 rounded-xl border border-blue-400 bg-white text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          required
+        />
+
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Masukan password anda"
+          className="w-full px-4 py-3 rounded-xl border border-blue-400 bg-white text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          required
+        />
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full py-3 rounded-xl bg-blue-600 text-white font-semibold shadow-md hover:bg-blue-700 transition disabled:opacity-50"
+        >
+          {loading ? "Loading..." : "Login"}
+        </button>
+      </form>
     </div>
   );
 }

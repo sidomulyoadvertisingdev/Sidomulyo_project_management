@@ -96,14 +96,16 @@
                 </div>
             @endif
 
-            {{-- Surat Jalan --}}
-            <a href="{{ route('delivery_notes.index') }}" 
-               class="flex items-center p-2 rounded 
-                      {{ request()->routeIs('delivery_notes.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
-                      hover:bg-gray-100 dark:hover:bg-gray-700">
-                <span class="material-icons">local_shipping</span>
-                <span class="ml-3" x-show="sidebarOpen" x-cloak>Surat Jalan</span>
-            </a>
+            {{-- Surat Jalan (hanya Admin, Super Admin, Produksi) --}}
+            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->hasRole('Admin') || Auth::user()->hasRole('Produksi'))
+                <a href="{{ route('delivery_notes.index') }}" 
+                   class="flex items-center p-2 rounded 
+                          {{ request()->routeIs('delivery_notes.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
+                          hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <span class="material-icons">local_shipping</span>
+                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Surat Jalan</span>
+                </a>
+            @endif
 
             {{-- Keuangan --}}
             @if(Auth::user()->hasRole('Super Admin') || Auth::user()->canany(['view_buku_besar','view_neraca_saldo','view_laba_rugi','view_neraca','view_arus_kas']))

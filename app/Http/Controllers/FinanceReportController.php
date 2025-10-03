@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Invoice;
 use App\Models\Expense;
+use App\Models\MarketingShare;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Collection;
+use Carbon\Carbon;
 
 class FinanceReportController extends Controller
 {
@@ -16,29 +18,39 @@ class FinanceReportController extends Controller
      */
     public function index(Request $request)
     {
-        $from = $request->get('from', now()->startOfMonth()->toDateString());
-        $to   = $request->get('to', now()->endOfMonth()->toDateString());
+        $from   = $request->get('from', now()->startOfMonth()->toDateString());
+        $to     = $request->get('to', now()->endOfMonth()->toDateString());
+        $fromDt = Carbon::parse($from)->startOfDay();
+        $toDt   = Carbon::parse($to)->endOfDay();
 
-        // ✅ Pemasukan = total invoice paid
+        // ✅ Pemasukan
         $income = Invoice::where('status', 'paid')
-            ->whereBetween('updated_at', [$from, $to])
+            ->whereBetween('updated_at', [$fromDt, $toDt])
             ->sum('amount');
 
-        // ✅ Pengeluaran = total expense approved
-        $expenses = Expense::where('status', 'approved')
-            ->whereBetween('approved_at', [$from, $to])
+        // ✅ Pengeluaran Operasional
+        $operationalExpenses = Expense::where('status', 'approved')
+            ->whereBetween('approved_at', [$fromDt, $toDt])
             ->sum('amount');
 
-        // Laba kotor & bersih
+        // ✅ Pengeluaran Marketing (komisi dibayar)
+        $marketingExpenses = MarketingShare::where('status', 'paid')
+            ->whereBetween('updated_at', [$fromDt, $toDt])
+            ->sum('amount');
+
+        // ✅ Total Pengeluaran
+        $expensesTotal = $operationalExpenses + $marketingExpenses;
+
+        // ✅ Laba
         $grossProfit = $income;
-        $netProfit   = $income - $expenses;
+        $netProfit   = $income - $expensesTotal;
 
-        // ✅ Tambahan: data per project untuk grafik
-        $projects = \App\Models\Project::withSum(['invoices' => function ($q) use ($from, $to) {
-                $q->where('status', 'paid')->whereBetween('updated_at', [$from, $to]);
+        // ✅ Data per project
+        $projects = \App\Models\Project::withSum(['invoices' => function ($q) use ($fromDt, $toDt) {
+                $q->where('status', 'paid')->whereBetween('updated_at', [$fromDt, $toDt]);
             }], 'amount')
-            ->withSum(['expenses' => function ($q) use ($from, $to) {
-                $q->where('status', 'approved')->whereBetween('approved_at', [$from, $to]);
+            ->withSum(['expenses' => function ($q) use ($fromDt, $toDt) {
+                $q->where('status', 'approved')->whereBetween('approved_at', [$fromDt, $toDt]);
             }], 'amount')
             ->get();
 
@@ -49,21 +61,23 @@ class FinanceReportController extends Controller
         // Export PDF
         if ($request->get('export') === 'pdf') {
             $pdf = Pdf::loadView('keuangan.index', compact(
-                'from','to','income','expenses','grossProfit','netProfit',
-                'labels','incomeData','expenseData'
+                'from','to','income','operationalExpenses','marketingExpenses','expensesTotal',
+                'grossProfit','netProfit','labels','incomeData','expenseData'
             ))->setPaper('A4', 'portrait');
             return $pdf->download("finance_report_{$from}_to_{$to}.pdf");
         }
 
         // Export CSV
         if ($request->get('export') === 'csv') {
-            $data = new Collection([[
-                'From'       => $from,
-                'To'         => $to,
-                'Pemasukan'  => $income,
-                'Pengeluaran'=> $expenses,
-                'Laba Kotor' => $grossProfit,
-                'Laba Bersih'=> $netProfit,
+            $data = new Collection([[ 
+                'From' => $from,
+                'To'   => $to,
+                'Pemasukan'            => $income,
+                'Pengeluaran Operasional' => $operationalExpenses,
+                'Pengeluaran Marketing'   => $marketingExpenses,
+                'Total Pengeluaran'       => $expensesTotal,
+                'Laba Kotor'           => $grossProfit,
+                'Laba Bersih'          => $netProfit,
             ]]);
 
             return Excel::download(new class($data) implements \Maatwebsite\Excel\Concerns\FromCollection {
@@ -73,46 +87,53 @@ class FinanceReportController extends Controller
             }, "finance_report_{$from}_to_{$to}.csv");
         }
 
-        // ✅ Tampilkan view dengan data tambahan grafik
         return view('keuangan.index', compact(
-            'from','to','income','expenses','grossProfit','netProfit',
-            'labels','incomeData','expenseData'
+            'from','to','income','operationalExpenses','marketingExpenses','expensesTotal',
+            'grossProfit','netProfit','labels','incomeData','expenseData'
         ));
     }
 
     /**
-     * Buku Besar
+     * 📘 Buku Besar
      */
     public function ledger(Request $request)
     {
-        $from = $request->get('from', now()->startOfMonth()->toDateString());
-        $to   = $request->get('to', now()->endOfMonth()->toDateString());
+        $from   = $request->get('from', now()->startOfMonth()->toDateString());
+        $to     = $request->get('to', now()->endOfMonth()->toDateString());
+        $fromDt = Carbon::parse($from)->startOfDay();
+        $toDt   = Carbon::parse($to)->endOfDay();
 
         $invoices = Invoice::where('status', 'paid')
-            ->whereBetween('updated_at', [$from, $to])
+            ->whereBetween('updated_at', [$fromDt, $toDt])
             ->get();
 
         $expenses = Expense::where('status', 'approved')
-            ->whereBetween('approved_at', [$from, $to])
+            ->whereBetween('approved_at', [$fromDt, $toDt])
             ->get();
 
-        return view('keuangan.buku-besar', compact('from','to','invoices','expenses'));
+        $marketingShares = MarketingShare::whereBetween('updated_at', [$fromDt, $toDt])->get();
+
+        return view('keuangan.buku-besar', compact(
+            'from','to','invoices','expenses','marketingShares'
+        ));
     }
 
     /**
-     * Neraca Saldo
+     * 📊 Neraca Saldo
      */
     public function trialBalance(Request $request)
     {
-        $from = $request->get('from', now()->startOfMonth()->toDateString());
-        $to   = $request->get('to', now()->endOfMonth()->toDateString());
+        $from   = $request->get('from', now()->startOfMonth()->toDateString());
+        $to     = $request->get('to', now()->endOfMonth()->toDateString());
+        $fromDt = Carbon::parse($from)->startOfDay();
+        $toDt   = Carbon::parse($to)->endOfDay();
 
         $invoices = Invoice::where('status', 'paid')
-            ->whereBetween('updated_at', [$from, $to])
+            ->whereBetween('updated_at', [$fromDt, $toDt])
             ->get();
 
         $expenses = Expense::where('status', 'approved')
-            ->whereBetween('approved_at', [$from, $to])
+            ->whereBetween('approved_at', [$fromDt, $toDt])
             ->get();
 
         $totalDebit  = $expenses->sum('amount');
@@ -124,130 +145,169 @@ class FinanceReportController extends Controller
     }
 
     /**
-     * Laba Rugi
+     * 📈 Laba Rugi
      */
     public function incomeStatement(Request $request)
     {
-        $from = $request->get('from', now()->startOfMonth()->toDateString());
-        $to   = $request->get('to', now()->endOfMonth()->toDateString());
+        $from   = $request->get('from', now()->startOfMonth()->toDateString());
+        $to     = $request->get('to', now()->endOfMonth()->toDateString());
+        $fromDt = Carbon::parse($from)->startOfDay();
+        $toDt   = Carbon::parse($to)->endOfDay();
 
         $income = Invoice::where('status', 'paid')
-            ->whereBetween('updated_at', [$from, $to])
+            ->whereBetween('updated_at', [$fromDt, $toDt])
             ->sum('amount');
 
-        $expenses = Expense::where('status', 'approved')
-            ->whereBetween('approved_at', [$from, $to])
+        $operationalExpenses = Expense::where('status', 'approved')
+            ->whereBetween('approved_at', [$fromDt, $toDt])
             ->sum('amount');
 
-        $grossProfit = $income;
-        $netProfit   = $income - $expenses;
+        $marketingExpenses = MarketingShare::where('status', 'paid')
+            ->whereBetween('updated_at', [$fromDt, $toDt])
+            ->sum('amount');
+
+        $expensesTotal = $operationalExpenses + $marketingExpenses;
+        $grossProfit   = $income;
+        $netProfit     = $income - $expensesTotal;
 
         return view('keuangan.laba-rugi', compact(
-            'from', 'to', 'income', 'expenses', 'grossProfit', 'netProfit'
+            'from','to','income','operationalExpenses','marketingExpenses','expensesTotal','grossProfit','netProfit'
         ));
     }
 
     /**
-     * Neraca
+     * 📑 Neraca
      */
     public function balanceSheet(Request $request)
     {
-        $from = $request->get('from', now()->startOfMonth()->toDateString());
-        $to   = $request->get('to', now()->endOfMonth()->toDateString());
+        $from   = $request->get('from', now()->startOfMonth()->toDateString());
+        $to     = $request->get('to', now()->endOfMonth()->toDateString());
+        $fromDt = Carbon::parse($from)->startOfDay();
+        $toDt   = Carbon::parse($to)->endOfDay();
 
         $assets = Invoice::where('status', 'paid')
-            ->whereBetween('updated_at', [$from, $to])
+            ->whereBetween('updated_at', [$fromDt, $toDt])
             ->sum('amount');
 
-        $liabilities = Expense::where('status', 'approved')
-            ->whereBetween('approved_at', [$from, $to])
+        $operationalExpenses = Expense::where('status', 'approved')
+            ->whereBetween('approved_at', [$fromDt, $toDt])
             ->sum('amount');
 
+        $marketingExpenses = MarketingShare::where('status', 'paid')
+            ->whereBetween('updated_at', [$fromDt, $toDt])
+            ->sum('amount');
+
+        $liabilities = $operationalExpenses + $marketingExpenses;
         $equity = $assets - $liabilities;
 
         return view('keuangan.neraca', compact(
-            'from', 'to', 'assets', 'liabilities', 'equity'
+            'from','to','assets','operationalExpenses','marketingExpenses','liabilities','equity'
         ));
     }
 
     /**
-     * Arus Kas
+     * 💵 Arus Kas
      */
     public function cashFlow(Request $request)
     {
-        $from = $request->get('from', now()->startOfMonth()->toDateString());
-        $to   = $request->get('to', now()->endOfMonth()->toDateString());
+        $from   = $request->get('from', now()->startOfMonth()->toDateString());
+        $to     = $request->get('to', now()->endOfMonth()->toDateString());
+        $fromDt = Carbon::parse($from)->startOfDay();
+        $toDt   = Carbon::parse($to)->endOfDay();
 
         $cashIn = Invoice::where('status', 'paid')
-            ->whereBetween('updated_at', [$from, $to])
+            ->whereBetween('updated_at', [$fromDt, $toDt])
             ->sum('amount');
 
-        $cashOut = Expense::where('status', 'approved')
-            ->whereBetween('approved_at', [$from, $to])
+        $operationalExpenses = Expense::where('status', 'approved')
+            ->whereBetween('approved_at', [$fromDt, $toDt])
             ->sum('amount');
 
+        $marketingExpenses = MarketingShare::where('status', 'paid')
+            ->whereBetween('updated_at', [$fromDt, $toDt])
+            ->sum('amount');
+
+        $cashOut = $operationalExpenses + $marketingExpenses;
         $netCashFlow = $cashIn - $cashOut;
 
         return view('keuangan.arus-kas', compact(
-            'from', 'to', 'cashIn', 'cashOut', 'netCashFlow'
+            'from','to','cashIn','operationalExpenses','marketingExpenses','cashOut','netCashFlow'
         ));
     }
 
     /**
-     * Piutang (Receivables)
+     * 📌 Piutang
      */
     public function receivables(Request $request)
     {
-        $from = $request->get('from', now()->startOfMonth()->toDateString());
-        $to   = $request->get('to', now()->endOfMonth()->toDateString());
+        $from   = $request->get('from', now()->startOfMonth()->toDateString());
+        $to     = $request->get('to', now()->endOfMonth()->toDateString());
+        $fromDt = Carbon::parse($from)->startOfDay();
+        $toDt   = Carbon::parse($to)->endOfDay();
 
         $receivables = Invoice::with('project.client')
             ->whereIn('status', ['unpaid', 'partial', 'overdue'])
-            ->whereBetween('issue_date', [$from, $to])
+            ->whereBetween('issue_date', [$fromDt, $toDt])
             ->get();
 
         $totalReceivables = $receivables->sum(fn($invoice) => $invoice->remaining_amount);
 
-        return view('keuangan.piutang', compact('from', 'to', 'receivables', 'totalReceivables'));
+        return view('keuangan.piutang', compact('from','to','receivables','totalReceivables'));
     }
 
     /**
-     * Hutang (Payables)
+     * 📌 Hutang
      */
     public function payables(Request $request)
     {
-        $from = $request->get('from', now()->startOfMonth()->toDateString());
-        $to   = $request->get('to', now()->endOfMonth()->toDateString());
+        $from   = $request->get('from', now()->startOfMonth()->toDateString());
+        $to     = $request->get('to', now()->endOfMonth()->toDateString());
+        $fromDt = Carbon::parse($from)->startOfDay();
+        $toDt   = Carbon::parse($to)->endOfDay();
 
         $payables = Expense::with('project')
             ->where('status', 'pending')
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', [$fromDt, $toDt])
             ->get();
 
         $totalPayables = $payables->sum('amount');
 
-        return view('keuangan.hutang', compact('from', 'to', 'payables', 'totalPayables'));
+        return view('keuangan.hutang', compact('from','to','payables','totalPayables'));
     }
 
     /**
-     * ✅ Laporan Saldo Pajak
+     * 📌 Saldo Pajak
      */
     public function saldoPajak(Request $request)
     {
-        $from = $request->get('from', now()->startOfMonth()->toDateString());
-        $to   = $request->get('to', now()->endOfMonth()->toDateString());
+        $from   = $request->get('from', now()->startOfMonth()->toDateString());
+        $to     = $request->get('to', now()->endOfMonth()->toDateString());
+        $fromDt = Carbon::parse($from)->startOfDay();
+        $toDt   = Carbon::parse($to)->endOfDay();
 
         $invoices = Invoice::with('project.client')
             ->where('status', 'paid')
-            ->whereBetween('updated_at', [$from, $to])
+            ->whereBetween('updated_at', [$fromDt, $toDt])
             ->get();
 
-        $pph = $invoices->sum(fn($inv) => $inv->amount * 0.02); // 2%
-        $ppn = $invoices->sum(fn($inv) => $inv->amount * 0.11); // 11%
+        $pph = $invoices->sum(fn($inv) => $inv->amount * 0.02);
+        $ppn = $invoices->sum(fn($inv) => $inv->amount * 0.11);
 
-        return view('keuangan.saldo-pajak', compact(
-            'from', 'to', 'invoices', 'pph', 'ppn'
-        ));
+        return view('keuangan.saldo-pajak', compact('from','to','invoices','pph','ppn'));
     }
-    
+
+    /**
+     * 📌 Laporan Marketing Shares
+     */
+    public function marketingShares(Request $request)
+    {
+        $shares = MarketingShare::with(['project.client','user'])
+            ->latest()
+            ->get();
+
+        $totalPaid   = $shares->where('status','paid')->sum('amount');
+        $totalUnpaid = $shares->where('status','unpaid')->sum('amount');
+
+        return view('keuangan.marketing-shares', compact('shares','totalPaid','totalUnpaid'));
+    }
 }

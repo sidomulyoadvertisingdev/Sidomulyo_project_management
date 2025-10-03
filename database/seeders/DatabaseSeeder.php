@@ -20,13 +20,8 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
             PermissionSeeder::class,
             SuperAdminSeeder::class,
-            ClientSeeder::class,       // data client bawaan
             UserSeeder::class,         // user tambahan
-            ProjectSeeder::class,      // contoh project
-            ProductSeeder::class,      // produk dengan unit_price
-            InvoiceSeeder::class,      // contoh invoice
             ActivitySeeder::class,     // aktivitas dummy (opsional)
-            MarketingUserSeeder::class // ✅ tambahkan seeder marketing
         ]);
 
         // ✅ Pastikan permission 'view_dashboard' ada

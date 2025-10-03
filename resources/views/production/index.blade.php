@@ -78,11 +78,8 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             @foreach($productions as $production)
                 @php
-                    // total qty selesai dari progress
                     $doneQty = $production->progressUpdates->sum('ready_qty');
-                    // target qty real dari project_products
                     $targetQty = $production->project?->projectProducts->sum('quantity') ?? 1;
-                    // hitung persen progress
                     $progressPercent = min(100, round(($doneQty / $targetQty) * 100));
                 @endphp
 
@@ -123,21 +120,18 @@
 
                     {{-- Tombol Aksi --}}
                     <div class="flex flex-wrap gap-2">
-                        {{-- Detail --}}
                         <button type="button"
                                 @click="openDetail = true; detailId = {{ $production->id }}"
                                 class="flex-1 px-3 py-2 bg-blue-500 text-white text-xs rounded hover:bg-blue-600 text-center">
                             🔍 Detail
                         </button>
 
-                        {{-- Progress --}}
                         <button type="button"
                                 @click="openProgress = true; productionId = {{ $production->id }}"
                                 class="flex-1 px-3 py-2 bg-green-500 text-white text-xs rounded hover:bg-green-600 text-center">
                             📈 Progress
                         </button>
 
-                        {{-- Expense --}}
                         @if($production->project?->id)
                             <button type="button"
                                     @click="openExpense = true; projectId = {{ $production->project->id }}"
@@ -195,17 +189,20 @@
                 {{-- Kategori --}}
                 <div>
                     <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Kategori Pengeluaran</label>
-                    <select name="category" class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
+                    <select name="category" required
+                            class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
                         <option value="">- Pilih Kategori -</option>
-                        <option value="Mobilitas">Mobilitas</option>
-                        <option value="Produksi">Produksi</option>
+                        @foreach($categories ?? ['Produksi','Marketing Share','Operasional','Lainnya'] as $cat)
+                            <option value="{{ $cat }}">{{ $cat }}</option>
+                        @endforeach
                     </select>
                 </div>
 
                 {{-- Sumber Dana --}}
                 <div>
                     <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Sumber Dana</label>
-                    <select name="fund_source" class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
+                    <select name="fund_source" required
+                            class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
                         <option value="">- Pilih Sumber Dana -</option>
                         <option value="Talangan Pribadi">Talangan Pribadi</option>
                         <option value="Pinjam SM">Pinjam SM</option>
@@ -223,11 +220,11 @@
                 {{-- Jumlah --}}
                 <div>
                     <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Jumlah</label>
-                    <input type="number" name="amount" required
+                    <input type="number" name="amount" required min="0"
                            class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
                 </div>
 
-                {{-- Bukti --}}
+                {{-- Bukti (optional) --}}
                 <div>
                     <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Bukti Pembelanjaan</label>
                     <input type="file" name="receipt" accept="image/*,application/pdf"
@@ -271,7 +268,6 @@
                   class="p-6 space-y-4">
                 @csrf
 
-                {{-- Judul Progress --}}
                 <div>
                     <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Judul Progress</label>
                     <input type="text" name="title" required
@@ -279,7 +275,6 @@
                            class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
                 </div>
 
-                {{-- Status Progress --}}
                 <div>
                     <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Status</label>
                     <select name="status" required
@@ -290,28 +285,24 @@
                     </select>
                 </div>
 
-                {{-- Jumlah Selesai --}}
                 <div>
                     <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Jumlah Selesai (pcs)</label>
                     <input type="number" name="ready_qty" min="0" required
                            class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
                 </div>
 
-                {{-- Catatan --}}
                 <div>
                     <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Catatan</label>
                     <textarea name="note" rows="3"
                               class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white"></textarea>
                 </div>
 
-                {{-- Foto --}}
                 <div>
                     <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Upload Foto</label>
                     <input type="file" name="photo" accept="image/*"
                            class="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:text-white">
                 </div>
 
-                {{-- Tombol --}}
                 <div class="flex justify-end gap-2 pt-4 border-t dark:border-gray-600">
                     <button type="button"
                             @click="openProgress = false; productionId = null"

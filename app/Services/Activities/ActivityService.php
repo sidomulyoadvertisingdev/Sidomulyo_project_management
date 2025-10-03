@@ -25,11 +25,23 @@ class ActivityService
     }
 
     /**
-     * Ambil semua aktivitas terbaru.
+     * Ambil semua aktivitas terbaru (untuk Admin).
      */
     public static function getAllActivities(int $limit = 10): Collection
     {
         return Activity::latest('created_at')
+            ->take($limit)
+            ->get();
+    }
+
+    /**
+     * Ambil aktivitas berdasarkan user_id.
+     * (untuk Marketing/Staff → hanya lihat aktivitasnya sendiri)
+     */
+    public static function getUserActivities(int $userId, int $limit = 10): Collection
+    {
+        return Activity::where('user_id', $userId)
+            ->latest('created_at')
             ->take($limit)
             ->get();
     }

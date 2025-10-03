@@ -12,7 +12,7 @@
         {{-- Project --}}
         <div>
             <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Project</label>
-            <select name="project_id" 
+            <select name="project_id" required
                 class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none dark:bg-gray-700 dark:text-white">
                 <option value="">- Pilih Project -</option>
                 @foreach($projects as $project)
@@ -24,19 +24,20 @@
         {{-- Kategori Pengeluaran --}}
         <div>
             <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Kategori Pengeluaran</label>
-            <select name="category" id="category"
+            <select name="category" id="category" required
                 class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none dark:bg-gray-700 dark:text-white"
                 onchange="toggleBukti()">
                 <option value="">- Pilih Kategori -</option>
-                <option value="Mobilitas">Mobilitas</option>
-                <option value="Produksi">Produksi</option>
+                @foreach($categories as $cat)
+                    <option value="{{ $cat }}">{{ $cat }}</option>
+                @endforeach
             </select>
         </div>
 
         {{-- Sumber Dana --}}
         <div>
             <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Sumber Dana</label>
-            <select name="fund_source"
+            <select name="fund_source" required
                 class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none dark:bg-gray-700 dark:text-white">
                 <option value="">- Pilih Sumber Dana -</option>
                 <option value="Talangan Pribadi">Talangan Pribadi</option>
@@ -55,11 +56,11 @@
         {{-- Jumlah --}}
         <div>
             <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Jumlah</label>
-            <input type="number" name="amount" required
+            <input type="number" name="amount" required min="0"
                 class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none dark:bg-gray-700 dark:text-white">
         </div>
 
-        {{-- Bukti Pembelanjaan (hanya tampil jika kategori Mobilitas) --}}
+        {{-- Bukti Pembelanjaan (muncul jika kategori Produksi atau Mobilitas) --}}
         <div id="bukti-container" class="hidden">
             <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Bukti Pembelanjaan</label>
             <input type="file" name="receipt" accept="image/*,application/pdf"
@@ -87,7 +88,7 @@
     function toggleBukti() {
         const category = document.getElementById('category').value;
         const buktiContainer = document.getElementById('bukti-container');
-        if (category === 'Mobilitas') {
+        if (category === 'Produksi' || category === 'Mobilitas') {
             buktiContainer.classList.remove('hidden');
         } else {
             buktiContainer.classList.add('hidden');

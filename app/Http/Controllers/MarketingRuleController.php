@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\MarketingRule;
 use App\Models\User;
 use Illuminate\Http\Request;
+use App\Enums\RoleEnum; // ✅ import enum
 
 class MarketingRuleController extends Controller
 {
@@ -27,7 +28,7 @@ class MarketingRuleController extends Controller
      */
     public function create()
     {
-        $users = User::where('role', 'marketing')->get();
+        $users = User::role(RoleEnum::MARKETING)->get(); // ✅ pakai enum
         return view('marketing.rules.create', compact('users'));
     }
 
@@ -52,7 +53,7 @@ class MarketingRuleController extends Controller
      */
     public function edit(MarketingRule $rule)
     {
-        $users = User::where('role', 'marketing')->get();
+        $users = User::role(RoleEnum::MARKETING)->get(); // ✅ pakai enum
         return view('marketing.rules.edit', compact('rule', 'users'));
     }
 

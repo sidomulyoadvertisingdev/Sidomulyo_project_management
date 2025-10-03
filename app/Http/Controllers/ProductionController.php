@@ -8,6 +8,7 @@ use App\Models\Project;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Services\MarketingShareService;
+use App\Enums\RoleEnum;
 
 class ProductionController extends Controller
 {
@@ -18,17 +19,22 @@ class ProductionController extends Controller
     }
 
     /**
-     * 📌 List produksi (hanya milik user terkait)
+     * 📌 List produksi
      */
     public function index(Request $request)
     {
-        $userId = Auth::id();
+        $user = Auth::user();
 
-        $query = Production::with(['project.client'])
-            ->whereHas('project', function ($q) use ($userId) {
+        $query = Production::with(['project.client']);
+
+        // ✅ Jika role PRODUKSI → bisa lihat semua produksi
+        if (!$user->hasRole(RoleEnum::PRODUKSI) && !$user->hasAnyRole([RoleEnum::SUPER_ADMIN, RoleEnum::ADMIN])) {
+            $userId = $user->id;
+            $query->whereHas('project', function ($q) use ($userId) {
                 $q->where('user_id', $userId)
                   ->orWhere('target_user_id', $userId);
             });
+        }
 
         // 🔍 Filter status
         if ($request->has('status') && in_array($request->status, ['pending', 'progress', 'done'])) {
@@ -44,7 +50,10 @@ class ProductionController extends Controller
 
         $productions = $query->latest()->paginate(10);
 
-        return view('production.index', compact('productions'));
+        // 📌 Daftar kategori pengeluaran untuk modal Expense
+        $categories = ['Produksi', 'Mobilitas', 'Marketing Share', 'Operasional', 'Lainnya'];
+
+        return view('production.index', compact('productions', 'categories'));
     }
 
     /**
@@ -136,15 +145,21 @@ class ProductionController extends Controller
     }
 
     /**
-     * 🔒 Batasi akses berdasarkan project.user_id & project.target_user_id
+     * 🔒 Batasi akses berdasarkan role & project
      */
     private function authorizeAccess(Production $production)
     {
-        $userId = Auth::id();
+        $user = Auth::user();
 
+        // ✅ Jika role PRODUKSI / SUPER_ADMIN / ADMIN → full akses
+        if ($user->hasAnyRole([RoleEnum::PRODUKSI, RoleEnum::SUPER_ADMIN, RoleEnum::ADMIN])) {
+            return true;
+        }
+
+        // 🔒 Kalau user biasa → hanya bisa akses produksinya sendiri
         if (
-            $production->project->user_id !== $userId &&
-            $production->project->target_user_id !== $userId
+            $production->project->user_id !== $user->id &&
+            $production->project->target_user_id !== $user->id
         ) {
             abort(403, 'Anda tidak memiliki akses ke produksi ini.');
         }
