@@ -23,6 +23,7 @@ class Project extends Model
         'end_date',
         'accepted_by',
         'accepted_at',
+        'po_file', // ✅ tambahkan supaya bisa simpan file PO tunggal (legacy support)
     ];
 
     protected $casts = [
@@ -93,10 +94,16 @@ class Project extends Model
         return $this->hasMany(DeliveryNote::class);
     }
 
-    // 🔗 Relasi ke Production ✅ FIX
+    // 🔗 Relasi ke Production
     public function productions()
     {
         return $this->hasMany(Production::class, 'project_id', 'id');
+    }
+
+    // ✅ Relasi ke banyak PO (ProjectPo model)
+    public function pos()
+    {
+        return $this->hasMany(ProjectPo::class);
     }
 
     // ✅ Cek apakah semua invoice sudah lunas

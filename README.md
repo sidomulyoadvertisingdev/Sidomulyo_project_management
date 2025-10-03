@@ -1,4 +1,4 @@
-# Pemburu Cuan v0.1 Pre-Alpha 🧪
+# Pemburu Cuan v0.5 Pre-Alpha 🧪
 Awal masih proof konsep — aplikasi manajemen dan tracking keuangan.
 
 ---

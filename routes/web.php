@@ -76,9 +76,12 @@ Route::middleware('auth')->prefix('projects')->name('projects.')->group(function
     Route::post('{id}/restore', [ProjectController::class, 'restore'])->middleware('can:delete_project')->name('restore');
     Route::delete('{id}/force-delete', [ProjectController::class, 'forceDelete'])->middleware('can:delete_project')->name('forceDelete');
 
-    // Export PDF
-    Route::get('{id}/pdf', [ProjectController::class, 'exportPdf'])->middleware('can:export_project_pdf')->name('pdf');
-    Route::get('{id}/export-pdf', [ProjectController::class, 'exportPdf'])->middleware('can:export_project_pdf')->name('exportPdf');
+    // ✅ Export PDF (bisa semua user login)
+    Route::get('{id}/pdf', [ProjectController::class, 'exportPdf'])->name('pdf');
+    Route::get('{id}/export-pdf', [ProjectController::class, 'exportPdf'])->name('exportPdf');
+
+    // ✅ Upload PO (bisa semua user login)
+    Route::post('{id}/upload-po', [ProjectController::class, 'uploadPo'])->name('uploadPo');
 
     // Negosiasi
     Route::get('{id}/negosiasi', [ProjectController::class, 'negosiasi'])->middleware('can:negosiasi_project')->name('negosiasi');

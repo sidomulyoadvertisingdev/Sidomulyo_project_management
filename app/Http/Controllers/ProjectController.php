@@ -8,8 +8,10 @@ use App\Models\User;
 use App\Models\Invoice;
 use App\Models\Product;
 use App\Models\ProjectNegotiation;
+use App\Models\ProjectPo; // ✅ tambahan
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Services\Activities\ActivityService;
 
@@ -21,15 +23,12 @@ class ProjectController extends Controller
         $this->middleware('permission:create_project')->only(['create','store']);
         $this->middleware('permission:edit_project')->only(['edit','update']);
         $this->middleware('permission:delete_project')->only(['destroy','restore','forceDelete']);
-        $this->middleware('permission:export_po')->only(['exportPdf']);
         $this->middleware('permission:send_project')->only(['send']);
         $this->middleware('permission:back_project')->only(['back']);
         $this->middleware('permission:negosiasi_project')->only(['negosiasi','storeNegosiasi']);
+        // 🚀 Export PDF bisa dilakukan siapapun
     }
 
-    /**
-     * List project (hanya project milik user atau target user)
-     */
     public function index(Request $request)
     {
         $query = Project::with(['client', 'owner', 'targetUser', 'products', 'projectProducts.product'])
@@ -126,7 +125,6 @@ class ProjectController extends Controller
 
             $project->update(['offer' => $grandTotal]);
 
-            // 🔔 Tambah aktivitas
             ActivityService::add('project_created', $project->name, $project, auth()->id());
         });
 
@@ -214,7 +212,6 @@ class ProjectController extends Controller
 
             $project->update(['offer' => $grandTotal]);
 
-            // 🔔 Tambah aktivitas
             ActivityService::add('project_updated', $project->name, $project, auth()->id());
         });
 
@@ -361,11 +358,49 @@ class ProjectController extends Controller
 
     public function exportPdf($id)
     {
-        $project = Project::with(['client', 'products', 'projectProducts.product'])->findOrFail($id);
+        $project = Project::with(['client', 'products', 'projectProducts.product', 'owner'])
+            ->findOrFail($id);
+
+        if ($project->status === 'pengajuan') {
+            $pdf = Pdf::loadView('pdf.surat-penawaran', compact('project'))
+                ->setPaper('A4', 'portrait');
+            return $pdf->stream("Surat_Penawaran_{$project->id}.pdf");
+        } elseif ($project->status === 'deal') {
+            $invoice = Invoice::where('project_id', $project->id)->latest()->first();
+
+            $pdf = Pdf::loadView('pdf.invoice-po', [
+                'project' => $project,
+                'invoice' => $invoice,
+                'type'    => 'po',
+            ])->setPaper('A4', 'portrait');
+
+            return $pdf->stream("Purchase_Order_{$project->id}.pdf");
+        }
+
+        return redirect()->back()->with('error', 'Export PDF hanya tersedia untuk status pengajuan atau deal.');
+    }
+
+    public function uploadPo(Request $request, $id)
+    {
+        $project = Project::findOrFail($id);
         $this->authorizeProject($project);
 
-        $pdf = Pdf::loadView('pdf.project-detail', compact('project'));
-        return $pdf->download("project_{$project->id}.pdf");
+        $request->validate([
+            'po_file' => 'required|file|mimes:pdf,jpg,jpeg,png|max:4096',
+        ]);
+
+        $path = $request->file('po_file')->store('po_files', 'public');
+
+        ProjectPo::create([
+            'project_id'    => $project->id,
+            'file_path'     => $path,
+            'original_name' => $request->file('po_file')->getClientOriginalName(),
+        ]);
+
+        ActivityService::add('project_upload_po', $project->name, $project, auth()->id());
+
+        return redirect()->route('projects.show', $project->id)
+            ->with('success', 'File PO berhasil diupload.');
     }
 
     public function negosiasi($id)
@@ -412,7 +447,7 @@ class ProjectController extends Controller
     {
         $this->authorizeProject($project);
 
-        $project->load('products', 'projectProducts.product', 'negotiations.user', 'acceptedBy', 'targetUser');
+        $project->load('products', 'projectProducts.product', 'negotiations.user', 'acceptedBy', 'targetUser', 'pos');
         return view('projects.show', compact('project'));
     }
 
@@ -429,9 +464,6 @@ class ProjectController extends Controller
             ->with('success', 'Project berhasil dibatalkan.');
     }
 
-    /**
-     * 🔎 API untuk ambil produk project + sisa jumlah
-     */
     public function items(Project $project)
     {
         $this->authorizeProject($project);
@@ -454,14 +486,16 @@ class ProjectController extends Controller
         return response()->json($items);
     }
 
-    /**
-     * 🔒 Helper otorisasi project berdasarkan user_id atau target_user_id
-     */
     private function authorizeProject(Project $project)
     {
-        if ($project->user_id !== auth()->id() && $project->target_user_id !== auth()->id()) {
-            abort(403, 'Anda tidak berhak mengakses project ini.');
+        if ($project->user_id === auth()->id() || $project->target_user_id === auth()->id()) {
+            return true;
         }
+
+        if (auth()->user()->can('view_project')) {
+            return true;
+        }
+
+        abort(403, 'Anda tidak berhak mengakses project ini.');
     }
-    
 }
