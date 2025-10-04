@@ -62,23 +62,66 @@
         </tr>
     </table>
 
-    {{-- Daftar Barang --}}
+    {{-- ============================= --}}
+    {{-- Daftar Barang Dikirim --}}
+    {{-- ============================= --}}
+    <h4 style="margin-top:15px;">Barang Dikirim</h4>
     <table class="items-table">
         <thead>
             <tr>
                 <th width="8%">No</th>
                 <th>Nama Barang</th>
-                <th width="15%">Qty</th>
+                <th width="15%">Qty Dikirim</th>
             </tr>
         </thead>
         <tbody>
-            @foreach($deliveryNote->items as $i => $item)
+            @forelse($deliveryNote->items as $i => $item)
                 <tr>
                     <td style="text-align: center;">{{ $i+1 }}</td>
-                    <td>{{ $item['name'] }}</td>
-                    <td style="text-align: center;">{{ $item['qty'] }}</td>
+                    <td>{{ $item->product->name ?? '-' }}</td>
+                    <td style="text-align: center;">{{ $item->qty }}</td>
                 </tr>
-            @endforeach
+            @empty
+                <tr>
+                    <td colspan="3" style="text-align:center;">Tidak ada data barang dikirim.</td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    {{-- ============================= --}}
+    {{-- Daftar Pemesanan Produk --}}
+    {{-- ============================= --}}
+    <h4 style="margin-top:25px;">Detail Pemesanan Produk</h4>
+    <table class="items-table">
+        <thead>
+            <tr>
+                <th width="8%">No</th>
+                <th>Nama Produk</th>
+                <th width="10%">Qty Pesan</th>
+                <th width="10%">Sudah Dikirim</th>
+                <th width="10%">Sisa</th>
+            </tr>
+        </thead>
+        <tbody>
+            @php $projectProducts = $deliveryNote->project->projectProducts ?? collect(); @endphp
+            @forelse($projectProducts as $i => $pp)
+                @php
+                    $delivered = $pp->deliveryNoteItems()->sum('qty');
+                    $remaining = max(0, $pp->quantity - $delivered);
+                @endphp
+                <tr>
+                    <td style="text-align: center;">{{ $i+1 }}</td>
+                    <td>{{ $pp->product->name ?? '-' }}</td>
+                    <td style="text-align: center;">{{ $pp->quantity }}</td>
+                    <td style="text-align: center;">{{ $delivered }}</td>
+                    <td style="text-align: center;">{{ $remaining }}</td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="5" style="text-align:center;">Belum ada data pemesanan produk.</td>
+                </tr>
+            @endforelse
         </tbody>
     </table>
 

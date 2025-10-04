@@ -38,7 +38,7 @@ class DashboardController extends Controller
 
             $invoiceQuery->whereIn('project_id', $userProjects);
             $expenseQuery->whereIn('project_id', $userProjects);
-            $shareQuery->where('user_id', $user->id);
+            $shareQuery->where('user_id', $user->id); // hanya komisi miliknya
             $projectQuery->where('user_id', $user->id);
         }
 
@@ -141,10 +141,20 @@ class DashboardController extends Controller
             ->sortByDesc('omset')
             ->take(5);
 
-        // 💰 Komisi Marketing
-        $komisiTotal  = (clone $shareQuery)->sum('amount');
-        $komisiPaid   = (clone $shareQuery)->where('status', 'paid')->sum('amount');
-        $komisiUnpaid = (clone $shareQuery)->where('status', 'unpaid')->sum('amount');
+        // 💰 Komisi Marketing (Super Admin lihat semua, Marketing lihat miliknya)
+        $komisiTotal = 0;
+        $komisiPaid = 0;
+        $komisiUnpaid = 0;
+
+        if ($user->hasRole(RoleEnum::SUPER_ADMIN)) {
+            $komisiTotal  = MarketingShare::sum('amount');
+            $komisiPaid   = MarketingShare::where('status', 'paid')->sum('amount');
+            $komisiUnpaid = MarketingShare::whereIn('status', ['unpaid', 'pending'])->sum('amount');
+        } elseif ($user->hasRole(RoleEnum::MARKETING)) {
+            $komisiTotal  = MarketingShare::where('user_id', $user->id)->sum('amount');
+            $komisiPaid   = MarketingShare::where('user_id', $user->id)->where('status', 'paid')->sum('amount');
+            $komisiUnpaid = MarketingShare::where('user_id', $user->id)->whereIn('status', ['unpaid', 'pending'])->sum('amount');
+        }
 
         return view('dashboard.index', compact(
             'from',

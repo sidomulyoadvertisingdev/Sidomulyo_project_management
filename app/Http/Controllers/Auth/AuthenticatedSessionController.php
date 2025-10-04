@@ -44,9 +44,6 @@ class AuthenticatedSessionController extends Controller
             return redirect()->route('keuangan.index');
         }
 
-        if ($user->hasRole(RoleEnum::MARKETING)) {
-            return redirect()->route('marketing.dashboard');
-        }
 
         // Default redirect
         return redirect()->intended(RouteServiceProvider::HOME);
