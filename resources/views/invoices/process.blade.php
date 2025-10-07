@@ -3,70 +3,193 @@
 @section('title', 'Proses Pembayaran Invoice')
 
 @section('content')
-<div class="max-w-4xl mx-auto bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-    <h1 class="text-2xl font-bold mb-6 text-gray-800 dark:text-gray-100">
-        💳 Proses Pembayaran Invoice {{ $invoice->invoice_number }}
-    </h1>
+<style>
+  body {
+      background: #fff;
+      font-family: 'Poppins', sans-serif;
+  }
+
+  .invoice-process-container {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 0 25px rgba(0, 0, 0, 0.1);
+      padding: 2.5rem;
+      max-width: 900px;
+      margin: 2rem auto;
+  }
+
+  h1 {
+      color: #000;
+      font-size: 1.8rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 2rem;
+  }
+
+  label {
+      display: block;
+      color: #000;
+      font-weight: 500;
+      margin-bottom: 0.3rem;
+      font-size: 0.95rem;
+  }
+
+  input, select, textarea {
+      width: 100%;
+      border: 1px solid #ccc;
+      border-radius: 9999px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      color: #000;
+      background: #fff;
+      transition: all 0.3s ease;
+  }
+
+  textarea {
+      border-radius: 20px;
+      resize: none;
+      height: 90px;
+  }
+
+  input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #4fc3f7;
+      box-shadow: 0 0 10px rgba(79, 195, 247, 0.5);
+  }
+
+  .form-group {
+      margin-bottom: 1.3rem;
+  }
+
+  .invoice-summary {
+      background: #f7f9fa;
+      padding: 1.2rem;
+      border-radius: 12px;
+      margin-bottom: 2rem;
+      border: 1px solid #e0e0e0;
+  }
+
+  .invoice-summary p {
+      color: #333;
+      font-size: 0.95rem;
+      margin: 0.3rem 0;
+  }
+
+  .invoice-summary strong {
+      color: #000;
+  }
+
+  .highlight {
+      font-weight: 600;
+      color: #0288d1;
+  }
+
+  .text-red {
+      color: #d32f2f;
+  }
+
+  .checkbox {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0.3rem 0;
+  }
+
+  button {
+      background: #4fc3f7;
+      color: #fff;
+      font-weight: 600;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 9999px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+  }
+
+  button:hover {
+      background: #03a9f4;
+      transform: scale(1.05);
+      box-shadow: 0 0 15px rgba(3, 169, 244, 0.6);
+  }
+
+  .btn-back {
+      background: #ccc;
+      color: #000;
+      border-radius: 9999px;
+      padding: 10px 22px;
+      text-decoration: none;
+      font-weight: 600;
+      transition: all 0.3s ease;
+  }
+
+  .btn-back:hover {
+      background: #b0bec5;
+  }
+
+  .action-buttons {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 1.8rem;
+  }
+</style>
+
+<div class="invoice-process-container">
+    <h1>💳 Proses Pembayaran Invoice {{ $invoice->invoice_number }}</h1>
 
     @php
-        $pph = $invoice->amount * 0.02; // PPh 23
-        $ppn = $invoice->amount * 0.11; // PPN 11%
+        $pph = $invoice->amount * 0.02;
+        $ppn = $invoice->amount * 0.11;
     @endphp
 
-    {{-- Info singkat invoice --}}
-    <div class="mb-6 space-y-1">
+    {{-- Ringkasan Invoice --}}
+    <div class="invoice-summary">
         <p><strong>Project:</strong> {{ $invoice->project->name ?? '-' }}</p>
         <p><strong>Client:</strong> {{ $invoice->project->client->name ?? '-' }}</p>
-
         <p><strong>Nilai Tagihan (Sebelum Pajak):</strong> Rp {{ number_format($invoice->amount, 0, ',', '.') }}</p>
 
-        {{-- Checkbox Pajak --}}
-        <div class="flex items-center gap-2">
-            <input type="checkbox" id="exclude_pph" class="h-4 w-4">
-            <label for="exclude_pph" class="text-sm text-gray-700 dark:text-gray-200">
-                Abaikan PPh 23 (2%)
-            </label>
-        </div>
-        <div class="flex items-center gap-2">
-            <input type="checkbox" id="exclude_ppn" class="h-4 w-4">
-            <label for="exclude_ppn" class="text-sm text-gray-700 dark:text-gray-200">
-                Abaikan PPN (11%)
-            </label>
+        <div class="checkbox">
+            <input type="checkbox" id="exclude_pph">
+            <label for="exclude_pph">Abaikan PPh 23 (2%)</label>
         </div>
 
-        <p><strong>PPh 23 (2%):</strong> <span id="pph_text">-Rp {{ number_format($pph, 0, ',', '.') }}</span></p>
-        <p><strong>PPN (11%):</strong> <span id="ppn_text">+Rp {{ number_format($ppn, 0, ',', '.') }}</span></p>
+        <div class="checkbox">
+            <input type="checkbox" id="exclude_ppn">
+            <label for="exclude_ppn">Abaikan PPN (11%)</label>
+        </div>
+
+        <p><strong>PPh 23 (2%):</strong> <span id="pph_text" class="text-red">-Rp {{ number_format($pph, 0, ',', '.') }}</span></p>
+        <p><strong>PPN (11%):</strong> <span id="ppn_text" class="highlight">+Rp {{ number_format($ppn, 0, ',', '.') }}</span></p>
         <p><strong>Total Setelah Pajak:</strong> 
-            <span id="total_text" class="font-bold text-blue-600">
+            <span id="total_text" class="highlight">
                 Rp {{ number_format($invoice->amount - $pph + $ppn, 0, ',', '.') }}
             </span>
         </p>
 
         <p><strong>Sudah Dibayar:</strong> Rp {{ number_format($invoice->amount_paid, 0, ',', '.') }}</p>
         <p><strong>Sisa:</strong> 
-            <span id="sisa_text" class="text-red-600 font-bold">
+            <span id="sisa_text" class="text-red font-bold">
                 Rp {{ number_format(($invoice->amount - $pph + $ppn) - $invoice->amount_paid, 0, ',', '.') }}
             </span>
         </p>
     </div>
 
-    {{-- Form konfirmasi pembayaran --}}
-    <form action="{{ route('invoices.recordPayment', $invoice->id) }}" method="POST" 
-          class="space-y-4 bg-gray-100 dark:bg-gray-700 p-4 rounded">
+    {{-- Form Pembayaran --}}
+    <form action="{{ route('invoices.recordPayment', $invoice->id) }}" method="POST" class="space-y-4">
         @csrf
-        <div>
-            <label class="block font-medium">Jumlah</label>
-            <input type="number" name="amount" step="0.01" required 
-                   class="w-full border rounded px-2 py-1 dark:bg-gray-800 dark:text-gray-100">
+        <div class="form-group">
+            <label>Jumlah Pembayaran</label>
+            <input type="number" name="amount" step="0.01" required>
         </div>
-        <div>
-            <label class="block font-medium">Tanggal Pembayaran</label>
-            <input type="date" name="payment_date" required 
-                   class="w-full border rounded px-2 py-1 dark:bg-gray-800 dark:text-gray-100">
+
+        <div class="form-group">
+            <label>Tanggal Pembayaran</label>
+            <input type="date" name="payment_date" required>
         </div>
-        <div>
-            <label class="block font-medium">Metode Pembayaran</label>
-            <select name="method" class="w-full border rounded px-2 py-1 dark:bg-gray-800 dark:text-gray-100" required>
+
+        <div class="form-group">
+            <label>Metode Pembayaran</label>
+            <select name="method" required>
                 <option value="">-- Pilih Bank --</option>
                 <option value="BCA" {{ old('method') == 'BCA' ? 'selected' : '' }}>
                     BCA - 123455689 a.n. Sidomulyo Project
@@ -79,48 +202,43 @@
                 </option>
             </select>
         </div>
-        <div>
-            <label class="block font-medium">Catatan</label>
-            <textarea name="notes" class="w-full border rounded px-2 py-1 dark:bg-gray-800 dark:text-gray-100"></textarea>
-        </div>
-        <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">
-            ✅ Konfirmasi Pembayaran
-        </button>
-    </form>
 
-    <div class="mt-6">
-        <a href="{{ route('invoices.index') }}" 
-           class="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700">
-            🔙 Kembali
-        </a>
-    </div>
+        <div class="form-group">
+            <label>Catatan</label>
+            <textarea name="notes" placeholder="Tambahkan catatan (opsional)"></textarea>
+        </div>
+
+        <div class="action-buttons">
+            <a href="{{ route('invoices.index') }}" class="btn-back">🔙 Kembali</a>
+            <button type="submit">✅ Konfirmasi Pembayaran</button>
+        </div>
+    </form>
 </div>
 
-{{-- Script hitung ulang pajak --}}
 <script>
-    document.addEventListener("DOMContentLoaded", function() {
-        const excludePph = document.getElementById("exclude_pph");
-        const excludePpn = document.getElementById("exclude_ppn");
+document.addEventListener("DOMContentLoaded", function() {
+    const excludePph = document.getElementById("exclude_pph");
+    const excludePpn = document.getElementById("exclude_ppn");
 
-        const pphValue = {{ $pph }};
-        const ppnValue = {{ $ppn }};
-        const amount = {{ $invoice->amount }};
-        const paid = {{ $invoice->amount_paid }};
+    const pphValue = {{ $pph }};
+    const ppnValue = {{ $ppn }};
+    const amount = {{ $invoice->amount }};
+    const paid = {{ $invoice->amount_paid }};
 
-        function updateTotals() {
-            let pph = excludePph.checked ? 0 : pphValue;
-            let ppn = excludePpn.checked ? 0 : ppnValue;
-            let total = amount - pph + ppn;
-            let sisa = total - paid;
+    function updateTotals() {
+        let pph = excludePph.checked ? 0 : pphValue;
+        let ppn = excludePpn.checked ? 0 : ppnValue;
+        let total = amount - pph + ppn;
+        let sisa = total - paid;
 
-            document.getElementById("pph_text").innerText = (pph > 0 ? "-Rp " : "Rp 0") + new Intl.NumberFormat('id-ID').format(pph);
-            document.getElementById("ppn_text").innerText = (ppn > 0 ? "+Rp " : "Rp 0") + new Intl.NumberFormat('id-ID').format(ppn);
-            document.getElementById("total_text").innerText = "Rp " + new Intl.NumberFormat('id-ID').format(total);
-            document.getElementById("sisa_text").innerText = "Rp " + new Intl.NumberFormat('id-ID').format(sisa);
-        }
+        document.getElementById("pph_text").innerText = (pph > 0 ? "-Rp " : "Rp 0") + new Intl.NumberFormat('id-ID').format(pph);
+        document.getElementById("ppn_text").innerText = (ppn > 0 ? "+Rp " : "Rp 0") + new Intl.NumberFormat('id-ID').format(ppn);
+        document.getElementById("total_text").innerText = "Rp " + new Intl.NumberFormat('id-ID').format(total);
+        document.getElementById("sisa_text").innerText = "Rp " + new Intl.NumberFormat('id-ID').format(sisa);
+    }
 
-        excludePph.addEventListener("change", updateTotals);
-        excludePpn.addEventListener("change", updateTotals);
-    });
+    excludePph.addEventListener("change", updateTotals);
+    excludePpn.addEventListener("change", updateTotals);
+});
 </script>
 @endsection

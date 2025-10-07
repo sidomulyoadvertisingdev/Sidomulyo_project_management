@@ -4,15 +4,39 @@
 
 @section('content')
 <div class="max-w-4xl mx-auto bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+
     {{-- Header --}}
-    <div class="flex items-center justify-between mb-4">
+    <div class="flex items-center justify-between mb-6">
         <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">
-            📄 Detail Invoice {{ $invoice->invoice_number }}
+            🧾 Detail Invoice {{ $invoice->invoice_number }}
         </h1>
-        <a href="{{ route('invoices.pdf', $invoice->id) }}" target="_blank"
-           class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">
-            🖨 Cetak PDF
-        </a>
+
+        {{-- Dropdown Tombol Cetak PDF --}}
+        <div class="relative inline-block text-left">
+            <button id="pdfMenuButton"
+                class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 flex items-center gap-2">
+                🖨 Cetak PDF
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                     stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+            </button>
+
+            {{-- Dropdown Menu --}}
+            <div id="pdfDropdown"
+                 class="hidden absolute right-0 mt-2 w-56 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg z-10">
+                <a href="{{ route('invoices.exportPdf', ['id' => $invoice->id, 'type' => 'non-ppn']) }}"
+                   target="_blank"
+                   class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-t-lg">
+                    🧾 Cetak Invoice Non-PPN/PPh
+                </a>
+                <a href="{{ route('invoices.exportPdf', ['id' => $invoice->id, 'type' => 'ppn']) }}"
+                   target="_blank"
+                   class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-b-lg">
+                    💼 Cetak Invoice + PPN/PPh
+                </a>
+            </div>
+        </div>
     </div>
 
     @php
@@ -22,7 +46,7 @@
         $sisa = $total_setelah_pajak - $invoice->amount_paid;
     @endphp
 
-    {{-- Detail Invoice --}}
+    {{-- Informasi Utama --}}
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
         <div class="space-y-1">
             <p><strong>Project:</strong> {{ $invoice->project->name ?? '-' }}</p>
@@ -31,8 +55,7 @@
             <p><strong>Ditujukan:</strong> {{ $invoice->project->targetUser->name ?? '-' }}</p>
         </div>
         <div class="space-y-1">
-            <p>
-                <strong>Status:</strong>
+            <p><strong>Status:</strong>
                 <span class="px-2 py-1 text-xs rounded font-semibold
                     @if($invoice->status === 'unpaid') bg-red-100 text-red-700 dark:bg-red-700 dark:text-red-100
                     @elseif($invoice->status === 'partial') bg-yellow-100 text-yellow-700 dark:bg-yellow-700 dark:text-yellow-100
@@ -59,18 +82,16 @@
             <p><strong>PPN (11%):</strong> +Rp {{ number_format($ppn, 0, ',', '.') }}</p>
         @endif
 
-        <p>
-            <strong>Total Setelah Pajak:</strong>
+        <p><strong>Total Setelah Pajak:</strong>
             <span class="font-bold text-blue-600">Rp {{ number_format($total_setelah_pajak, 0, ',', '.') }}</span>
         </p>
         <p><strong>Dibayar:</strong> Rp {{ number_format($invoice->amount_paid, 0, ',', '.') }}</p>
-        <p>
-            <strong>Sisa:</strong>
+        <p><strong>Sisa:</strong>
             <span class="text-red-600 font-bold">Rp {{ number_format($sisa, 0, ',', '.') }}</span>
         </p>
     </div>
 
-    {{-- Produk dalam Invoice --}}
+    {{-- Produk --}}
     <h3 class="text-lg font-bold mt-6 mb-2">📦 Produk dalam Invoice</h3>
     @if($invoice->project && $invoice->project->products->count() > 0)
         <table class="w-full border-collapse text-sm mb-6">
@@ -126,17 +147,36 @@
         <p class="text-gray-500"><em>Belum ada pembayaran.</em></p>
     @endif
 
-    {{-- Back Button --}}
+    {{-- Tombol Aksi --}}
     <div class="mt-6 flex gap-2">
         <a href="{{ route('invoices.index') }}" class="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700">
             🔙 Kembali
         </a>
         @if($invoice->status !== 'paid')
-            <a href="{{ route('invoices.process', $invoice->id) }}" 
+            <a href="{{ route('invoices.process', $invoice->id) }}"
                class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">
                 ➕ Tambah Pembayaran
             </a>
         @endif
     </div>
 </div>
+
+{{-- Script Dropdown --}}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const btn = document.getElementById('pdfMenuButton');
+        const dropdown = document.getElementById('pdfDropdown');
+
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            dropdown.classList.toggle('hidden');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!btn.contains(e.target) && !dropdown.contains(e.target)) {
+                dropdown.classList.add('hidden');
+            }
+        });
+    });
+</script>
 @endsection

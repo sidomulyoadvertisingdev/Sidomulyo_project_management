@@ -3,125 +3,218 @@
 @section('title', 'Daftar Project')
 
 @section('content')
-<div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow relative">
-    {{-- Header atas dengan filter & search (sticky) --}}
-    <div class="sticky top-0 bg-white dark:bg-gray-800 pb-3 mb-4 z-10 border-b dark:border-gray-700">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-            <h2 class="text-xl font-semibold text-gray-700 dark:text-gray-200">📁 Daftar Project</h2>
+<style>
+    body {
+        background: #fff;
+        font-family: 'Poppins', sans-serif;
+    }
 
-            <div class="flex items-center gap-2">
-                {{-- Search --}}
-                <form action="{{ route('projects.index') }}" method="GET" class="flex items-center gap-2">
-                    <input type="text" name="q" value="{{ request('q') }}" placeholder="🔍 Cari project..."
-                           class="px-3 py-2 border rounded text-sm dark:bg-gray-700 dark:text-gray-200">
-                    <button type="submit"
-                            class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm">
-                        Cari
-                    </button>
-                </form>
+    .project-container {
+        background: #fff;
+        border-radius: 20px;
+        box-shadow: 0 0 25px rgba(0,0,0,0.1);
+        padding: 2rem;
+        margin: 2rem auto;
+        max-width: 1300px;
+    }
 
-                @can('create_project')
-                    <a href="{{ route('projects.create') }}"
-                       class="px-4 py-2 rounded bg-indigo-600 text-white text-sm hover:bg-indigo-700 transition flex items-center gap-2">
-                        ➕ Tambah Project
-                    </a>
-                @endcan
-            </div>
-        </div>
+    h2 {
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: #000;
+    }
 
-        {{-- Filter status --}}
-        <div class="flex flex-wrap gap-2 mt-3">
-            @php
-                $statuses = [
-                    '' => 'Semua',
-                    'pengajuan' => 'Pengajuan',
-                    'negosiasi' => 'Negosiasi',
-                    'deal' => 'Deal',
-                    'cancelled' => 'Cancel',
-                ];
-            @endphp
+    .btn {
+        border-radius: 9999px;
+        padding: 8px 18px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        border: none;
+        text-decoration: none;
+    }
 
-            @foreach($statuses as $value => $label)
-                <a href="{{ route('projects.index', array_merge(request()->except('page'), ['status' => $value ?: null])) }}"
-                   class="px-4 py-2 rounded text-sm font-medium
-                          {{ request('status') === $value || (empty(request('status')) && $value === '') 
-                            ? 'bg-blue-600 text-white' 
-                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600' }}">
-                    {{ $label }}
+    .btn-blue {
+        background: #4fc3f7;
+        color: #fff;
+    }
+
+    .btn-blue:hover {
+        background: #03a9f4;
+        transform: scale(1.05);
+        box-shadow: 0 0 10px rgba(3,169,244,0.3);
+    }
+
+    .btn-indigo {
+        background: #3f51b5;
+        color: #fff;
+    }
+
+    .btn-indigo:hover {
+        background: #303f9f;
+        transform: scale(1.05);
+        box-shadow: 0 0 10px rgba(63,81,181,0.3);
+    }
+
+    .filter-btn {
+        border-radius: 9999px;
+        padding: 6px 14px;
+        font-weight: 500;
+        font-size: 0.8rem;
+        border: 1px solid transparent;
+        transition: all 0.2s;
+    }
+
+    .filter-btn.active {
+        background: #4fc3f7;
+        color: white;
+    }
+
+    .filter-btn.inactive {
+        background: #f3f4f6;
+        color: #444;
+    }
+
+    .filter-btn.inactive:hover {
+        background: #e0f7fa;
+        color: #000;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+        margin-top: 1rem;
+    }
+
+    th, td {
+        padding: 12px 10px;
+        border-bottom: 1px solid #eee;
+        text-align: left;
+    }
+
+    th {
+        background: #e0f7fa;
+        font-weight: 600;
+        color: #333;
+    }
+
+    tr:hover {
+        background: #f9fcff;
+    }
+
+    .status-badge {
+        padding: 4px 10px;
+        border-radius: 9999px;
+        font-weight: 600;
+        font-size: 0.75rem;
+        display: inline-block;
+        text-transform: capitalize;
+    }
+
+    .status-pengajuan { background: #fff8e1; color: #f57f17; }
+    .status-negosiasi { background: #e3f2fd; color: #0288d1; }
+    .status-deal { background: #e8f5e9; color: #2e7d32; }
+    .status-cancelled { background: #ffebee; color: #c62828; }
+    .status-default { background: #eceff1; color: #37474f; }
+</style>
+
+<div class="project-container">
+    {{-- Header --}}
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b pb-4 mb-4">
+        <h2>📁 Daftar Project</h2>
+
+        <div class="flex items-center gap-2 flex-wrap">
+            {{-- Form Search --}}
+            <form action="{{ route('projects.index') }}" method="GET" class="flex items-center gap-2">
+                <input type="text" name="q" value="{{ request('q') }}" placeholder="🔍 Cari project..."
+                       class="px-3 py-2 rounded-full border border-gray-300 focus:ring-2 focus:ring-sky-300 outline-none text-sm">
+                <button type="submit" class="btn btn-blue text-sm">Cari</button>
+            </form>
+
+            {{-- Tambah Project --}}
+            @can('create_project')
+                <a href="{{ route('projects.create') }}" class="btn btn-indigo text-sm flex items-center gap-1">
+                    ➕ Tambah Project
                 </a>
-            @endforeach
+            @endcan
         </div>
     </div>
 
-    {{-- Tabel --}}
+    {{-- Filter Status --}}
+    <div class="flex flex-wrap gap-2 mb-5">
+        @php
+            $statuses = [
+                '' => 'Semua',
+                'pengajuan' => 'Pengajuan',
+                'negosiasi' => 'Negosiasi',
+                'deal' => 'Deal',
+                'cancelled' => 'Cancel',
+            ];
+        @endphp
+
+        @foreach($statuses as $value => $label)
+            <a href="{{ route('projects.index', array_merge(request()->except('page'), ['status' => $value ?: null])) }}"
+               class="filter-btn {{ request('status') === $value || (empty(request('status')) && $value === '') ? 'active' : 'inactive' }}">
+                {{ $label }}
+            </a>
+        @endforeach
+    </div>
+
+    {{-- Tabel Project --}}
     <div class="overflow-x-auto">
-        <table class="min-w-full border-collapse text-sm md:text-base">
-            <thead class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+        <table>
+            <thead>
                 <tr>
-                    <th class="p-3 text-left">Nama Project</th>
-                    <th class="p-3 text-left">Client</th>
-                    <th class="p-3 text-left">Marketing</th>
-                    <th class="p-3 text-left">Ditujukan</th> {{-- ✅ kolom baru --}}
-                    <th class="p-3 text-left">Total Harga</th>
-                    <th class="p-3 text-left">Status</th>
-                    <th class="p-3 text-center">Aksi</th>
+                    <th>Nama Project</th>
+                    <th>Client</th>
+                    <th>Marketing</th>
+                    <th>Ditujukan</th>
+                    <th>Total Harga</th>
+                    <th>Status</th>
+                    <th class="text-center">Aksi</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse($projects as $project)
-                    <tr class="border-b dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
-                        <!-- Nama -->
-                        <td class="p-3 whitespace-nowrap font-medium">{{ $project->name }}</td>
-
-                        <!-- Client -->
-                        <td class="p-3 whitespace-nowrap">{{ $project->client->name ?? '-' }}</td>
-
-                        <!-- Marketing / User -->
-                        <td class="p-3 whitespace-nowrap">{{ $project->owner->name ?? '-' }}</td>
-
-                        <!-- Ditujukan -->
-                        <td class="p-3 whitespace-nowrap">{{ $project->targetUser->name ?? '-' }}</td>
-
-                        <!-- Total Harga -->
-                        <td class="p-3 whitespace-nowrap font-semibold text-green-600 dark:text-green-400">
+                    <tr>
+                        <td class="font-semibold">{{ $project->name }}</td>
+                        <td>{{ $project->client->name ?? '-' }}</td>
+                        <td>{{ $project->owner->name ?? '-' }}</td>
+                        <td>{{ $project->targetUser->name ?? '-' }}</td>
+                        <td class="text-green-600 font-semibold">
                             Rp {{ number_format($project->offer ?? 0, 0, ',', '.') }}
                         </td>
-
-                        <!-- Status -->
-                        <td class="p-3 whitespace-nowrap">
-                            <span class="px-2 py-1 rounded text-xs font-semibold
-                                @if($project->status === 'pengajuan') bg-yellow-100 text-yellow-700 dark:bg-yellow-700 dark:text-yellow-100
-                                @elseif($project->status === 'negosiasi') bg-blue-100 text-blue-700 dark:bg-blue-700 dark:text-blue-100
-                                @elseif($project->status === 'deal') bg-green-100 text-green-700 dark:bg-green-700 dark:text-green-100
-                                @elseif($project->status === 'cancelled') bg-red-100 text-red-700 dark:bg-red-700 dark:text-red-100
-                                @else bg-gray-100 text-gray-700 dark:bg-gray-600 dark:text-gray-200
-                                @endif">
-                                {{ ucfirst($project->status) }}
-                            </span>
+                        <td>
+                            @php
+                                $statusClass = match($project->status) {
+                                    'pengajuan' => 'status-pengajuan',
+                                    'negosiasi' => 'status-negosiasi',
+                                    'deal' => 'status-deal',
+                                    'cancelled' => 'status-cancelled',
+                                    default => 'status-default',
+                                };
+                            @endphp
+                            <span class="status-badge {{ $statusClass }}">{{ $project->status ?? '-' }}</span>
                         </td>
-
-                        <!-- Aksi -->
-                        <td class="p-3">
-                            <div class="flex flex-wrap gap-2 justify-center">
-                                <a href="{{ route('projects.show', $project->id) }}"
-                                   class="px-3 py-1 rounded bg-indigo-600 text-white text-xs md:text-sm hover:bg-indigo-700 transition">
-                                    📋 Detail
-                                </a>
-                            </div>
+                        <td class="text-center">
+                            <a href="{{ route('projects.show', $project->id) }}" class="btn btn-indigo text-xs">
+                                📋 Detail
+                            </a>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="p-3 text-center text-gray-500 dark:text-gray-400">
-                            Tidak ada project.
-                        </td>
+                        <td colspan="7" class="text-center py-4 text-gray-500">Belum ada project.</td>
                     </tr>
                 @endforelse
             </tbody>
         </table>
     </div>
 
-    <div class="mt-4">
+    {{-- Pagination --}}
+    <div class="mt-5">
         {{ $projects->withQueryString()->links() }}
     </div>
 </div>

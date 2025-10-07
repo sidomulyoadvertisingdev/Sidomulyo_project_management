@@ -16,5 +16,29 @@ class Client extends Model
         'address',
         'npwp',
         'finance_contact',
+        'user_id',
     ];
+
+    /**
+     * Relasi ke user pemilik.
+     */
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Scope khusus: Filter client berdasarkan role user login.
+     * - Super Admin → lihat semua
+     * - User biasa → lihat client miliknya sendiri
+     */
+    public function scopeVisibleTo($query, $user)
+    {
+        if ($user && !$user->hasRole('Super Admin')) {
+            return $query->where('user_id', $user->id);
+        }
+
+        // Super Admin: tidak difilter (lihat semua)
+        return $query;
+    }
 }

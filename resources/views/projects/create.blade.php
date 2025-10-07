@@ -3,8 +3,145 @@
 @section('title', 'Tambah Project')
 
 @section('content')
-<div class="container mx-auto bg-white dark:bg-gray-800 p-6 rounded shadow" x-data="{ openModal: false }">
-    <h1 class="text-xl font-bold mb-4 text-gray-700 dark:text-gray-200">Tambah Project</h1>
+<style>
+    body {
+        background: #fff;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    .project-container {
+        background: #fff;
+        border-radius: 20px;
+        box-shadow: 0 0 25px rgba(0, 0, 0, 0.1);
+        padding: 2.5rem;
+        max-width: 1200px;
+        margin: 2rem auto;
+    }
+
+    h1 {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #000;
+        margin-bottom: 1.5rem;
+    }
+
+    label {
+        font-weight: 600;
+        color: #333;
+        font-size: 0.9rem;
+        margin-bottom: 4px;
+        display: block;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="email"],
+    input[type="date"],
+    select,
+    textarea {
+        width: 100%;
+        border: 1px solid #ccc;
+        border-radius: 9999px;
+        padding: 10px 16px;
+        font-size: 0.9rem;
+        color: #000;
+        background: #fff;
+        transition: all 0.3s ease;
+    }
+
+    textarea {
+        border-radius: 20px;
+        min-height: 80px;
+        resize: vertical;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+        outline: none;
+        border-color: #4fc3f7;
+        box-shadow: 0 0 10px rgba(79, 195, 247, 0.4);
+    }
+
+    .btn {
+        border-radius: 9999px;
+        padding: 10px 20px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: #fff;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+    }
+
+    .btn-blue {
+        background: #4fc3f7;
+    }
+
+    .btn-blue:hover {
+        background: #03a9f4;
+        transform: scale(1.05);
+        box-shadow: 0 0 10px rgba(3, 169, 244, 0.4);
+    }
+
+    .btn-gray {
+        background: #607d8b;
+    }
+
+    .btn-gray:hover {
+        background: #546e7a;
+        transform: scale(1.05);
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+        margin-top: 1rem;
+    }
+
+    th, td {
+        padding: 10px;
+        border-bottom: 1px solid #eee;
+    }
+
+    th {
+        background: #e0f7fa;
+        font-weight: 600;
+    }
+
+    tr:hover {
+        background: #f1f9ff;
+    }
+
+    .modal {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: rgba(0,0,0,0.5);
+        z-index: 50;
+    }
+
+    .modal-content {
+        background: #fff;
+        border-radius: 20px;
+        box-shadow: 0 0 25px rgba(0,0,0,0.2);
+        padding: 2rem;
+        width: 400px;
+    }
+
+    .modal-content h2 {
+        font-weight: 700;
+        margin-bottom: 1rem;
+        color: #000;
+    }
+</style>
+
+<div class="project-container" x-data="{ openModal: false }">
+    <h1>📁 Tambah Project</h1>
 
     {{-- Error Handling --}}
     @if ($errors->any())
@@ -17,330 +154,268 @@
         </div>
     @endif
 
-    <form action="{{ route('projects.store') }}" method="POST" class="grid grid-cols-2 gap-6">
+    {{-- Form Tambah Project --}}
+    <form action="{{ route('projects.store') }}" method="POST" class="grid grid-cols-1 md:grid-cols-2 gap-8">
         @csrf
 
-        <!-- Kiri: Form Project -->
-        <div class="space-y-4">
-            <!-- Client -->
+        {{-- Kolom Kiri --}}
+        <div class="space-y-5">
+            {{-- Client --}}
             <div>
-                <label class="block text-sm font-semibold text-gray-600">Client:</label>
-                <div class="flex items-center space-x-2">
-                    <select name="client_id" class="w-full border rounded px-3 py-2" required>
+                <label>Client:</label>
+                <div class="flex gap-2">
+                    <select name="client_id" required>
                         @foreach($clients as $client)
                             <option value="{{ $client->id }}">{{ $client->name }}</option>
                         @endforeach
                     </select>
-                    <button type="button" 
-                            @click="openModal = true"
-                            class="bg-blue-500 text-white px-3 py-2 rounded">
+                    <button type="button" @click="openModal = true" class="btn btn-blue">
                         + Tambah Client
                     </button>
                 </div>
             </div>
 
-            <!-- Target User -->
+            {{-- Target User --}}
             <div>
-                <label class="block text-sm font-semibold text-gray-600">Ditujukan Untuk User:</label>
-                <select name="target_user_id" class="w-full border rounded px-3 py-2" required>
+                <label>Ditujukan Untuk User:</label>
+                <select name="target_user_id" required>
                     @foreach($users as $user)
                         <option value="{{ $user->id }}">{{ $user->name }}</option>
                     @endforeach
                 </select>
             </div>
 
-            <!-- Nama Project -->
+            {{-- Nama Project --}}
             <div>
-                <label class="block text-sm font-semibold text-gray-600">Nama Project:</label>
-                <input type="text" name="name" class="w-full border rounded px-3 py-2" value="{{ old('name') }}" required>
+                <label>Nama Project:</label>
+                <input type="text" name="name" value="{{ old('name') }}" required>
             </div>
 
-            <!-- Deskripsi -->
+            {{-- Deskripsi --}}
             <div>
-                <label class="block text-sm font-semibold text-gray-600">Deskripsi:</label>
-                <textarea name="description" class="w-full border rounded px-3 py-2">{{ old('description') }}</textarea>
+                <label>Deskripsi:</label>
+                <textarea name="description">{{ old('description') }}</textarea>
             </div>
 
-            <!-- Jenis Pembayaran -->
+            {{-- Jenis Pembayaran --}}
             <div>
-                <label class="block text-sm font-semibold text-gray-600">Jenis Pembayaran:</label>
-                <select name="payment_type" id="payment_type" class="w-full border rounded px-3 py-2" required>
+                <label>Jenis Pembayaran:</label>
+                <select name="payment_type" id="payment_type" required>
                     <option value="lunas" {{ old('payment_type') == 'lunas' ? 'selected' : '' }}>Lunas</option>
                     <option value="tempo" {{ old('payment_type') == 'tempo' ? 'selected' : '' }}>Tempo</option>
                 </select>
             </div>
 
-            <!-- Tanggal Jatuh Tempo -->
+            {{-- Jatuh Tempo --}}
             <div id="payment_due_date_wrapper" class="{{ old('payment_type') == 'tempo' ? '' : 'hidden' }}">
-                <label class="block text-sm font-semibold text-gray-600">Tanggal Jatuh Tempo:</label>
-                <input type="date" name="payment_due_date" id="payment_due_date"
-                       class="w-full border rounded px-3 py-2"
-                       value="{{ old('payment_due_date') }}">
+                <label>Tanggal Jatuh Tempo:</label>
+                <input type="date" name="payment_due_date" id="payment_due_date" value="{{ old('payment_due_date') }}">
             </div>
 
             <input type="hidden" name="user_id" value="{{ Auth::id() }}">
         </div>
 
-        <!-- Kanan: Detail Pesanan -->
+        {{-- Kolom Kanan --}}
         <div class="space-y-4">
-            <label class="block text-sm font-semibold text-gray-600">Detail Pesanan:</label>
-
-            <!-- Form Input Produk -->
+            <label>Detail Pesanan:</label>
             <div class="grid grid-cols-12 gap-2 items-center">
                 <div class="col-span-3">
-                    <select id="product_id" class="w-full border rounded px-3 py-2">
+                    <select id="product_id">
                         @foreach($products as $product)
-                            <option value="{{ $product->id }}" 
-                                data-name="{{ $product->name }}" 
-                                data-price="{{ $product->unit_price }}">
+                            <option value="{{ $product->id }}" data-name="{{ $product->name }}" data-price="{{ $product->unit_price }}">
                                 {{ $product->name }}
                             </option>
                         @endforeach
                     </select>
                 </div>
                 <div class="col-span-2">
-                    <input type="number" id="dim_x" placeholder="Panjang (m)" value="1" min="1"
-                           class="w-full border rounded px-3 py-2">
+                    <input type="number" id="dim_x" placeholder="Panjang (m)" value="1" min="1">
                 </div>
                 <div class="col-span-2">
-                    <input type="number" id="dim_y" placeholder="Lebar (m)" value="1" min="1"
-                           class="w-full border rounded px-3 py-2">
+                    <input type="number" id="dim_y" placeholder="Lebar (m)" value="1" min="1">
                 </div>
                 <div class="col-span-2">
-                    <input type="number" id="quantity" placeholder="Jumlah (pcs)" value="1" min="1"
-                           class="w-full border rounded px-3 py-2">
+                    <input type="number" id="quantity" placeholder="Jumlah (pcs)" value="1" min="1">
                 </div>
-                <div class="col-span-3 flex justify-end">
-                    <button type="button" id="addProduct"
-                            class="bg-blue-500 text-white px-3 py-2 rounded">
-                        + Tambah
-                    </button>
+                <div class="col-span-3 text-right">
+                    <button type="button" id="addProduct" class="btn btn-blue">+ Tambah</button>
                 </div>
             </div>
 
-            <!-- Tabel Pesanan -->
-            <table class="w-full border" id="orderTable">
-                <thead class="bg-gray-200">
+            {{-- Tabel --}}
+            <table id="orderTable">
+                <thead>
                     <tr>
-                        <th class="border px-3 py-2">Produk</th>
-                        <th class="border px-3 py-2">PCS</th>
-                        <th class="border px-3 py-2">Harga Satuan</th>
-                        <th class="border px-3 py-2">Subtotal</th>
-                        <th class="border px-3 py-2">Aksi</th>
+                        <th>Produk</th>
+                        <th>PCS</th>
+                        <th>Harga Satuan</th>
+                        <th>Subtotal</th>
+                        <th>Aksi</th>
                     </tr>
                 </thead>
                 <tbody></tbody>
                 <tfoot>
-                    <tr class="bg-gray-100">
-                        <td colspan="3" class="text-right font-bold px-3 py-2">Total:</td>
-                        <td id="grandTotal" class="font-bold px-3 py-2">Rp 0</td>
+                    <tr>
+                        <td colspan="3" class="text-right font-semibold">Total:</td>
+                        <td id="grandTotal" class="font-bold">Rp 0</td>
                         <td></td>
                     </tr>
                 </tfoot>
             </table>
         </div>
 
-        <!-- Submit & Negosiasi -->
-        <div class="col-span-2 flex justify-between mt-4">
-            <div>
-                <label class="flex items-center space-x-2">
-                    <input type="checkbox" name="is_negotiated" value="1">
-                    <span>Negosiasi</span>
-                </label>
-            </div>
-            <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded">Kirim</button>
+        {{-- Tombol --}}
+        <div class="col-span-2 flex justify-between items-center mt-6">
+            <label class="flex items-center gap-2">
+                <input type="checkbox" name="is_negotiated" value="1">
+                <span>Negosiasi</span>
+            </label>
+            <button type="submit" class="btn btn-blue">Kirim</button>
         </div>
     </form>
 
-    <!-- Modal Tambah Client -->
-    <div x-show="openModal" 
-         class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50"
-         x-cloak>
-        <div class="bg-white dark:bg-gray-800 p-6 rounded shadow-lg w-1/3">
-            <h2 class="text-lg font-bold mb-4">Tambah Client</h2>
-
-            <!-- Tempat pesan error -->
+    {{-- Modal Tambah Client --}}
+    <div x-show="openModal" x-cloak class="modal">
+        <div class="modal-content">
+            <h2>Tambah Client</h2>
             <div id="clientError" class="hidden mb-3 p-2 rounded bg-red-100 text-red-700 text-sm"></div>
 
             <form id="formAddClient" method="POST" action="{{ route('clients.store') }}">
                 @csrf
-                <div class="mb-3">
-                    <label class="block text-sm font-semibold">Nama Client</label>
-                    <input type="text" name="name" class="w-full border rounded px-3 py-2" required>
-                </div>
-                <div class="mb-3">
-                    <label class="block text-sm font-semibold">Email</label>
-                    <input type="email" name="email" class="w-full border rounded px-3 py-2">
-                </div>
-                <div class="mb-3">
-                    <label class="block text-sm font-semibold">Telepon</label>
-                    <input type="text" name="phone" class="w-full border rounded px-3 py-2">
-                </div>
-                <div class="mb-3">
-                    <label class="block text-sm font-semibold">NPWP</label>
-                    <input type="text" name="npwp" class="w-full border rounded px-3 py-2" required>
-                </div>
-                <div class="mb-3">
-                    <label class="block text-sm font-semibold">Kontak Finance</label>
-                    <input type="text" name="finance_contact" class="w-full border rounded px-3 py-2" required>
-                </div>
-                <div class="mb-3">
-                    <label class="block text-sm font-semibold">Alamat</label>
-                    <textarea name="address" class="w-full border rounded px-3 py-2"></textarea>
-                </div>
+                <label>Nama Client</label>
+                <input type="text" name="name" required>
 
-                <div class="flex justify-end space-x-2">
-                    <button type="button" @click="openModal = false" class="px-4 py-2 rounded bg-gray-400 text-white">
-                        Batal
-                    </button>
-                    <button type="submit" class="px-4 py-2 rounded bg-blue-600 text-white">
-                        Simpan
-                    </button>
+                <label>Email</label>
+                <input type="email" name="email">
+
+                <label>Telepon</label>
+                <input type="text" name="phone">
+
+                <label>NPWP</label>
+                <input type="text" name="npwp" required>
+
+                <label>Kontak Finance</label>
+                <input type="text" name="finance_contact" required>
+
+                <label>Alamat</label>
+                <textarea name="address"></textarea>
+
+                <div class="flex justify-end gap-3 mt-4">
+                    <button type="button" @click="openModal = false" class="btn btn-gray">Batal</button>
+                    <button type="submit" class="btn btn-blue">Simpan</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-{{-- JS --}}
 <script>
-    const paymentType = document.getElementById('payment_type');
-    const paymentDueDateWrapper = document.getElementById('payment_due_date_wrapper');
-    const orderTableBody = document.querySelector('#orderTable tbody');
-    const grandTotalEl = document.getElementById('grandTotal');
+const paymentType = document.getElementById('payment_type');
+const paymentDueDateWrapper = document.getElementById('payment_due_date_wrapper');
+const orderTableBody = document.querySelector('#orderTable tbody');
+const grandTotalEl = document.getElementById('grandTotal');
 
-    let grandTotal = 0;
+let grandTotal = 0;
 
-    paymentType.addEventListener('change', function () {
-        if (this.value === 'tempo') {
-            paymentDueDateWrapper.classList.remove('hidden');
-        } else {
-            paymentDueDateWrapper.classList.add('hidden');
-            document.getElementById('payment_due_date').value = '';
-        }
+paymentType.addEventListener('change', function () {
+    if (this.value === 'tempo') {
+        paymentDueDateWrapper.classList.remove('hidden');
+    } else {
+        paymentDueDateWrapper.classList.add('hidden');
+        document.getElementById('payment_due_date').value = '';
+    }
+});
+
+function formatRupiah(value) {
+    return "Rp " + (value).toLocaleString('id-ID');
+}
+
+function updateGrandTotal() {
+    grandTotal = 0;
+    orderTableBody.querySelectorAll('tr').forEach(row => {
+        grandTotal += parseFloat(row.dataset.subtotal);
     });
+    grandTotalEl.textContent = formatRupiah(grandTotal);
+}
 
-    function formatRupiah(value) {
-        return "Rp " + (value).toLocaleString('id-ID');
-    }
+document.getElementById('addProduct').addEventListener('click', function() {
+    let select = document.getElementById('product_id');
+    let id = select.value;
+    let name = select.options[select.selectedIndex].dataset.name;
+    let price = parseFloat(select.options[select.selectedIndex].dataset.price);
 
-    function updateGrandTotal() {
-        grandTotal = 0;
-        orderTableBody.querySelectorAll('tr').forEach(row => {
-            const subtotal = parseFloat(row.dataset.subtotal);
-            grandTotal += subtotal;
-        });
-        grandTotalEl.textContent = formatRupiah(grandTotal);
-    }
+    let dimX = parseFloat(document.getElementById('dim_x').value);
+    let dimY = parseFloat(document.getElementById('dim_y').value);
+    let qty = parseInt(document.getElementById('quantity').value);
 
-    document.getElementById('addProduct').addEventListener('click', function() {
-        let productSelect = document.getElementById('product_id');
-        let productId = productSelect.value;
-        let productName = productSelect.options[productSelect.selectedIndex].dataset.name;
-        let productPrice = parseFloat(productSelect.options[productSelect.selectedIndex].dataset.price);
+    if (dimX < 1 || dimY < 1 || qty < 1) return;
 
-        let dimX = parseFloat(document.getElementById('dim_x').value);
-        let dimY = parseFloat(document.getElementById('dim_y').value);
-        let quantity = parseInt(document.getElementById('quantity').value);
+    let subtotal = price * dimX * dimY * qty;
 
-        if (dimX < 1 || dimY < 1 || quantity < 1) return;
+    let row = document.createElement('tr');
+    row.dataset.subtotal = subtotal;
+    row.innerHTML = `
+        <td>${name}</td>
+        <td>${qty} pcs</td>
+        <td>${formatRupiah(price)}</td>
+        <td>${formatRupiah(subtotal)}</td>
+        <td class="text-center"><button type="button" class="text-red-600 removeRow">Hapus</button></td>
+        <input type="hidden" name="product_id[]" value="${id}">
+        <input type="hidden" name="width[]" value="${dimX}">
+        <input type="hidden" name="height[]" value="${dimY}">
+        <input type="hidden" name="quantity[]" value="${qty}">
+        <input type="hidden" name="price[]" value="${price}">
+        <input type="hidden" name="total_price[]" value="${subtotal}">
+    `;
+    orderTableBody.appendChild(row);
+    updateGrandTotal();
 
-        let totalLuas = dimX * dimY * quantity;
-        let subtotal = productPrice * totalLuas;
-
-        let row = document.createElement('tr');
-        row.dataset.subtotal = subtotal;
-        row.innerHTML = `
-            <td class="border px-3 py-2" title="Dimensi: ${dimX}m x ${dimY}m | ${quantity} pcs = ${totalLuas} m²">
-                <input type="hidden" name="product_id[]" value="${productId}">
-                <input type="hidden" name="width[]" value="${dimX}">
-                <input type="hidden" name="height[]" value="${dimY}">
-                <input type="hidden" name="quantity[]" value="${quantity}">
-                <input type="hidden" name="price[]" value="${productPrice}">
-                <input type="hidden" name="total_price[]" value="${subtotal}">
-                ${productName}
-            </td>
-            <td class="border px-3 py-2">${quantity} pcs</td>
-            <td class="border px-3 py-2">${formatRupiah(productPrice)}</td>
-            <td class="border px-3 py-2">${formatRupiah(subtotal)}</td>
-            <td class="border px-3 py-2 text-center">
-                <button type="button" class="text-red-600 removeRow">Hapus</button>
-            </td>
-        `;
-        orderTableBody.appendChild(row);
-
+    row.querySelector('.removeRow').addEventListener('click', () => {
+        row.remove();
         updateGrandTotal();
-
-        row.querySelector('.removeRow').addEventListener('click', function() {
-            row.remove();
-            updateGrandTotal();
-        });
-
-        document.getElementById('dim_x').value = 1;
-        document.getElementById('dim_y').value = 1;
-        document.getElementById('quantity').value = 1;
     });
+});
 
-    // AJAX Tambah Client
-    document.getElementById('formAddClient').addEventListener('submit', function(e) {
-        e.preventDefault();
+// Modal Tambah Client (AJAX)
+document.getElementById('formAddClient').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    let form = e.target;
+    let formData = new FormData(form);
+    let errorBox = document.getElementById('clientError');
+    errorBox.classList.add('hidden');
+    errorBox.innerHTML = "";
 
-        let form = this;
-        let formData = new FormData(form);
-        let errorBox = document.getElementById('clientError');
-        errorBox.classList.add('hidden');
-        errorBox.innerHTML = "";
-
-        fetch(form.action, {
+    try {
+        let res = await fetch(form.action, {
             method: 'POST',
             body: formData,
             headers: {
                 'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                'X-Requested-With': 'XMLHttpRequest',
                 'Accept': 'application/json'
-            },
-        })
-        .then(async res => {
-            const contentType = res.headers.get('content-type') || '';
-            if (!res.ok) {
-                if (contentType.includes('application/json')) {
-                    const err = await res.json();
-                    if (err.errors) {
-                        errorBox.innerHTML = Object.values(err.errors).flat().join('<br>');
-                        errorBox.classList.remove('hidden');
-                    } else if (err.message) {
-                        errorBox.innerText = err.message;
-                        errorBox.classList.remove('hidden');
-                    }
-                } else {
-                    errorBox.innerText = 'Terjadi kesalahan pada server.';
-                    errorBox.classList.remove('hidden');
-                }
-                throw new Error('Validation failed');
             }
-            return res.json();
-        })
-        .then(data => {
-            if (data.success) {
-                // Tambahkan ke dropdown client
-                let select = document.querySelector('select[name="client_id"]');
-                let option = document.createElement('option');
-                option.value = data.client.id;
-                option.text = data.client.name;
-                option.selected = true;
-                select.add(option);
+        });
+        let data = await res.json();
 
-                // ✅ Kosongkan form
-                form.reset();
+        if (!res.ok) {
+            errorBox.classList.remove('hidden');
+            errorBox.innerText = Object.values(data.errors).flat().join('\\n');
+            return;
+        }
 
-                // ✅ Tutup modal
-                document.querySelector('[x-data]').__x.$data.openModal = false;
+        let select = document.querySelector('select[name="client_id"]');
+        let option = document.createElement('option');
+        option.value = data.client.id;
+        option.text = data.client.name;
+        option.selected = true;
+        select.add(option);
 
-                // ✅ Notifikasi sukses
-                alert('Client berhasil disimpan!');
-            }
-        })
-        .catch(err => console.error(err));
-    });
+        form.reset();
+        document.querySelector('[x-data]').__x.$data.openModal = false;
+        alert('✅ Client berhasil ditambahkan');
+    } catch (err) {
+        console.error(err);
+        alert('Terjadi kesalahan.');
+    }
+});
 </script>
 @endsection

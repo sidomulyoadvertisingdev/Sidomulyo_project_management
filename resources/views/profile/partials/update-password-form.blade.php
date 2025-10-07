@@ -1,44 +1,33 @@
 <section>
-    <header>
-        <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
-            {{ __('Ubah Password') }}
-        </h2>
-        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-            {{ __('Pastikan akun Anda menggunakan password yang panjang dan aman.') }}
-        </p>
-    </header>
+    <h2>Ubah Password</h2>
 
-    <form method="post" action="{{ route('password.update') }}" class="mt-6 space-y-6">
+    @if (session('status') === 'password-updated')
+        <p class="text-green-600 text-sm mb-3">Password berhasil diperbarui.</p>
+    @endif
+
+    <form method="post" action="{{ route('password.update') }}" class="space-y-4">
         @csrf
         @method('put')
 
         <div>
-            <x-input-label for="current_password" :value="__('Password Lama')" />
-            <x-text-input id="current_password" name="current_password" type="password"
-                          class="mt-1 block w-full" autocomplete="current-password" />
-            <x-input-error :messages="$errors->get('current_password')" class="mt-2" />
+            <label>Password Sekarang</label>
+            <input type="password" name="current_password" required>
+            @error('current_password') <p class="text-danger text-sm mt-1">{{ $message }}</p> @enderror
         </div>
 
         <div>
-            <x-input-label for="password" :value="__('Password Baru')" />
-            <x-text-input id="password" name="password" type="password"
-                          class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
+            <label>Password Baru</label>
+            <input type="password" name="password" required>
+            @error('password') <p class="text-danger text-sm mt-1">{{ $message }}</p> @enderror
         </div>
 
         <div>
-            <x-input-label for="password_confirmation" :value="__('Konfirmasi Password Baru')" />
-            <x-text-input id="password_confirmation" name="password_confirmation" type="password"
-                          class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
+            <label>Konfirmasi Password</label>
+            <input type="password" name="password_confirmation" required>
         </div>
 
-        <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Simpan') }}</x-primary-button>
-
-            @if (session('status') === 'password-updated')
-                <p class="text-sm text-green-600 dark:text-green-400">{{ __('Password berhasil diubah.') }}</p>
-            @endif
+        <div class="flex justify-end">
+            <button type="submit">Perbarui Password</button>
         </div>
     </form>
 </section>

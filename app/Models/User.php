@@ -62,14 +62,28 @@ class User extends Authenticatable
             : asset('images/default-avatar.png');
     }
 
+    /**
+     * Relasi ke MarketingRule
+     */
     public function marketingRule()
-{
-    return $this->hasOne(MarketingRule::class);
-}
+    {
+        return $this->hasOne(MarketingRule::class);
+    }
 
-public function marketingShares()
-{
-    return $this->hasMany(MarketingShare::class);
-}
+    /**
+     * Relasi ke MarketingShare
+     */
+    public function marketingShares()
+    {
+        return $this->hasMany(MarketingShare::class);
+    }
 
+    /**
+     * ✅ Relasi ke Client (tambahan baru)
+     * Setiap user bisa memiliki banyak client.
+     */
+    public function clients()
+    {
+        return $this->hasMany(Client::class);
+    }
 }

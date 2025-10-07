@@ -136,19 +136,35 @@ class InvoiceController extends Controller
     }
 
     /**
-     * 📑 Export PDF invoice.
+     * 📑 Export PDF invoice (support +PPN/Non-PPN).
      */
-    public function exportPdf($id)
+    public function exportPdf($id, Request $request)
     {
-        $invoice = Invoice::with('project.client')->findOrFail($id);
+        $invoice = Invoice::with(['project.client', 'project.projectProducts', 'project.owner'])
+            ->findOrFail($id);
         $this->authorizeInvoice($invoice);
+
+        $type = $request->get('type', 'ppn'); // default: ppn
+
+        if ($type === 'non-ppn') {
+            // Gunakan template non-ppn (tanpa PPh & PPN)
+            $invoice->include_ppn = false;
+            $invoice->include_pph = false;
+            $view = 'pdf.invoice-nonppn';
+        } else {
+            // Gunakan template utama (dengan pajak)
+            $invoice->include_ppn = true;
+            $invoice->include_pph = true;
+            $view = 'pdf.invoice';
+        }
 
         $invoiceNumber = $invoice->invoice_number;
 
-        $pdf = Pdf::loadView('pdf.invoice', compact('invoice', 'invoiceNumber'))
+        $pdf = Pdf::loadView($view, compact('invoice', 'invoiceNumber'))
             ->setPaper('A4', 'portrait');
 
-        return $pdf->download("invoice_{$invoiceNumber}.pdf");
+        $label = $type === 'non-ppn' ? 'non_ppn' : 'ppn';
+        return $pdf->download("invoice_{$invoiceNumber}_{$label}.pdf");
     }
 
     /**
@@ -166,7 +182,6 @@ class InvoiceController extends Controller
             'notes'        => 'nullable|string',
         ]);
 
-        // Simpan pembayaran baru
         $payment = $invoice->payments()->create([
             'amount'       => $validated['amount'],
             'payment_date' => $validated['payment_date'],
@@ -175,7 +190,6 @@ class InvoiceController extends Controller
             'user_id'      => auth()->id(),
         ]);
 
-        // Hitung ulang status invoice
         $amountPaid = $invoice->payments()->sum('amount');
 
         if ($amountPaid >= $invoice->amount) {
@@ -220,7 +234,8 @@ class InvoiceController extends Controller
      */
     public function detail($id)
     {
-        $invoice = Invoice::with(['project.client', 'payments.user'])->findOrFail($id);
+        $invoice = Invoice::with(['project.client', 'project.owner', 'project.targetUser', 'payments.user'])
+            ->findOrFail($id);
         $this->authorizeInvoice($invoice);
 
         return view('invoices.detail', compact('invoice'));
@@ -237,6 +252,9 @@ class InvoiceController extends Controller
         return view('invoices.process', compact('invoice'));
     }
 
+    /**
+     * Alias detail untuk route show.
+     */
     public function show($id)
     {
         return $this->detail($id);

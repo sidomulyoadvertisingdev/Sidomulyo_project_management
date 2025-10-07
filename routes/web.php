@@ -32,9 +32,27 @@ use App\Http\Controllers\{
 */
 
 // =========================
-// Root redirect ke Dashboard
+// Splash Screen (Logo & Animasi Awal)
 // =========================
-Route::get('/', fn () => redirect()->route('dashboard'));
+Route::get('/splash', function () {
+    // Kalau user sudah login, langsung ke dashboard
+    if (auth()->check()) {
+        return redirect()->route('dashboard');
+    }
+    return view('splash'); // Tampilkan splash jika belum login
+})->name('splash');
+
+// =========================
+// Root Route
+// =========================
+Route::get('/', function () {
+    if (auth()->check()) {
+        // Jika user sudah login, langsung ke dashboard
+        return redirect()->route('dashboard');
+    }
+    // Jika belum login, tampilkan splash screen (sekali per sesi browser)
+    return redirect()->route('splash');
+});
 
 // =========================
 // Dashboard
@@ -140,7 +158,12 @@ Route::middleware('auth')->prefix('invoices')->name('invoices.')->group(function
     Route::put('{invoice}', [InvoiceController::class, 'update'])->middleware('can:edit_invoice')->name('update');
     Route::delete('{invoice}', [InvoiceController::class, 'destroy'])->middleware('can:delete_invoice')->name('destroy');
 
+    // existing route:
     Route::get('{id}/pdf', [InvoiceController::class, 'exportPdf'])->middleware('can:export_invoice_pdf')->name('pdf');
+
+    // ✅ Tambahan aman untuk tombol dropdown Cetak PDF PPN/Non-PPN
+    Route::get('{id}/export-pdf', [InvoiceController::class, 'exportPdf'])->middleware('can:export_invoice_pdf')->name('exportPdf');
+
     Route::post('{id}/payments', [InvoiceController::class, 'recordPayment'])->middleware('can:create_invoice')->name('recordPayment');
     Route::post('{id}/approve', [InvoiceController::class, 'approve'])->middleware('can:approve_invoice')->name('approve');
 });
@@ -191,7 +214,7 @@ Route::middleware('auth')->prefix('produksi')->name('production.')->group(functi
     Route::post('{production}/status', [ProductionController::class, 'updateStatus'])->name('updateStatus');
     Route::get('{id}', [ProductionController::class, 'show'])->name('show');
 
-    // Progress
+    // Progress inside production
     Route::get('{production}/progress/create', [ProductionProgressController::class, 'create'])->name('progress.create');
     Route::post('{production}/progress', [ProductionProgressController::class, 'store'])->name('progress.store');
     Route::get('{production}/progress/{progress}/edit', [ProductionProgressController::class, 'edit'])->name('progress.edit');
