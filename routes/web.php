@@ -2,6 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\MarketingDashboardController;
+use App\Http\Controllers\ChatGroupController;
+use App\Http\Controllers\GroupMessageController;
+    use App\Http\Controllers\CustomMessagesController;
 use App\Http\Controllers\{
     ProfileController,
     ClientController,
@@ -314,6 +317,26 @@ Route::middleware(['auth', 'role:marketing'])->group(function () {
 });
 
 // =========================
-// Auth scaffolding
+// 💬 Chatify Group Chat (Final & Clean Version)
 // =========================
+Route::middleware('auth')
+    ->prefix('chatify/groups')
+    ->name('chat.groups.')
+    ->group(function () {
+        Route::get('/', [ChatGroupController::class, 'index'])->name('index');
+        Route::post('/', [ChatGroupController::class, 'store'])->name('store');
+        Route::get('/{group}', [ChatGroupController::class, 'show'])->name('show');
+        Route::post('/{group}/members', [ChatGroupController::class, 'addMember'])->name('addMember');
+        Route::post('/{group}/messages', [ChatGroupController::class, 'sendMessage'])->name('sendMessage');
+    });
+
+Route::middleware('auth')
+    ->get('/chatify/search-users', [ChatGroupController::class, 'searchUsers'])
+    ->name('chat.users.search');
+
+
+Route::middleware('auth')->post('/chatify/summary/{id}', [CustomMessagesController::class, 'generateSummary'])
+    ->name('chatify.summary');
+
 require __DIR__ . '/auth.php';
+require __DIR__.'/crm.php';

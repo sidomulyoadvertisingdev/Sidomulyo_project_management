@@ -7,24 +7,20 @@ return [
     | Default Broadcaster
     |--------------------------------------------------------------------------
     |
-    | This option controls the default broadcaster that will be used by the
-    | framework when an event needs to be broadcast. You may set this to
-    | any of the connections defined in the "connections" array below.
-    |
-    | Supported: "pusher", "ably", "redis", "log", "null"
+    | Mengatur broadcaster default yang digunakan Laravel untuk event realtime.
+    | Gunakan "pusher" karena kita menggunakan Laravel WebSockets.
     |
     */
 
-    'default' => env('BROADCAST_DRIVER', 'null'),
+    'default' => env('BROADCAST_DRIVER', 'pusher'),
 
     /*
     |--------------------------------------------------------------------------
     | Broadcast Connections
     |--------------------------------------------------------------------------
     |
-    | Here you may define all of the broadcast connections that will be used
-    | to broadcast events to other systems or over websockets. Samples of
-    | each available type of connection are provided inside this array.
+    | Di sini kamu bisa mendefinisikan semua koneksi broadcast yang digunakan
+    | untuk mengirim event ke sistem lain atau ke WebSocket server.
     |
     */
 
@@ -36,14 +32,25 @@ return [
             'secret' => env('PUSHER_APP_SECRET'),
             'app_id' => env('PUSHER_APP_ID'),
             'options' => [
-                'host' => env('PUSHER_HOST') ?: 'api-'.env('PUSHER_APP_CLUSTER', 'mt1').'.pusher.com',
-                'port' => env('PUSHER_PORT', 443),
-                'scheme' => env('PUSHER_SCHEME', 'https'),
-                'encrypted' => true,
-                'useTLS' => env('PUSHER_SCHEME', 'https') === 'https',
+                /*
+                |--------------------------------------------------------------------------
+                | Opsi koneksi Laravel WebSockets
+                |--------------------------------------------------------------------------
+                | Jika kamu pakai WebSocket lokal, gunakan konfigurasi ini.
+                | Pastikan nilai-nilai di .env sudah benar:
+                | PUSHER_HOST=127.0.0.1
+                | PUSHER_PORT=6001
+                | PUSHER_SCHEME=http
+                */
+                'cluster' => env('PUSHER_APP_CLUSTER', 'mt1'),
+                'useTLS' => env('PUSHER_SCHEME', 'http') === 'https',
+                'encrypted' => false,
+                'host' => env('PUSHER_HOST', '127.0.0.1'),
+                'port' => env('PUSHER_PORT', 6001),
+                'scheme' => env('PUSHER_SCHEME', 'http'),
             ],
             'client_options' => [
-                // Guzzle client options: https://docs.guzzlephp.org/en/stable/request-options.html
+                // Guzzle HTTP client options
             ],
         ],
 
@@ -64,7 +71,5 @@ return [
         'null' => [
             'driver' => 'null',
         ],
-
     ],
-
 ];

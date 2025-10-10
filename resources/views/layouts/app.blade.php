@@ -96,7 +96,7 @@
                 </div>
             @endif
 
-            {{-- Surat Jalan (hanya Admin, Super Admin, Produksi) --}}
+            {{-- Surat Jalan --}}
             @if(Auth::user()->hasRole('Super Admin') || Auth::user()->hasRole('Admin') || Auth::user()->hasRole('Produksi'))
                 <a href="{{ route('delivery_notes.index') }}" 
                    class="flex items-center p-2 rounded 
@@ -140,7 +140,27 @@
                 </a>
             @endif
 
-            {{-- Marketing (Dropdown) --}}
+            {{-- ✅ CRM Menu --}}
+            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('view_crm'))
+                <div x-data="{ open: {{ request()->routeIs('crm.*') ? 'true' : 'false' }} }" class="space-y-1">
+                    <button @click="open = !open"
+                            class="w-full flex items-center p-2 rounded 
+                                   {{ request()->routeIs('crm.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
+                                   hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200">
+                        <span class="material-icons">support_agent</span>
+                        <span class="ml-3 flex-1 text-left" x-show="sidebarOpen" x-cloak>CRM</span>
+                        <span class="material-icons ml-auto" x-show="sidebarOpen" :class="open ? 'rotate-180' : ''">expand_more</span>
+                    </button>
+                    <div x-show="open" x-cloak class="ml-10 space-y-1">
+                        <a href="{{ route('crm.dashboard') }}" class="block p-2 rounded text-sm {{ request()->routeIs('crm.dashboard') ? 'bg-blue-50 text-blue-600' : 'text-gray-600 dark:text-gray-300' }}">Dashboard</a>
+                        <a href="{{ route('crm.customers') }}" class="block p-2 rounded text-sm {{ request()->routeIs('crm.customers*') ? 'bg-blue-50 text-blue-600' : 'text-gray-600 dark:text-gray-300' }}">Customers</a>
+                        <a href="{{ route('crm.chat') }}" class="block p-2 rounded text-sm {{ request()->routeIs('crm.chat') ? 'bg-blue-50 text-blue-600' : 'text-gray-600 dark:text-gray-300' }}">Chat</a>
+                        <a href="{{ route('crm.whatsapp') }}" class="block p-2 rounded text-sm {{ request()->routeIs('crm.whatsapp') ? 'bg-blue-50 text-blue-600' : 'text-gray-600 dark:text-gray-300' }}">Kirim Produk</a>
+                    </div>
+                </div>
+            @endif
+
+            {{-- Marketing --}}
             @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('view_marketing_share'))
                 <div x-data="{ open: {{ request()->routeIs('marketing_rules.*') || request()->routeIs('marketing_shares.*') ? 'true' : 'false' }} }" class="space-y-1">
                     <button @click="open = !open"
@@ -152,14 +172,8 @@
                         <span class="material-icons ml-auto" x-show="sidebarOpen" :class="open ? 'rotate-180' : ''">expand_more</span>
                     </button>
                     <div x-show="open" x-cloak class="ml-10 space-y-1">
-                        <a href="{{ route('marketing_rules.index') }}" 
-                           class="block p-2 rounded text-sm {{ request()->routeIs('marketing_rules.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-600' }}">
-                            Rules
-                        </a>
-                        <a href="{{ route('marketing_shares.index') }}" 
-                           class="block p-2 rounded text-sm {{ request()->routeIs('marketing_shares.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-600' }}">
-                            Shares
-                        </a>
+                        <a href="{{ route('marketing_rules.index') }}" class="block p-2 rounded text-sm {{ request()->routeIs('marketing_rules.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-600' }}">Rules</a>
+                        <a href="{{ route('marketing_shares.index') }}" class="block p-2 rounded text-sm {{ request()->routeIs('marketing_shares.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-600' }}">Shares</a>
                     </div>
                 </div>
             @endif
@@ -174,6 +188,28 @@
                     <span class="ml-3" x-show="sidebarOpen" x-cloak>User Management</span>
                 </a>
             @endif
+
+            {{-- Chatify + Unread Badge --}}
+            <a href="{{ url('/chatify') }}" 
+               class="relative flex items-center p-2 rounded 
+                      {{ request()->is('chatify*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
+                      hover:bg-gray-100 dark:hover:bg-gray-700
+                      transition-colors duration-200 group/item">
+                <span class="material-icons">chat</span>
+                <span class="ml-3 flex-1" x-show="sidebarOpen" x-cloak>Chat</span>
+                @php
+                    use Illuminate\Support\Facades\DB;
+                    $unreadCount = DB::table('ch_messages')
+                        ->where('to_id', Auth::id())
+                        ->where('seen', 0)
+                        ->count();
+                @endphp
+                @if($unreadCount > 0)
+                    <span class="absolute right-3 top-2 bg-red-600 text-white text-xs rounded-full px-1.5 py-0.5">
+                        {{ $unreadCount }}
+                    </span>
+                @endif
+            </a>
 
             <!-- Logout -->
             <form method="POST" action="{{ route('logout') }}">

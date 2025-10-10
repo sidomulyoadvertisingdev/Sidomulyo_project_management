@@ -71,8 +71,15 @@
                 @foreach($progress as $item)
                     @php
                         $doneQty   = $item->production->progressUpdates->sum('ready_qty');
-                        $targetQty = $item->production->project?->projectProducts->sum('quantity') ?? 1;
-                        $progressPercent = min(100, round(($doneQty / $targetQty) * 100));
+                        $targetQty = $item->production->project?->projectProducts->sum('quantity') ?? 0;
+                        
+                        // ✅ Tambahkan perlindungan aman
+                        if ($targetQty > 0) {
+                            $progressPercent = min(100, round(($doneQty / $targetQty) * 100));
+                        } else {
+                            $progressPercent = 0;
+                        }
+
                         $prodStatus = $item->production->status;
 
                         // Warna progress bar

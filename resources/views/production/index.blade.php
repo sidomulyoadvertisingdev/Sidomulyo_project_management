@@ -79,8 +79,13 @@
             @foreach($productions as $production)
                 @php
                     $doneQty = $production->progressUpdates->sum('ready_qty');
-                    $targetQty = $production->project?->projectProducts->sum('quantity') ?? 1;
-                    $progressPercent = min(100, round(($doneQty / $targetQty) * 100));
+                    $targetQty = $production->project?->projectProducts->sum('quantity') ?? 0;
+                    $progressPercent = 0;
+
+                    // ✅ hanya tambahkan pengecekan aman
+                    if ($targetQty > 0) {
+                        $progressPercent = min(100, round(($doneQty / $targetQty) * 100));
+                    }
                 @endphp
 
                 <div class="bg-white dark:bg-gray-700 rounded-lg shadow p-4 flex flex-col justify-between">
