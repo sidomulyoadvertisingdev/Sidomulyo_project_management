@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.crm')
 
 @section('content')
 <div class="container mx-auto p-6">
@@ -7,7 +7,7 @@
             <h3 class="text-2xl font-bold text-gray-800 dark:text-gray-100">
                 ➕ Tambah Customer Baru
             </h3>
-            <a href="{{ route('crm.customers') }}"
+            <a href="{{ route('crm.customers.index') }}"
                class="inline-flex items-center px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-100 rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition">
                <span class="material-icons text-sm mr-1">arrow_back</span>
                Kembali
@@ -92,7 +92,7 @@
 
             {{-- Tombol Aksi --}}
             <div class="flex items-center justify-end gap-3 pt-4">
-                <a href="{{ route('crm.customers') }}"
+                <a href="{{ route('crm.customers.index') }}"
                    class="px-4 py-2 bg-gray-300 dark:bg-gray-700 text-gray-800 dark:text-gray-200 rounded hover:bg-gray-400 dark:hover:bg-gray-600 transition">
                     Batal
                 </a>

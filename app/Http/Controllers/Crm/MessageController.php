@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Log;
 class MessageController extends Controller
 {
     /**
-     * Kirim pesan ke customer via WhatsApp Cloud API (API endpoint).
+     * 📤 Kirim pesan ke customer via WhatsApp Cloud API (API endpoint)
      * Route: POST /api/crm/customers/{customer}/send-message
      */
     public function send(Request $request, Customer $customer)
@@ -22,26 +22,32 @@ class MessageController extends Controller
             'body' => 'required|string',
         ]);
 
-        // Normalisasi nomor customer
+        // ✅ Normalisasi nomor customer
         $phone = preg_replace('/[^0-9]/', '', $customer->phone ?? $customer->phone_number ?? '');
-        if (! $phone) {
+        if (!$phone) {
             return response()->json(['error' => 'Customer phone number not found.'], 422);
         }
 
-        $from = env('WHATSAPP_PHONE_ID');
+        if (substr($phone, 0, 1) === '0') {
+            $phone = '62' . substr($phone, 1);
+        }
+
+        // 🔐 Ambil konfigurasi dari .env
         $token = env('WHATSAPP_TOKEN');
         $phoneId = env('WHATSAPP_PHONE_ID');
+        $from = $phoneId;
 
-        // Simpan ke database dulu
+        // 💾 Simpan ke database sebelum kirim API
         $msg = Message::create([
             'customer_id' => $customer->id,
-            'user_id' => Auth::id() ?? null,
+            'user_id' => Auth::id(),
             'from' => $from,
             'to' => $phone,
             'body' => $request->input('body'),
             'is_incoming' => false,
         ]);
 
+        // 🚀 Kirim via API jika token tersedia
         if ($token && $phoneId) {
             try {
                 $payload = [
@@ -51,12 +57,12 @@ class MessageController extends Controller
                     "text" => ["body" => $msg->body],
                 ];
 
-                $res = Http::withToken($token)
+                $response = Http::withToken($token)
                     ->post("https://graph.facebook.com/v16.0/{$phoneId}/messages", $payload);
 
-                $resBody = $res->json();
+                $resBody = $response->json();
 
-                if ($res->successful() && isset($resBody['messages'][0]['id'])) {
+                if ($response->successful() && isset($resBody['messages'][0]['id'])) {
                     $msg->update([
                         'whatsapp_message_id' => $resBody['messages'][0]['id'],
                     ]);
@@ -64,7 +70,10 @@ class MessageController extends Controller
                     Log::error('WhatsApp API error', ['response' => $resBody]);
                 }
             } catch (\Throwable $e) {
-                Log::error('Exception sending WA message: '.$e->getMessage(), ['exception' => $e]);
+                Log::error('Exception sending WA message', [
+                    'error' => $e->getMessage(),
+                    'trace' => $e->getTraceAsString(),
+                ]);
             }
         } else {
             Log::warning('WhatsApp credentials not configured — skipping API send.');
@@ -74,7 +83,7 @@ class MessageController extends Controller
     }
 
     /**
-     * Ambil histori pesan untuk customer (API)
+     * 🕓 Ambil histori pesan untuk customer (API)
      * Route: GET /api/crm/customers/{customer}/messages
      */
     public function index(Customer $customer)
@@ -94,28 +103,28 @@ class MessageController extends Controller
     {
         $data = $request->validate([
             'customer_id' => 'required|exists:customers,id',
-            'message'     => 'required|string|max:2000', // 🆕 pakai field message dari hidden input
+            'message'     => 'required|string|max:2000', // Hidden input dari CRM chat
         ]);
 
         $customer = Customer::findOrFail($data['customer_id']);
 
-        // Normalisasi nomor telepon
+        // ☎️ Normalisasi nomor telepon
         $phone = preg_replace('/[^0-9]/', '', $customer->phone);
         if (substr($phone, 0, 1) === '0') {
             $phone = '62' . substr($phone, 1);
         }
 
-        // Simpan ke database
+        // 💾 Simpan pesan ke database
         $msg = Message::create([
             'customer_id' => $customer->id,
-            'user_id' => Auth::id() ?? null,
+            'user_id' => Auth::id(),
             'from' => env('WHATSAPP_PHONE_ID'),
             'to' => $phone,
             'body' => $data['message'],
             'is_incoming' => false,
         ]);
 
-        // Coba kirim ke WhatsApp Cloud API
+        // ⚙️ Kirim via WhatsApp Cloud API
         $token = env('WHATSAPP_TOKEN');
         $phoneId = env('WHATSAPP_PHONE_ID');
 
@@ -128,12 +137,12 @@ class MessageController extends Controller
                     "text" => ["body" => $msg->body],
                 ];
 
-                $res = Http::withToken($token)
+                $response = Http::withToken($token)
                     ->post("https://graph.facebook.com/v16.0/{$phoneId}/messages", $payload);
 
-                $resBody = $res->json();
+                $resBody = $response->json();
 
-                if ($res->successful() && isset($resBody['messages'][0]['id'])) {
+                if ($response->successful() && isset($resBody['messages'][0]['id'])) {
                     $msg->update([
                         'whatsapp_message_id' => $resBody['messages'][0]['id'],
                     ]);
@@ -144,12 +153,14 @@ class MessageController extends Controller
                 Log::error('WA sendFromChat failed', ['error' => $e->getMessage()]);
             }
         } else {
-            // Kalau belum pakai API → fallback ke WhatsApp Web
+            // 🔄 Fallback ke WhatsApp Web jika belum ada API Token
             $encoded = urlencode($data['message']);
             return redirect()->away("https://wa.me/{$phone}?text={$encoded}");
         }
 
-        return redirect()->route('crm.chat', ['chat_id' => $customer->id])
-            ->with('success', 'Pesan berhasil dikirim ke pelanggan!');
+        // ✅ Redirect kembali ke halaman chat CRM
+        return redirect()
+            ->route('crm.chat', ['chat_id' => $customer->id])
+            ->with('success', '✅ Pesan berhasil dikirim ke pelanggan!');
     }
 }

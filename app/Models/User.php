@@ -17,6 +17,9 @@ class User extends Authenticatable
         'email',
         'password',
         'profile_photo',
+        'daily_rate',        // ✅ Tambahan untuk perhitungan gaji harian
+        'hourly_rate',       // ✅ Jika juga pakai gaji lembur per jam
+        'work_schedule_id',  // ✅ Jika user terhubung ke jadwal kerja
     ];
 
     protected $hidden = [
@@ -28,33 +31,30 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
     ];
 
-    /**
-     * Relasi ke Project
-     */
+    /* ========================================================
+     | 📌 RELASI PROJECT & TASK
+     ======================================================== */
     public function projects()
     {
         return $this->hasMany(Project::class);
     }
 
-    /**
-     * Relasi ke Task
-     */
     public function tasks()
     {
         return $this->hasMany(Task::class, 'assigned_to');
     }
 
-    /**
-     * Relasi ke ManpowerInvite
-     */
+    /* ========================================================
+     | 📌 RELASI MANPOWER
+     ======================================================== */
     public function manpowerInvites()
     {
         return $this->hasMany(ManpowerInvite::class);
     }
 
-    /**
-     * Akses foto profil
-     */
+    /* ========================================================
+     | 📌 FOTO PROFIL (Accessor)
+     ======================================================== */
     public function getProfilePhotoUrlAttribute()
     {
         return $this->profile_photo
@@ -62,33 +62,48 @@ class User extends Authenticatable
             : asset('images/default-avatar.png');
     }
 
-    /**
-     * Relasi ke MarketingRule
-     */
+    /* ========================================================
+     | 📌 MARKETING
+     ======================================================== */
     public function marketingRule()
     {
         return $this->hasOne(MarketingRule::class);
     }
 
-    /**
-     * Relasi ke MarketingShare
-     */
     public function marketingShares()
     {
         return $this->hasMany(MarketingShare::class);
     }
 
-    /**
-     * ✅ Relasi ke Client (tambahan baru)
-     * Setiap user bisa memiliki banyak client.
-     */
+    /* ========================================================
+     | 📌 CLIENT
+     ======================================================== */
     public function clients()
     {
         return $this->hasMany(Client::class);
     }
-    public function chatGroups()
-{
-    return $this->belongsToMany(ChatGroup::class, 'chat_group_user');
-}
 
+    /* ========================================================
+     | 📌 CHAT GROUP (Chatify)
+     ======================================================== */
+    public function chatGroups()
+    {
+        return $this->belongsToMany(ChatGroup::class, 'chat_group_user');
+    }
+
+    /* ========================================================
+     | 📌 WORK SCHEDULE (Absensi)
+     ======================================================== */
+    public function workSchedule()
+    {
+        return $this->belongsTo(WorkSchedule::class);
+    }
+
+    /* ========================================================
+     | 📌 ATTENDANCE (Absensi)
+     ======================================================== */
+    public function attendances()
+    {
+        return $this->hasMany(Attendance::class);
+    }
 }

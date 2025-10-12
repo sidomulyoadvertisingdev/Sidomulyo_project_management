@@ -1,17 +1,20 @@
-@extends('layouts.app')
+@extends('layouts.crm')
+
+@section('title', 'CRM Dashboard')
+@section('header', 'CRM Dashboard')
 
 @section('content')
 <div class="container mx-auto p-6">
     <h2 class="text-3xl font-bold text-gray-800 dark:text-gray-100 mb-6">📊 CRM Dashboard</h2>
 
-    {{-- Notifikasi sukses --}}
+    {{-- ✅ Notifikasi sukses --}}
     @if(session('success'))
         <div class="p-3 mb-4 bg-green-100 border border-green-300 text-green-800 rounded">
             {{ session('success') }}
         </div>
     @endif
 
-    {{-- Ringkasan Data --}}
+    {{-- ✅ Ringkasan Data --}}
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
         <div class="p-6 bg-white dark:bg-gray-800 shadow rounded-lg flex items-center justify-between">
             <div>
@@ -44,10 +47,10 @@
         </div>
     </div>
 
-    {{-- Menu Navigasi --}}
+    {{-- ✅ Menu Navigasi --}}
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         {{-- Customers --}}
-        <a href="{{ route('crm.customers') }}"
+        <a href="{{ route('crm.customers.index') }}"
            class="group block p-6 bg-white dark:bg-gray-800 rounded-lg shadow hover:shadow-lg transition duration-300 border border-gray-200 dark:border-gray-700">
             <div class="flex items-center mb-3">
                 <span class="material-icons text-blue-500 text-3xl mr-3">people</span>
@@ -59,7 +62,7 @@
         </a>
 
         {{-- Chat --}}
-        <a href="{{ route('crm.chat') }}"
+        <a href="{{ route('crm.chat.index') }}"
            class="group block p-6 bg-white dark:bg-gray-800 rounded-lg shadow hover:shadow-lg transition duration-300 border border-gray-200 dark:border-gray-700">
             <div class="flex items-center mb-3">
                 <span class="material-icons text-green-500 text-3xl mr-3">chat</span>
@@ -71,7 +74,7 @@
         </a>
 
         {{-- Kirim Produk --}}
-        <a href="{{ route('crm.whatsapp') }}"
+        <a href="{{ route('crm.whatsapp.index') }}"
            class="group block p-6 bg-white dark:bg-gray-800 rounded-lg shadow hover:shadow-lg transition duration-300 border border-gray-200 dark:border-gray-700">
             <div class="flex items-center mb-3">
                 <span class="material-icons text-yellow-500 text-3xl mr-3">send</span>
@@ -83,7 +86,7 @@
         </a>
     </div>
 
-    {{-- Footer Info --}}
+    {{-- Footer --}}
     <div class="mt-10 text-center text-gray-500 dark:text-gray-400 text-sm">
         <p>CRM System © {{ date('Y') }} - Dikelola dengan ❤️ oleh Tim Anda</p>
     </div>

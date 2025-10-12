@@ -5,6 +5,9 @@ use App\Http\Controllers\MarketingDashboardController;
 use App\Http\Controllers\ChatGroupController;
 use App\Http\Controllers\GroupMessageController;
     use App\Http\Controllers\CustomMessagesController;
+    use App\Http\Controllers\Absensi\AttendanceController;
+    use App\Http\Controllers\Absensi\WorkScheduleController;
+use App\Http\Controllers\Absensi\AttendanceReportController;
 use App\Http\Controllers\{
     ProfileController,
     ClientController,
@@ -337,6 +340,31 @@ Route::middleware('auth')
 
 Route::middleware('auth')->post('/chatify/summary/{id}', [CustomMessagesController::class, 'generateSummary'])
     ->name('chatify.summary');
+
+
+Route::prefix('absensi')
+    ->middleware(['auth'])
+    ->name('absensi.')
+    ->group(function () {
+        Route::get('/', [AttendanceController::class, 'index'])->name('index');
+        Route::post('/check-in', [AttendanceController::class, 'checkIn'])->name('checkin');
+        Route::post('/check-out', [AttendanceController::class, 'checkOut'])->name('checkout');
+    });
+
+
+    Route::middleware(['auth','role:Super Admin|Manager'])->group(function () {
+    // Pengaturan jam kerja
+    Route::get('/pengaturan/jam-kerja', [WorkScheduleController::class, 'index'])->name('jam-kerja.index');
+    Route::post('/pengaturan/jam-kerja', [WorkScheduleController::class, 'store'])->name('jam-kerja.store');
+    Route::put('/pengaturan/jam-kerja/{jam_kerja}', [WorkScheduleController::class, 'update'])->name('jam-kerja.update');
+    Route::delete('/pengaturan/jam-kerja/{jam_kerja}', [WorkScheduleController::class, 'destroy'])->name('jam-kerja.destroy');
+
+    // Assign shift dan gaji
+    Route::post('/pengaturan/jam-kerja/assign', [WorkScheduleController::class, 'assignUser'])->name('jam-kerja.assign');
+
+    // Laporan absensi
+    Route::get('/absensi/laporan', [AttendanceReportController::class, 'index'])->name('absensi.report');
+});
 
 require __DIR__ . '/auth.php';
 require __DIR__.'/crm.php';

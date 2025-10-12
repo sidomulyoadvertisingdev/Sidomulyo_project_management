@@ -140,24 +140,28 @@
                 </a>
             @endif
 
-            {{-- ✅ CRM Menu --}}
+            {{-- ✅ Absensi --}}
+            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('view_absensi'))
+                <a href="{{ route('absensi.index') }}" 
+                   class="flex items-center p-2 rounded 
+                          {{ request()->routeIs('absensi.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
+                          hover:bg-gray-100 dark:hover:bg-gray-700
+                          transition-colors duration-200 group/item">
+                    <span class="material-icons">schedule</span>
+                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Absensi</span>
+                </a>
+            @endif
+
+            {{-- ✅ CRM Menu (tanpa submenu) --}}
             @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('view_crm'))
-                <div x-data="{ open: {{ request()->routeIs('crm.*') ? 'true' : 'false' }} }" class="space-y-1">
-                    <button @click="open = !open"
-                            class="w-full flex items-center p-2 rounded 
-                                   {{ request()->routeIs('crm.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
-                                   hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200">
-                        <span class="material-icons">support_agent</span>
-                        <span class="ml-3 flex-1 text-left" x-show="sidebarOpen" x-cloak>CRM</span>
-                        <span class="material-icons ml-auto" x-show="sidebarOpen" :class="open ? 'rotate-180' : ''">expand_more</span>
-                    </button>
-                    <div x-show="open" x-cloak class="ml-10 space-y-1">
-                        <a href="{{ route('crm.dashboard') }}" class="block p-2 rounded text-sm {{ request()->routeIs('crm.dashboard') ? 'bg-blue-50 text-blue-600' : 'text-gray-600 dark:text-gray-300' }}">Dashboard</a>
-                        <a href="{{ route('crm.customers') }}" class="block p-2 rounded text-sm {{ request()->routeIs('crm.customers*') ? 'bg-blue-50 text-blue-600' : 'text-gray-600 dark:text-gray-300' }}">Customers</a>
-                        <a href="{{ route('crm.chat') }}" class="block p-2 rounded text-sm {{ request()->routeIs('crm.chat') ? 'bg-blue-50 text-blue-600' : 'text-gray-600 dark:text-gray-300' }}">Chat</a>
-                        <a href="{{ route('crm.whatsapp') }}" class="block p-2 rounded text-sm {{ request()->routeIs('crm.whatsapp') ? 'bg-blue-50 text-blue-600' : 'text-gray-600 dark:text-gray-300' }}">Kirim Produk</a>
-                    </div>
-                </div>
+                <a href="{{ route('crm.dashboard') }}" 
+                   class="flex items-center p-2 rounded 
+                          {{ request()->routeIs('crm.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
+                          hover:bg-gray-100 dark:hover:bg-gray-700
+                          transition-colors duration-200 group/item">
+                    <span class="material-icons">support_agent</span>
+                    <span class="ml-3" x-show="sidebarOpen" x-cloak>CRM</span>
+                </a>
             @endif
 
             {{-- Marketing --}}

@@ -1,21 +1,19 @@
-@extends('layouts.app')
+@extends('layouts.crm')
 
 @section('content')
-<div class="h-screen bg-gray-100 dark:bg-gray-900 flex">
+<div class="flex flex-col md:flex-row h-[calc(100vh-4rem)] bg-gray-100 dark:bg-gray-900">
 
     {{-- =======================
-        SIDEBAR KIRI
+        SIDEBAR KIRI (LIST CUSTOMER)
     ======================= --}}
-    <aside class="w-80 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex flex-col">
-        {{-- Header sidebar --}}
-        <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
+    <aside class="hidden md:flex w-80 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex-col">
+        <div class="p-4 border-b border-gray-200 dark:border-gray-700">
             <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-100">💬 Chat Pelanggan</h2>
         </div>
 
-        {{-- Kontak scrollable --}}
         <div class="flex-1 overflow-y-auto">
             @forelse($customers as $c)
-                <a href="{{ route('crm.chat', ['chat_id' => $c->id]) }}" 
+                <a href="{{ route('crm.chat.index', ['chat_id' => $c->id]) }}" 
                    class="block p-3 border-b border-gray-100 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 {{ request('chat_id') == $c->id ? 'bg-gray-100 dark:bg-gray-700' : '' }}">
                     <div class="font-medium text-gray-800 dark:text-gray-100">{{ $c->name }}</div>
                     <div class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ $c->phone }}</div>
@@ -27,7 +25,7 @@
     </aside>
 
     {{-- =======================
-        AREA CHAT TENGAH
+        AREA CHAT
     ======================= --}}
     <main class="flex-1 flex flex-col bg-gray-50 dark:bg-gray-900">
         @php
@@ -36,12 +34,12 @@
 
         @if($selected)
             {{-- Header chat --}}
-            <div class="border-b border-gray-200 dark:border-gray-800 p-4 flex-shrink-0 bg-white dark:bg-gray-800">
+            <div class="border-b border-gray-200 dark:border-gray-800 p-4 bg-white dark:bg-gray-800">
                 <div class="font-semibold text-gray-800 dark:text-gray-100">{{ $selected->name }}</div>
                 <div class="text-sm text-gray-500 dark:text-gray-400">{{ $selected->phone }}</div>
             </div>
 
-            {{-- Area scroll chat --}}
+            {{-- Riwayat pesan --}}
             <div class="flex-1 overflow-y-auto p-4 space-y-3">
                 @php
                     $messages = \App\Models\Message::where('customer_id', $selected->id)
@@ -62,7 +60,7 @@
             </div>
 
             {{-- Input chat bawah --}}
-            <form method="POST" action="{{ route('crm.chat.message') }}" class="p-4 border-t bg-white dark:bg-gray-800 flex gap-2 flex-shrink-0">
+            <form method="POST" action="{{ route('crm.chat.message') }}" class="p-4 border-t bg-white dark:bg-gray-800 flex gap-2">
                 @csrf
                 <input type="hidden" name="customer_id" value="{{ $selected->id }}">
                 <textarea name="body" rows="1" placeholder="Ketik pesan..." class="flex-1 resize-none p-2 border rounded dark:bg-gray-700 dark:text-gray-100" required></textarea>
@@ -71,20 +69,18 @@
                 </button>
             </form>
         @else
-            <div class="flex-1 flex items-center justify-center text-gray-400">
+            <div class="flex-1 flex items-center justify-center text-gray-400 text-center p-6">
                 👈 Pilih pelanggan di sebelah kiri untuk mulai chat
             </div>
         @endif
     </main>
 
     {{-- =======================
-        PANEL KANAN
+        PANEL KANAN (DETAIL + TICKET)
     ======================= --}}
-    <aside class="w-96 border-l border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex flex-col">
-        @if($selected)
+    @if($selected)
+    <aside class="hidden md:flex w-96 border-l border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex-col">
         <div x-data="{ tab: 'detail' }" class="flex flex-col h-full">
-
-            {{-- Header kanan --}}
             <div class="border-b border-gray-200 dark:border-gray-700 flex-shrink-0 flex">
                 <button @click="tab='detail'" 
                         :class="tab === 'detail' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500'"
@@ -98,7 +94,6 @@
                 </button>
             </div>
 
-            {{-- Konten scroll kanan --}}
             <div class="flex-1 overflow-y-auto">
                 {{-- DETAIL --}}
                 <div x-show="tab === 'detail'" class="p-4 space-y-3">
@@ -118,17 +113,16 @@
                         <input type="hidden" name="customer_id" value="{{ $selected->id }}">
                         <input type="hidden" name="message" id="finalMessage">
 
-                        {{-- Produk --}}
                         <div>
-                            <label class="text-sm text-gray-700 dark:text-gray-300 font-semibold">📦 Produk</label>
+                            <label class="text-sm font-semibold text-gray-700 dark:text-gray-300">📦 Produk</label>
                             <select id="productSelect" name="product_id" required class="w-full p-2 border rounded bg-gray-50 dark:bg-gray-700 dark:text-gray-100">
                                 <option value="">-- Pilih Produk --</option>
                                 @foreach($products as $p)
                                     <option value="{{ $p->id }}"
                                             data-name="{{ $p->name }}"
-                                            data-price="{{ $p->unit_price }}"
+                                            data-price="{{ $p->unit_price ?? 0 }}"
                                             data-description="{{ $p->description ?? '' }}">
-                                        {{ $p->name }} - Rp {{ number_format($p->unit_price, 0, ',', '.') }}
+                                        {{ $p->name }} - Rp {{ number_format($p->unit_price ?? 0, 0, ',', '.') }}
                                     </option>
                                 @endforeach
                             </select>
@@ -137,41 +131,41 @@
                         <div class="grid grid-cols-2 gap-2">
                             <div>
                                 <label class="text-sm font-semibold">📏 Panjang (m)</label>
-                                <input type="number" step="0.01" name="panjang" id="panjang" class="w-full p-2 border rounded dark:bg-gray-700 dark:text-gray-100">
+                                <input type="number" step="0.01" id="panjang" class="w-full p-2 border rounded dark:bg-gray-700 dark:text-gray-100">
                             </div>
                             <div>
                                 <label class="text-sm font-semibold">📐 Lebar (m)</label>
-                                <input type="number" step="0.01" name="lebar" id="lebar" class="w-full p-2 border rounded dark:bg-gray-700 dark:text-gray-100">
+                                <input type="number" step="0.01" id="lebar" class="w-full p-2 border rounded dark:bg-gray-700 dark:text-gray-100">
                             </div>
                         </div>
 
                         <div>
                             <label class="text-sm font-semibold">📏 Lebihan Bahan (m²)</label>
-                            <input type="number" step="0.01" name="lebihan_bahan" id="lebihanBahan" class="w-full p-2 border rounded dark:bg-gray-700 dark:text-gray-100">
+                            <input type="number" step="0.01" id="lebihanBahan" class="w-full p-2 border rounded dark:bg-gray-700 dark:text-gray-100">
                         </div>
 
                         <div>
-                            <label class="text-sm font-semibold">💰 Harga Satuan (otomatis)</label>
+                            <label class="text-sm font-semibold">💰 Harga Satuan</label>
                             <input type="text" id="hargaProduk" readonly class="w-full p-2 border rounded bg-gray-100 dark:bg-gray-900 dark:text-gray-100">
                         </div>
 
                         <div>
                             <label class="text-sm font-semibold">➕ Tambahan Harga (Rp)</label>
-                            <input type="number" name="extra_price" id="extraPrice" class="w-full p-2 border rounded dark:bg-gray-700 dark:text-gray-100" value="0">
+                            <input type="number" id="extraPrice" class="w-full p-2 border rounded dark:bg-gray-700 dark:text-gray-100" value="0">
                         </div>
 
                         <div>
                             <label class="text-sm font-semibold">🛠️ Finishing</label>
-                            <select name="finishing" id="finishing" class="w-full p-2 border rounded dark:bg-gray-700 dark:text-gray-100">
+                            <select id="finishing" class="w-full p-2 border rounded dark:bg-gray-700 dark:text-gray-100">
                                 <option value="">-- Pilih Finishing --</option>
-                                <option value="Laminasi Doff">Laminasi Doff</option>
-                                <option value="Laminasi Glossy">Laminasi Glossy</option>
-                                <option value="Spot UV">Spot UV</option>
-                                <option value="Keling">Keling</option>
-                                <option value="Saming">Saming</option>
-                                <option value="Kolong">Kolong</option>
-                                <option value="Pond">Pond</option>
-                                <option value="Tanpa Finishing">Tanpa Finishing</option>
+                                <option>Laminasi Doff</option>
+                                <option>Laminasi Glossy</option>
+                                <option>Spot UV</option>
+                                <option>Keling</option>
+                                <option>Saming</option>
+                                <option>Kolong</option>
+                                <option>Pond</option>
+                                <option>Tanpa Finishing</option>
                             </select>
                         </div>
 
@@ -192,103 +186,88 @@
                 </div>
             </div>
         </div>
-        @endif
     </aside>
+    @endif
 </div>
 
-{{-- Script hitung & preview --}}
+{{-- 🔹 Bottom Navbar (Mobile) --}}
+<nav class="fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 flex justify-around items-center py-2 md:hidden z-50">
+    <a href="{{ route('crm.chat.index') }}" class="flex flex-col items-center text-sm {{ request()->routeIs('crm.chat.index') ? 'text-green-600' : 'text-gray-500 dark:text-gray-300' }}">
+        <span class="material-icons">chat</span>
+        <span>Chat</span>
+    </a>
+    <a href="{{ route('crm.customers.index') }}" class="flex flex-col items-center text-sm text-gray-500 dark:text-gray-300">
+        <span class="material-icons">people</span>
+        <span>Customer</span>
+    </a>
+    <a href="{{ route('crm.dashboard') }}" class="flex flex-col items-center text-sm text-gray-500 dark:text-gray-300">
+        <span class="material-icons">dashboard</span>
+        <span>Dashboard</span>
+    </a>
+</nav>
+
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    const productSelect = document.getElementById('productSelect');
-    const panjang = document.getElementById('panjang');
-    const lebar = document.getElementById('lebar');
-    const hargaProduk = document.getElementById('hargaProduk');
-    const extraPrice = document.getElementById('extraPrice');
-    const totalHarga = document.getElementById('totalHarga');
-    const lebihanBahan = document.getElementById('lebihanBahan');
-    const previewBtn = document.getElementById('previewBtn');
-    const previewModal = document.getElementById('previewModal');
-    const closeModal = document.getElementById('closeModal');
-    const previewContent = document.getElementById('previewContent');
-    const sendConfirmBtn = document.getElementById('sendConfirmBtn');
-    const form = document.getElementById('ticketForm');
-    const finalMessageInput = document.getElementById('finalMessage');
+document.addEventListener('DOMContentLoaded', () => {
+    const els = {
+        product: document.getElementById('productSelect'),
+        panjang: document.getElementById('panjang'),
+        lebar: document.getElementById('lebar'),
+        harga: document.getElementById('hargaProduk'),
+        extra: document.getElementById('extraPrice'),
+        total: document.getElementById('totalHarga'),
+        lebihan: document.getElementById('lebihanBahan'),
+        finishing: document.getElementById('finishing'),
+        previewBtn: document.getElementById('previewBtn'),
+        form: document.getElementById('ticketForm'),
+        finalMessage: document.getElementById('finalMessage'),
+        previewContent: document.getElementById('previewContent'),
+    };
 
     let hargaSatuan = 0;
 
-    function hitungTotal() {
-        const p = parseFloat(panjang.value || 0);
-        const l = parseFloat(lebar.value || 0);
-        const extra = parseFloat(extraPrice.value || 0);
-        const lebihan = parseFloat(lebihanBahan.value || 0);
-        const area = p * l;
-        const totalArea = area + lebihan;
-        const total = (hargaSatuan * totalArea) + extra;
-        totalHarga.value = hargaSatuan > 0 ? 'Rp ' + total.toLocaleString('id-ID') : '-';
-    }
+    const hitung = () => {
+        const p = parseFloat(els.panjang.value || 0);
+        const l = parseFloat(els.lebar.value || 0);
+        const area = p * l + parseFloat(els.lebihan.value || 0);
+        const extra = parseFloat(els.extra.value || 0);
+        const total = hargaSatuan * area + extra;
+        els.total.value = hargaSatuan > 0 ? 'Rp ' + total.toLocaleString('id-ID') : '-';
+    };
 
-    productSelect?.addEventListener('change', () => {
-        const selected = productSelect.selectedOptions[0];
-        hargaSatuan = parseInt(selected?.dataset.price || 0);
-        hargaProduk.value = hargaSatuan > 0 ? 'Rp ' + hargaSatuan.toLocaleString('id-ID') : 'Harga belum tersedia';
-        hitungTotal();
+    els.product?.addEventListener('change', () => {
+        const sel = els.product.selectedOptions[0];
+        hargaSatuan = parseInt(sel?.dataset.price || 0);
+        els.harga.value = hargaSatuan > 0 ? 'Rp ' + hargaSatuan.toLocaleString('id-ID') : 'Harga belum tersedia';
+        hitung();
     });
 
-    [panjang, lebar, lebihanBahan, extraPrice].forEach(el => el?.addEventListener('input', hitungTotal));
+    [els.panjang, els.lebar, els.lebihan, els.extra].forEach(el => el?.addEventListener('input', hitung));
 
-    previewBtn?.addEventListener('click', () => {
-        const pName = productSelect.selectedOptions[0]?.dataset.name;
-        const pDesc = productSelect.selectedOptions[0]?.dataset.description;
-        const finishing = document.getElementById('finishing').value;
-        const p = parseFloat(panjang.value || 0);
-        const l = parseFloat(lebar.value || 0);
-        const lebihan = parseFloat(lebihanBahan.value || 0);
-        const extra = parseFloat(extraPrice.value || 0);
-        const area = p * l;
-        const totalArea = area + lebihan;
-        const total = (hargaSatuan * totalArea) + extra;
+    els.previewBtn?.addEventListener('click', () => {
+        const sel = els.product.selectedOptions[0];
+        if (!sel) return alert('Pilih produk terlebih dahulu.');
+        const pName = sel.dataset.name;
+        const desc = sel.dataset.description;
+        const finishing = els.finishing.value;
+        const p = parseFloat(els.panjang.value || 0);
+        const l = parseFloat(els.lebar.value || 0);
+        const lebihan = parseFloat(els.lebihan.value || 0);
+        const extra = parseFloat(els.extra.value || 0);
+        const area = p * l + lebihan;
+        const total = hargaSatuan * area + extra;
 
-        if (!pName) {
-            alert('⚠️ Harap pilih produk terlebih dahulu.');
-            return;
-        }
-
-        let msg = `*📦 Detail Pesanan:*\n`;
-        msg += `Nama Produk: ${pName}\n`;
-        if (p && l) msg += `Ukuran: ${p}m x ${l}m (${area.toFixed(2)} m²)\n`;
-        if (lebihan) msg += `Lebihan Bahan: ${lebihan} m²\n`;
-        msg += `Total Area: ${totalArea.toFixed(2)} m²\n`;
-        msg += `Harga Satuan: Rp ${hargaSatuan.toLocaleString('id-ID')} /m²\n`;
-        msg += `Subtotal: Rp ${(hargaSatuan * totalArea).toLocaleString('id-ID')}\n`;
-        if (extra > 0) msg += `Tambahan Harga: Rp ${extra.toLocaleString('id-ID')}\n`;
-        if (pDesc) msg += `Deskripsi: ${pDesc}\n`;
+        let msg = `*📦 Detail Pesanan:*\nNama Produk: ${pName}\n`;
+        if (p && l) msg += `Ukuran: ${p}m x ${l}m\n`;
+        msg += `Total Area: ${area.toFixed(2)} m²\nHarga Satuan: Rp ${hargaSatuan.toLocaleString('id-ID')}\n`;
+        msg += `Total Harga: Rp ${total.toLocaleString('id-ID')}\n`;
+        if (desc) msg += `Deskripsi: ${desc}\n`;
         if (finishing) msg += `Finishing: ${finishing}\n`;
-        msg += `\n*Total Harga:* Rp ${total.toLocaleString('id-ID')}`;
 
-        previewContent.textContent = msg;
-        finalMessageInput.value = msg;
-        previewModal.classList.remove('hidden');
-    });
-
-    closeModal?.addEventListener('click', () => previewModal.classList.add('hidden'));
-    sendConfirmBtn?.addEventListener('click', () => {
-        previewModal.classList.add('hidden');
-        form.submit();
+        els.finalMessage.value = msg;
+        alert('📄 Preview Pesan:\n\n' + msg);
     });
 });
 </script>
-
-{{-- Modal preview WA --}}
-<div id="previewModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-full max-w-md p-6 relative">
-        <button id="closeModal" class="absolute top-2 right-2 text-gray-500 hover:text-gray-800">✖</button>
-        <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4">📄 Preview Pesan WhatsApp</h3>
-        <div id="previewContent" class="text-gray-700 dark:text-gray-200 whitespace-pre-line bg-gray-50 dark:bg-gray-900 p-4 rounded border"></div>
-        <div class="flex justify-end mt-4">
-            <button id="sendConfirmBtn" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded">✅ Kirim Sekarang</button>
-        </div>
-    </div>
-</div>
 
 <script src="//unpkg.com/alpinejs" defer></script>
 @endsection
