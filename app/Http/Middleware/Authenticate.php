@@ -14,8 +14,12 @@ class Authenticate extends Middleware
      */
     protected function redirectTo($request)
     {
-        if (! $request->expectsJson()) {
-            return route('login');
+        // 🛠️ FIX: Kalau request API, jangan redirect, kirim JSON saja.
+        if ($request->expectsJson() || $request->is('api/*')) {
+            abort(response()->json(['message' => 'Unauthenticated.'], 401));
         }
+
+        // Untuk request web biasa, baru redirect ke login.
+        return route('login');
     }
 }

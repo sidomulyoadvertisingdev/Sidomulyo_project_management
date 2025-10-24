@@ -10,40 +10,81 @@ use Illuminate\Support\Facades\Route;
 
 class RouteServiceProvider extends ServiceProvider
 {
-    /**
-     * The path to the "home" route for your application.
-     *
-     * Typically, users are redirected here after authentication.
-     *
-     * @var string
-     */
     public const HOME = '/dashboard';
 
-    /**
-     * Define your route model bindings, pattern filters, and other route configuration.
-     *
-     * @return void
-     */
-    public function boot()
+    public function boot(): void
     {
         $this->configureRateLimiting();
 
-        $this->routes(function () {
-            Route::middleware('api')
-                ->prefix('api')
-                ->group(base_path('routes/api.php'));
-
-            Route::middleware('web')
-                ->group(base_path('routes/web.php'));
-        });
+        // ✅ Gunakan method mapRoutes agar semua route khusus tetap aktif
+        if (! $this->app->routesAreCached()) {
+            $this->mapRoutes();
+        }
     }
 
     /**
-     * Configure the rate limiters for the application.
-     *
-     * @return void
+     * 🗺️ Daftarkan semua file routes tambahan (custom API, Marketplace, dll)
      */
-    protected function configureRateLimiting()
+    protected function mapRoutes(): void
+    {
+        /*
+        |--------------------------------------------------------------------------
+        | 🌐 Web Routes
+        |--------------------------------------------------------------------------
+        */
+        Route::middleware('web')
+            ->group(base_path('routes/web.php'));
+
+        /*
+        |--------------------------------------------------------------------------
+        | 🔹 Default Laravel API Routes
+        |--------------------------------------------------------------------------
+        */
+        Route::middleware('api')
+            ->prefix('api')
+            ->group(base_path('routes/api.php'));
+
+        /*
+        |--------------------------------------------------------------------------
+        | 🛍️ Marketplace API Routes
+        |--------------------------------------------------------------------------
+        | Jangan beri prefix 'api' lagi di sini, karena sudah otomatis ditangani
+        | oleh RouteServiceProvider + prefix 'marketplace' di dalam file-nya.
+        |--------------------------------------------------------------------------
+        */
+        if (file_exists(base_path('routes/marketplace_api.php'))) {
+            Route::middleware('api')
+                ->prefix('api/marketplace') // ✅ perbaikan penting di sini
+                ->group(base_path('routes/marketplace_api.php'));
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | 🤝 Reseller API Routes (opsional)
+        |--------------------------------------------------------------------------
+        */
+        if (file_exists(base_path('routes/reseller_api.php'))) {
+            Route::middleware('api')
+                ->prefix('api/reseller')
+                ->group(base_path('routes/reseller_api.php'));
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | 🏢 CRM Routes (opsional)
+        |--------------------------------------------------------------------------
+        */
+        if (file_exists(base_path('routes/crm.php'))) {
+            Route::middleware('api')
+                ->prefix('api/crm')
+                ->group(base_path('routes/crm.php'));
+        }
+    }
+
+    /**
+     * 🚦 Batasi rate limit API agar tidak overload
+     */
+    protected function configureRateLimiting(): void
     {
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());

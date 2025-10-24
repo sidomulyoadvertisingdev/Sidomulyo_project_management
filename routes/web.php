@@ -4,9 +4,9 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\MarketingDashboardController;
 use App\Http\Controllers\ChatGroupController;
 use App\Http\Controllers\GroupMessageController;
-    use App\Http\Controllers\CustomMessagesController;
-    use App\Http\Controllers\Absensi\AttendanceController;
-    use App\Http\Controllers\Absensi\WorkScheduleController;
+use App\Http\Controllers\CustomMessagesController;
+use App\Http\Controllers\Absensi\AttendanceController;
+use App\Http\Controllers\Absensi\WorkScheduleController;
 use App\Http\Controllers\Absensi\AttendanceReportController;
 use App\Http\Controllers\{
     ProfileController,
@@ -29,6 +29,19 @@ use App\Http\Controllers\{
     ProjectProductController,
     MarketingShareController,
     MarketingRuleController
+};
+use App\Http\Controllers\Admin\Marketplace\{
+    MarketplaceDashboardController,
+    ProductMarketplaceController,
+    ProductResellerController,
+    MarketplaceCategoryController,
+    SliderController,
+    MarketplaceTemplateController,
+    OrderController,
+    AffiliateController,
+    UiSettingController,
+    DomainController,
+    ResellerController,
 };
 
 /*
@@ -352,7 +365,7 @@ Route::prefix('absensi')
     });
 
 
-    Route::middleware(['auth','role:Super Admin|Manager'])->group(function () {
+Route::middleware(['auth', 'role:Super Admin|Manager'])->group(function () {
     // Pengaturan jam kerja
     Route::get('/pengaturan/jam-kerja', [WorkScheduleController::class, 'index'])->name('jam-kerja.index');
     Route::post('/pengaturan/jam-kerja', [WorkScheduleController::class, 'store'])->name('jam-kerja.store');
@@ -366,5 +379,133 @@ Route::prefix('absensi')
     Route::get('/absensi/laporan', [AttendanceReportController::class, 'index'])->name('absensi.report');
 });
 
+
+Route::middleware(['auth', 'role:Super Admin|Admin'])
+    ->prefix('admin/marketplace')
+    ->as('admin.marketplace.') // gunakan 'as' agar konsisten dengan nama route
+    ->group(function () {
+
+        // 🏠 Dashboard khusus Marketplace
+        Route::get('/', [App\Http\Controllers\Admin\Marketplace\DashboardController::class, 'index'])
+            ->name('index');
+
+        // 📦 Produk Marketplace
+        Route::resource('product-marketplace', ProductMarketplaceController::class)->names([
+            'index' => 'product-marketplace.index',
+            'create' => 'product-marketplace.create',
+            'store' => 'product-marketplace.store',
+            'edit' => 'product-marketplace.edit',
+            'update' => 'product-marketplace.update',
+            'destroy' => 'product-marketplace.destroy',
+            'show' => 'product-marketplace.show',
+        ]);
+
+        // ✅ Hapus gambar galeri produk marketplace
+        Route::delete(
+            'product-marketplace/{product}/images/{image}',
+            [ProductMarketplaceController::class, 'destroyImage']
+        )->name('product-marketplace.image.destroy');
+
+        // 🏷️ Produk Reseller
+        Route::resource('product-reseller', ProductResellerController::class)->names([
+            'index' => 'product-reseller.index',
+            'create' => 'product-reseller.create',
+            'store' => 'product-reseller.store',
+            'edit' => 'product-reseller.edit',
+            'update' => 'product-reseller.update',
+            'destroy' => 'product-reseller.destroy',
+            'show' => 'product-reseller.show',
+        ]);
+
+        // 🪄 Kategori Produk
+        Route::resource('category', App\Http\Controllers\Admin\Marketplace\CategoryController::class)->names([
+            'index' => 'category.index',
+            'create' => 'category.create',
+            'store' => 'category.store',
+            'edit' => 'category.edit',
+            'update' => 'category.update',
+            'destroy' => 'category.destroy',
+            'show' => 'category.show',
+        ]);
+
+
+        // 🖼️ Slider Banner
+        Route::resource('slider', SliderController::class)->names([
+            'index' => 'slider.index',
+            'create' => 'slider.create',
+            'store' => 'slider.store',
+            'edit' => 'slider.edit',
+            'update' => 'slider.update',
+            'destroy' => 'slider.destroy',
+            'show' => 'slider.show',
+        ]);
+
+
+        // 🧾 Template (undangan & kartu nama)
+        Route::resource('template', TemplateController::class)->names([
+            'index' => 'template.index',
+            'create' => 'template.create',
+            'store' => 'template.store',
+            'edit' => 'template.edit',
+            'update' => 'template.update',
+            'destroy' => 'template.destroy',
+            'show' => 'template.show',
+        ]);
+
+
+
+        // 📦 Daftar semua pesanan
+        Route::get('orders', [OrderController::class, 'index'])
+            ->name('order.index');
+
+        // 📂 Unduh file desain (WAJIB di atas {order})
+        Route::get('orders/download/{item}', [OrderController::class, 'downloadDesign'])
+            ->name('order.downloadDesign');
+
+        // 👁️ Detail pesanan
+        Route::get('orders/{order}', [OrderController::class, 'show'])
+            ->name('order.show');
+
+        // 🔄 Update status pesanan (pending → paid → shipped → completed)
+        Route::put('orders/{order}/status', [OrderController::class, 'updateStatus'])
+            ->name('order.updateStatus');
+
+        // 💳 Verifikasi Pembayaran
+        Route::put('orders/{order}/approve-payment', [\App\Http\Controllers\Admin\Marketplace\OrderController::class, 'approvePayment'])
+            ->name('order.approvePayment');
+
+        Route::put('orders/{order}/reject-payment', [\App\Http\Controllers\Admin\Marketplace\OrderController::class, 'rejectPayment'])
+            ->name('order.rejectPayment');
+
+
+        // 🗑️ Hapus pesanan
+        Route::delete('orders/{order}', [OrderController::class, 'destroy'])
+            ->name('order.destroy');
+
+        // 🪙 Affiliate
+        Route::get('affiliate', [AffiliateController::class, 'index'])->name('affiliate.index');
+        Route::put('affiliate/{id}', [AffiliateController::class, 'update'])->name('affiliate.update');
+
+        // 🧭 UI Setting
+        Route::get('ui-settings', [UiSettingController::class, 'index'])->name('ui-settings.index');
+        Route::put('ui-settings', [UiSettingController::class, 'update'])->name('ui-settings.update');
+        Route::get('ui', [UiSettingController::class, 'index'])->name('ui.index');
+
+
+        // 🌐 Domain Management
+        Route::get('domain', [DomainController::class, 'index'])->name('domain.index');
+        Route::put('domain/{id}', [DomainController::class, 'update'])->name('domain.update');
+
+        // 🧑‍🤝‍🧑 Reseller Management
+        Route::get('resellers', [ResellerController::class, 'index'])->name('reseller.index');
+        Route::post('resellers/{user}', [ResellerController::class, 'store'])->name('reseller.store');
+        Route::put('resellers/{reseller}', [ResellerController::class, 'update'])->name('reseller.update');
+        Route::delete('resellers/{reseller}', [ResellerController::class, 'destroy'])->name('reseller.destroy');
+    });
+
+    Route::post('admin/marketplace/products/import', [ProductMarketplaceController::class, 'importCsv'])
+    ->name('admin.marketplace.product-marketplace.import');
+
+
 require __DIR__ . '/auth.php';
-require __DIR__.'/crm.php';
+require __DIR__ . '/crm.php';

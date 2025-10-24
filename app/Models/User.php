@@ -12,27 +12,37 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable, HasRoles;
 
+    /* ========================================================
+     | 📋 MASS ASSIGNMENT
+     ======================================================== */
     protected $fillable = [
         'name',
         'email',
+        'phone',              // ✅ Tambahan untuk login via no HP
         'password',
         'profile_photo',
-        'daily_rate',        // ✅ Tambahan untuk perhitungan gaji harian
-        'hourly_rate',       // ✅ Jika juga pakai gaji lembur per jam
-        'work_schedule_id',  // ✅ Jika user terhubung ke jadwal kerja
+        'daily_rate',         // ✅ Gaji harian (project)
+        'hourly_rate',        // ✅ Gaji per jam (lembur)
+        'work_schedule_id',   // ✅ Jadwal kerja (absensi)
     ];
 
+    /* ========================================================
+     | 🔒 HIDDEN FIELDS
+     ======================================================== */
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
+    /* ========================================================
+     | 🧠 CASTING
+     ======================================================== */
     protected $casts = [
         'email_verified_at' => 'datetime',
     ];
 
     /* ========================================================
-     | 📌 RELASI PROJECT & TASK
+     | 📎 RELASI PROJECT & TASK
      ======================================================== */
     public function projects()
     {
@@ -45,7 +55,7 @@ class User extends Authenticatable
     }
 
     /* ========================================================
-     | 📌 RELASI MANPOWER
+     | 🧑‍🔧 RELASI MANPOWER
      ======================================================== */
     public function manpowerInvites()
     {
@@ -53,7 +63,7 @@ class User extends Authenticatable
     }
 
     /* ========================================================
-     | 📌 FOTO PROFIL (Accessor)
+     | 🧩 FOTO PROFIL (Accessor)
      ======================================================== */
     public function getProfilePhotoUrlAttribute()
     {
@@ -63,7 +73,7 @@ class User extends Authenticatable
     }
 
     /* ========================================================
-     | 📌 MARKETING
+     | 💼 MARKETING
      ======================================================== */
     public function marketingRule()
     {
@@ -76,7 +86,7 @@ class User extends Authenticatable
     }
 
     /* ========================================================
-     | 📌 CLIENT
+     | 🧑‍💼 CLIENT
      ======================================================== */
     public function clients()
     {
@@ -84,7 +94,7 @@ class User extends Authenticatable
     }
 
     /* ========================================================
-     | 📌 CHAT GROUP (Chatify)
+     | 💬 CHAT GROUP (Chatify)
      ======================================================== */
     public function chatGroups()
     {
@@ -92,7 +102,7 @@ class User extends Authenticatable
     }
 
     /* ========================================================
-     | 📌 WORK SCHEDULE (Absensi)
+     | 🕒 WORK SCHEDULE (Absensi)
      ======================================================== */
     public function workSchedule()
     {
@@ -100,10 +110,38 @@ class User extends Authenticatable
     }
 
     /* ========================================================
-     | 📌 ATTENDANCE (Absensi)
+     | ⏰ ATTENDANCE (Absensi)
      ======================================================== */
     public function attendances()
     {
         return $this->hasMany(Attendance::class);
+    }
+
+    /* ========================================================
+     | 🛍️ MARKETPLACE RELATIONS
+     ======================================================== */
+    public function reseller()
+    {
+        return $this->hasOne(Reseller::class);
+    }
+
+    public function affiliate()
+    {
+        return $this->hasOne(Affiliate::class);
+    }
+
+    public function carts()
+    {
+        return $this->hasMany(Cart::class);
+    }
+
+    public function orders()
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    public function domains()
+    {
+        return $this->hasMany(Domain::class);
     }
 }

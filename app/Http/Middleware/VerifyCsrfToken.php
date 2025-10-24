@@ -12,6 +12,6 @@ class VerifyCsrfToken extends Middleware
      * @var array<int, string>
      */
     protected $except = [
-        //
+        'api/*', // ✅ Semua endpoint API tidak akan dicek CSRF-nya
     ];
 }

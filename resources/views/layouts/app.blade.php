@@ -152,7 +152,7 @@
                 </a>
             @endif
 
-            {{-- ✅ CRM Menu (tanpa submenu) --}}
+            {{-- ✅ CRM --}}
             @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('view_crm'))
                 <a href="{{ route('crm.dashboard') }}" 
                    class="flex items-center p-2 rounded 
@@ -161,6 +161,18 @@
                           transition-colors duration-200 group/item">
                     <span class="material-icons">support_agent</span>
                     <span class="ml-3" x-show="sidebarOpen" x-cloak>CRM</span>
+                </a>
+            @endif
+
+            {{-- ✅ Marketplace (tanpa submenu) --}}
+            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('view_marketplace'))
+                <a href="{{ route('admin.marketplace.index') }}" 
+                   class="flex items-center p-2 rounded 
+                          {{ request()->routeIs('admin.marketplace.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
+                          hover:bg-gray-100 dark:hover:bg-gray-700
+                          transition-colors duration-200 group/item">
+                    <span class="material-icons">shopping_bag</span>
+                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Marketplace</span>
                 </a>
             @endif
 

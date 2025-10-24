@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View; // ← tambahkan ini
+
 use App\Models\Project;
 use App\Models\Invoice;
 use App\Models\ProgressUpdate;
