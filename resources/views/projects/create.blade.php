@@ -200,16 +200,16 @@
             {{-- Jenis Pembayaran --}}
             <div>
                 <label>Jenis Pembayaran:</label>
-                <select name="payment_type" id="payment_type" required>
-                    <option value="lunas" {{ old('payment_type') == 'lunas' ? 'selected' : '' }}>Lunas</option>
-                    <option value="tempo" {{ old('payment_type') == 'tempo' ? 'selected' : '' }}>Tempo</option>
+                <select name="terms" id="terms" required>
+                    <option value="cash" {{ old('terms') == 'cash' ? 'selected' : '' }}>Lunas (Cash)</option>
+                    <option value="tempo" {{ old('terms') == 'tempo' ? 'selected' : '' }}>Tempo</option>
                 </select>
             </div>
 
             {{-- Jatuh Tempo --}}
-            <div id="payment_due_date_wrapper" class="{{ old('payment_type') == 'tempo' ? '' : 'hidden' }}">
+            <div id="tempo_due_date_wrapper" class="{{ old('terms') == 'tempo' ? '' : 'hidden' }}">
                 <label>Tanggal Jatuh Tempo:</label>
-                <input type="date" name="payment_due_date" id="payment_due_date" value="{{ old('payment_due_date') }}">
+                <input type="date" name="tempo_due_date" id="tempo_due_date" value="{{ old('tempo_due_date') }}">
             </div>
 
             <input type="hidden" name="user_id" value="{{ Auth::id() }}">
@@ -310,19 +310,18 @@
 </div>
 
 <script>
-const paymentType = document.getElementById('payment_type');
-const paymentDueDateWrapper = document.getElementById('payment_due_date_wrapper');
+const termsSelect = document.getElementById('terms');
+const tempoWrapper = document.getElementById('tempo_due_date_wrapper');
 const orderTableBody = document.querySelector('#orderTable tbody');
 const grandTotalEl = document.getElementById('grandTotal');
-
 let grandTotal = 0;
 
-paymentType.addEventListener('change', function () {
+termsSelect.addEventListener('change', function () {
     if (this.value === 'tempo') {
-        paymentDueDateWrapper.classList.remove('hidden');
+        tempoWrapper.classList.remove('hidden');
     } else {
-        paymentDueDateWrapper.classList.add('hidden');
-        document.getElementById('payment_due_date').value = '';
+        tempoWrapper.classList.add('hidden');
+        document.getElementById('tempo_due_date').value = '';
     }
 });
 
@@ -376,17 +375,17 @@ document.getElementById('addProduct').addEventListener('click', function() {
     });
 });
 
-// Modal Tambah Client (AJAX)
+// ✅ Modal Tambah Client (AJAX diperbaiki)
 document.getElementById('formAddClient').addEventListener('submit', async (e) => {
     e.preventDefault();
-    let form = e.target;
-    let formData = new FormData(form);
-    let errorBox = document.getElementById('clientError');
+    const form = e.target;
+    const formData = new FormData(form);
+    const errorBox = document.getElementById('clientError');
     errorBox.classList.add('hidden');
     errorBox.innerHTML = "";
 
     try {
-        let res = await fetch(form.action, {
+        const res = await fetch(form.action, {
             method: 'POST',
             body: formData,
             headers: {
@@ -394,28 +393,48 @@ document.getElementById('formAddClient').addEventListener('submit', async (e) =>
                 'Accept': 'application/json'
             }
         });
-        let data = await res.json();
+
+        // ✅ Deteksi apakah response JSON valid
+        let data;
+        const text = await res.text();
+        try {
+            data = JSON.parse(text);
+        } catch {
+            data = null;
+        }
 
         if (!res.ok) {
-            errorBox.classList.remove('hidden');
-            errorBox.innerText = Object.values(data.errors).flat().join('\\n');
+            // ❌ Response gagal (validasi error)
+            if (data && data.errors) {
+                errorBox.classList.remove('hidden');
+                errorBox.innerText = Object.values(data.errors).flat().join('\n');
+            } else {
+                alert('❌ Gagal menambahkan client.');
+            }
             return;
         }
 
-        let select = document.querySelector('select[name="client_id"]');
-        let option = document.createElement('option');
-        option.value = data.client.id;
-        option.text = data.client.name;
-        option.selected = true;
-        select.add(option);
+        if (data && data.client) {
+            // ✅ Tambahkan langsung ke select client
+            const select = document.querySelector('select[name="client_id"]');
+            const option = document.createElement('option');
+            option.value = data.client.id;
+            option.text = data.client.name;
+            option.selected = true;
+            select.add(option);
+        }
 
         form.reset();
         document.querySelector('[x-data]').__x.$data.openModal = false;
+
+        // ✅ Feedback sukses
         alert('✅ Client berhasil ditambahkan');
+
     } catch (err) {
         console.error(err);
-        alert('Terjadi kesalahan.');
+        alert('❌ Terjadi kesalahan koneksi atau format data.');
     }
 });
 </script>
+
 @endsection

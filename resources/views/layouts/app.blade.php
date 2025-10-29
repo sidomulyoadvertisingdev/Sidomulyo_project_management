@@ -1,11 +1,9 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" 
-      x-data="{ sidebarOpen: false }" x-cloak>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-
     <title>{{ config('app.name', 'Laravel') }}</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -15,245 +13,155 @@
     <audio id="notifSound" src="{{ asset('sounds/notification.mp3') }}" preload="auto"></audio>
 </head>
 <body class="font-sans antialiased bg-gray-100 dark:bg-gray-900">
+
 <div class="flex min-h-screen">
 
     <!-- Sidebar -->
     <div 
-        class="fixed top-0 left-0 h-screen z-50
-               bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 
-               transition-all duration-300 flex flex-col group"
-        @mouseenter="sidebarOpen = true" 
-        @mouseleave="sidebarOpen = false"
-        :class="sidebarOpen ? 'w-64' : 'w-16'">
+        x-data="{ openMenu: null }"
+        class="fixed top-0 left-0 h-screen z-50 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col items-center py-4 w-16">
 
-        <!-- Logo -->
-        <div class="flex items-center justify-center p-4">
-            <a href="{{ route('dashboard') }}" class="block">
-                <img src="{{ asset('images/logo.svg') }}" 
-                     alt="Logo"
-                     class="h-10 w-auto transition-transform duration-300 group-hover:scale-105">
-            </a>
+        <!-- Versi Aplikasi -->
+        <div class="text-[10px] text-gray-500 dark:text-gray-400 font-semibold mt-2 mb-6 tracking-wide select-none">
+            V.1.0
         </div>
 
         <!-- Navigation -->
-        <nav class="flex-1 space-y-1 px-2 overflow-y-auto">
-            
+        <nav class="flex-1 flex flex-col space-y-4 items-center">
+
             {{-- Dashboard --}}
-            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('view_dashboard'))
-                <a href="{{ route('dashboard') }}" 
-                   class="flex items-center p-2 rounded 
-                          {{ request()->routeIs('dashboard') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
-                          hover:bg-gray-100 dark:hover:bg-gray-700
-                          transition-colors duration-200 group/item">
-                    <span class="material-icons">dashboard</span>
-                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Dashboard</span>
-                </a>
-            @endif
+            <a href="{{ route('dashboard') }}" 
+               class="p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 
+                      {{ request()->routeIs('dashboard') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-600 dark:text-gray-200' }}">
+                <span class="material-icons">dashboard</span>
+            </a>
 
-            {{-- Project --}}
-            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('view_project'))
-                <a href="{{ route('projects.index') }}" 
-                   class="flex items-center p-2 rounded 
-                          {{ request()->routeIs('projects.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
-                          hover:bg-gray-100 dark:hover:bg-gray-700
-                          transition-colors duration-200 group/item">
-                    <span class="material-icons">folder</span>
-                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Daftar Project</span>
-                </a>
-            @endif
-
-            {{-- Invoice --}}
-            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('view_invoice'))
-                <a href="{{ route('invoices.index') }}" 
-                   class="flex items-center p-2 rounded 
-                          {{ request()->routeIs('invoices.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
-                          hover:bg-gray-100 dark:hover:bg-gray-700
-                          transition-colors duration-200 group/item">
-                    <span class="material-icons">receipt</span>
-                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Invoice</span>
-                </a>
-            @endif
-
-            {{-- Produksi + Progress --}}
-            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('view_produksi'))
-                <div x-data="{ open: {{ request()->routeIs('production.*') || request()->routeIs('progress.*') ? 'true' : 'false' }} }" class="space-y-1">
-                    <button @click="open = !open"
-                            class="w-full flex items-center p-2 rounded 
-                                   {{ request()->routeIs('production.*') || request()->routeIs('progress.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
-                                   hover:bg-gray-100 dark:hover:bg-gray-700">
-                        <span class="material-icons">build</span>
-                        <span class="ml-3 flex-1 text-left" x-show="sidebarOpen" x-cloak>Produksi</span>
-                        <span class="material-icons ml-auto" x-show="sidebarOpen" :class="open ? 'rotate-180' : ''">expand_more</span>
-                    </button>
-                    <div x-show="open" x-cloak class="ml-10 space-y-1">
-                        <a href="{{ route('production.index') }}" class="block p-2 rounded text-sm {{ request()->routeIs('production.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-600' }}">
-                            Daftar Produksi
-                        </a>
-                        <a href="{{ route('progress.index') }}" class="block p-2 rounded text-sm {{ request()->routeIs('progress.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-600' }}">
-                            Progress Produksi
-                        </a>
-                    </div>
+            {{-- PRODUKSI (submenu floating) --}}
+            <div class="relative" @mouseenter="openMenu = 'produksi'" @mouseleave="openMenu = null">
+                <button class="p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-200">
+                    <span class="material-icons">build</span>
+                </button>
+                <div x-show="openMenu === 'produksi'" x-transition
+                     class="absolute left-16 top-0 bg-white dark:bg-gray-800 shadow-lg rounded-md border border-gray-200 dark:border-gray-700 w-52 py-2 z-[100]">
+                    <a href="{{ route('projects.index') }}" class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm text-gray-700 dark:text-gray-200">
+                        <span class="material-icons mr-2 text-gray-500">folder</span> Daftar Project
+                    </a>
+                    <a href="{{ route('invoices.index') }}" class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm text-gray-700 dark:text-gray-200">
+                        <span class="material-icons mr-2 text-gray-500">receipt</span> Invoice
+                    </a>
+                    <a href="{{ route('production.index') }}" class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm text-gray-700 dark:text-gray-200">
+                        <span class="material-icons mr-2 text-gray-500">factory</span> Produksi
+                    </a>
+                    <a href="{{ route('delivery_notes.index') }}" class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm text-gray-700 dark:text-gray-200">
+                        <span class="material-icons mr-2 text-gray-500">local_shipping</span> Surat Jalan
+                    </a>
+                    <a href="{{ route('products.index') }}" class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm text-gray-700 dark:text-gray-200">
+                        <span class="material-icons mr-2 text-gray-500">inventory_2</span> Produk
+                    </a>
+                    <a href="{{ route('marketing_shares.index') }}" class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm text-gray-700 dark:text-gray-200">
+                        <span class="material-icons mr-2 text-gray-500">trending_up</span> Marketing
+                    </a>
                 </div>
-            @endif
+            </div>
 
-            {{-- Surat Jalan --}}
-            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->hasRole('Admin') || Auth::user()->hasRole('Produksi'))
-                <a href="{{ route('delivery_notes.index') }}" 
-                   class="flex items-center p-2 rounded 
-                          {{ request()->routeIs('delivery_notes.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
-                          hover:bg-gray-100 dark:hover:bg-gray-700">
-                    <span class="material-icons">local_shipping</span>
-                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Surat Jalan</span>
-                </a>
-            @endif
+            {{-- KEUANGAN --}}
+            <a href="{{ route('keuangan.index') }}" 
+               class="p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 
+                      {{ request()->routeIs('keuangan.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-600 dark:text-gray-200' }}">
+                <span class="material-icons">account_balance</span>
+            </a>
 
-            {{-- Keuangan --}}
-            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->canany(['view_buku_besar','view_neraca_saldo','view_laba_rugi','view_neraca','view_arus_kas']))
-                <a href="{{ route('keuangan.index') }}" 
-                   class="flex items-center p-2 rounded 
-                          {{ request()->routeIs('keuangan.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
-                          hover:bg-gray-100 dark:hover:bg-gray-700">
-                    <span class="material-icons">account_balance</span>
-                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Keuangan</span>
-                </a>
-            @endif
+            {{-- CLIENT --}}
+            <a href="{{ route('clients.index') }}" 
+               class="p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 
+                      {{ request()->routeIs('clients.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-600 dark:text-gray-200' }}">
+                <span class="material-icons">people</span>
+            </a>
 
-            {{-- Client --}}
-            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('view_client'))
-                <a href="{{ route('clients.index') }}" 
-                   class="flex items-center p-2 rounded 
-                          {{ request()->routeIs('clients.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
-                          hover:bg-gray-100 dark:hover:bg-gray-700">
-                    <span class="material-icons">people</span>
-                    <span class="ml-3" x-show="sidebarOpen" x-cloak>List Client</span>
-                </a>
-            @endif
+            {{-- ABSENSI --}}
+            <a href="{{ route('absensi.index') }}" 
+               class="p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 
+                      {{ request()->routeIs('absensi.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-600 dark:text-gray-200' }}">
+                <span class="material-icons">schedule</span>
+            </a>
 
-            {{-- Produk --}}
-            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('view_product'))
-                <a href="{{ route('products.index') }}" 
-                   class="flex items-center p-2 rounded 
-                          {{ request()->routeIs('products.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
-                          hover:bg-gray-100 dark:hover:bg-gray-700">
-                    <span class="material-icons">inventory_2</span>
-                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Produk</span>
-                </a>
-            @endif
+            {{-- CRM --}}
+            <a href="{{ route('crm.dashboard') }}" 
+               class="p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 
+                      {{ request()->routeIs('crm.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-600 dark:text-gray-200' }}">
+                <span class="material-icons">support_agent</span>
+            </a>
 
-            {{-- ✅ Absensi --}}
-            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('view_absensi'))
-                <a href="{{ route('absensi.index') }}" 
-                   class="flex items-center p-2 rounded 
-                          {{ request()->routeIs('absensi.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
-                          hover:bg-gray-100 dark:hover:bg-gray-700
-                          transition-colors duration-200 group/item">
-                    <span class="material-icons">schedule</span>
-                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Absensi</span>
-                </a>
-            @endif
+            {{-- MARKETPLACE --}}
+            <a href="{{ route('admin.marketplace.index') }}" 
+               class="p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 
+                      {{ request()->routeIs('admin.marketplace.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-600 dark:text-gray-200' }}">
+                <span class="material-icons">shopping_bag</span>
+            </a>
 
-            {{-- ✅ CRM --}}
-            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('view_crm'))
-                <a href="{{ route('crm.dashboard') }}" 
-                   class="flex items-center p-2 rounded 
-                          {{ request()->routeIs('crm.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
-                          hover:bg-gray-100 dark:hover:bg-gray-700
-                          transition-colors duration-200 group/item">
-                    <span class="material-icons">support_agent</span>
-                    <span class="ml-3" x-show="sidebarOpen" x-cloak>CRM</span>
-                </a>
-            @endif
-
-            {{-- ✅ Marketplace (tanpa submenu) --}}
-            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('view_marketplace'))
-                <a href="{{ route('admin.marketplace.index') }}" 
-                   class="flex items-center p-2 rounded 
-                          {{ request()->routeIs('admin.marketplace.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
-                          hover:bg-gray-100 dark:hover:bg-gray-700
-                          transition-colors duration-200 group/item">
-                    <span class="material-icons">shopping_bag</span>
-                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Marketplace</span>
-                </a>
-            @endif
-
-            {{-- Marketing --}}
-            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('view_marketing_share'))
-                <div x-data="{ open: {{ request()->routeIs('marketing_rules.*') || request()->routeIs('marketing_shares.*') ? 'true' : 'false' }} }" class="space-y-1">
-                    <button @click="open = !open"
-                            class="w-full flex items-center p-2 rounded 
-                                   {{ request()->routeIs('marketing_rules.*') || request()->routeIs('marketing_shares.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
-                                   hover:bg-gray-100 dark:hover:bg-gray-700">
-                        <span class="material-icons">trending_up</span>
-                        <span class="ml-3 flex-1 text-left" x-show="sidebarOpen" x-cloak>Marketing</span>
-                        <span class="material-icons ml-auto" x-show="sidebarOpen" :class="open ? 'rotate-180' : ''">expand_more</span>
-                    </button>
-                    <div x-show="open" x-cloak class="ml-10 space-y-1">
-                        <a href="{{ route('marketing_rules.index') }}" class="block p-2 rounded text-sm {{ request()->routeIs('marketing_rules.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-600' }}">Rules</a>
-                        <a href="{{ route('marketing_shares.index') }}" class="block p-2 rounded text-sm {{ request()->routeIs('marketing_shares.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-600' }}">Shares</a>
-                    </div>
+            {{-- MARKETING RULES & SHARES --}}
+            <div class="relative" @mouseenter="openMenu = 'marketing'" @mouseleave="openMenu = null">
+                <button class="p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-200">
+                    <span class="material-icons">trending_up</span>
+                </button>
+                <div x-show="openMenu === 'marketing'" x-transition
+                     class="absolute left-16 top-0 bg-white dark:bg-gray-800 shadow-lg rounded-md border border-gray-200 dark:border-gray-700 w-48 py-2 z-[100]">
+                    <a href="{{ route('marketing_rules.index') }}" class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm text-gray-700 dark:text-gray-200">
+                        <span class="material-icons mr-2 text-gray-500">rule</span> Rules
+                    </a>
+                    <a href="{{ route('marketing_shares.index') }}" class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm text-gray-700 dark:text-gray-200">
+                        <span class="material-icons mr-2 text-gray-500">share</span> Shares
+                    </a>
                 </div>
-            @endif
+            </div>
 
-            {{-- User Management --}}
-            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('view_users'))
-                <a href="{{ route('admin.users.index') }}" 
-                   class="flex items-center p-2 rounded 
-                          {{ request()->routeIs('admin.users.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
-                          hover:bg-gray-100 dark:hover:bg-gray-700">
-                    <span class="material-icons">group</span>
-                    <span class="ml-3" x-show="sidebarOpen" x-cloak>User Management</span>
-                </a>
-            @endif
+            {{-- USER MANAGEMENT --}}
+            <a href="{{ route('admin.users.index') }}" 
+               class="p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 
+                      {{ request()->routeIs('admin.users.*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-600 dark:text-gray-200' }}">
+                <span class="material-icons">group</span>
+            </a>
 
-            {{-- Chatify + Unread Badge --}}
+            {{-- CHAT --}}
             <a href="{{ url('/chatify') }}" 
-               class="relative flex items-center p-2 rounded 
-                      {{ request()->is('chatify*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-200' }}
-                      hover:bg-gray-100 dark:hover:bg-gray-700
-                      transition-colors duration-200 group/item">
+               class="relative p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 
+                      {{ request()->is('chatify*') ? 'bg-blue-100 text-blue-600 dark:bg-gray-700' : 'text-gray-600 dark:text-gray-200' }}">
                 <span class="material-icons">chat</span>
-                <span class="ml-3 flex-1" x-show="sidebarOpen" x-cloak>Chat</span>
                 @php
                     use Illuminate\Support\Facades\DB;
-                    $unreadCount = DB::table('ch_messages')
-                        ->where('to_id', Auth::id())
-                        ->where('seen', 0)
-                        ->count();
+                    $unreadCount = DB::table('ch_messages')->where('to_id', Auth::id())->where('seen', 0)->count();
                 @endphp
                 @if($unreadCount > 0)
-                    <span class="absolute right-3 top-2 bg-red-600 text-white text-xs rounded-full px-1.5 py-0.5">
-                        {{ $unreadCount }}
-                    </span>
+                    <span class="absolute right-2 top-2 bg-red-600 text-white text-xs rounded-full px-1.5 py-0.5">{{ $unreadCount }}</span>
                 @endif
             </a>
 
-            <!-- Logout -->
+            {{-- LOGOUT --}}
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
-                <button class="w-full flex items-center p-2 rounded 
-                               text-left text-gray-700 dark:text-gray-200
-                               hover:bg-gray-100 dark:hover:bg-gray-700">
+                <button class="p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-200">
                     <span class="material-icons">logout</span>
-                    <span class="ml-3" x-show="sidebarOpen" x-cloak>Logout</span>
                 </button>
             </form>
         </nav>
     </div>
 
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col ml-16">
+    <!-- MAIN CONTENT -->
+    <div class="flex-1 flex flex-col ml-16 relative z-10">
         <header class="bg-white dark:bg-gray-800 shadow sticky top-0 z-40">
             <div class="flex items-center justify-between px-4 sm:px-6 lg:px-8 h-16">
-                <h1 class="text-lg font-bold text-gray-700 dark:text-gray-200">
-                    {{ $header ?? 'Dashboard' }}
-                </h1>
+                <div class="flex items-center">
+                    <img src="{{ asset('images/logo.svg') }}" alt="Logo" class="h-8 w-auto">
+                </div>
+
                 <div class="flex items-center gap-4">
                     <!-- Dark Mode -->
                     <button @click="document.documentElement.classList.toggle('dark')" class="p-2 rounded-full bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600">
                         <span class="material-icons dark:hidden">light_mode</span>
                         <span class="material-icons hidden dark:block">dark_mode</span>
                     </button>
-                    <!-- Notifikasi -->
+
+                    <!-- Notifications -->
                     <div x-data="{ open: false }" class="relative">
                         <button @click="open = !open">
                             <span class="material-icons text-2xl">notifications</span>
@@ -277,7 +185,8 @@
                             </ul>
                         </div>
                     </div>
-                    <!-- Profil -->
+
+                    <!-- Profile -->
                     <div x-data="{ open: false }" class="relative">
                         <button @click="open = !open" class="flex items-center gap-2">
                             <span class="material-icons text-2xl">account_circle</span>
@@ -294,18 +203,20 @@
                 </div>
             </div>
         </header>
+
         <main class="flex-1 p-6">@yield('content')</main>
     </div>
 </div>
 
 <script>
-    document.addEventListener("DOMContentLoaded", function () {
-        const notifCount = {{ isset($activities) ? $activities->where('is_read', false)->count() : 0 }};
-        if (notifCount > 0) {
-            const audio = document.getElementById("notifSound");
-            if (audio) audio.play().catch(()=>{});
-        }
-    });
+document.addEventListener("DOMContentLoaded", function () {
+    const notifCount = {{ isset($activities) ? $activities->where('is_read', false)->count() : 0 }};
+    if (notifCount > 0) {
+        const audio = document.getElementById("notifSound");
+        if (audio) audio.play().catch(()=>{});
+    }
+});
 </script>
+
 </body>
 </html>

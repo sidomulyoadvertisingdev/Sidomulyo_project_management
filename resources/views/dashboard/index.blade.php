@@ -5,141 +5,197 @@
 @section('content')
 <div class="p-4 lg:p-6 space-y-6">
 
-    <!-- Ringkasan Utama -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-4">
-        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow text-center">
-            <p class="text-sm text-gray-500">Total Pemasukan</p>
-            <p class="text-xl font-bold text-green-600">
-                Rp {{ number_format($income ?? 0, 0, ',', '.') }}
-            </p>
+    {{-- FILTER RANGE TANGGAL --}}
+    <form method="GET" action="{{ route('dashboard') }}" class="flex flex-wrap items-end gap-4 bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
+        <div>
+            <label class="block text-xs text-gray-500">Dari</label>
+            <input type="date" name="from" value="{{ $from?->toDateString() ?? request('from', now()->startOfMonth()->toDateString()) }}"
+                   class="border rounded px-2 py-1 text-sm dark:bg-gray-700 dark:text-gray-100">
+        </div>
+        <div>
+            <label class="block text-xs text-gray-500">Sampai</label>
+            <input type="date" name="to" value="{{ $to?->toDateString() ?? request('to', now()->endOfMonth()->toDateString()) }}"
+                   class="border rounded px-2 py-1 text-sm dark:bg-gray-700 dark:text-gray-100">
+        </div>
+        <div>
+            <label class="block text-xs">&nbsp;</label>
+            <button type="submit" class="bg-blue-600 text-white px-4 py-1 rounded text-sm">Terapkan</button>
         </div>
 
-        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow text-center">
-            <p class="text-sm text-gray-500">Pengeluaran Operasional</p>
-            <p class="text-xl font-bold text-red-600">
-                Rp {{ number_format($operationalExpenses ?? 0, 0, ',', '.') }}
-            </p>
+        <div class="ml-auto text-xs text-gray-500">
+            Periode:
+            <strong>{{ \Carbon\Carbon::parse($from ?? request('from'))->format('d M Y') }}</strong>
+            —
+            <strong>{{ \Carbon\Carbon::parse($to ?? request('to'))->format('d M Y') }}</strong>
+        </div>
+    </form>
+
+    {{-- GRUP WIDGET UTAMA --}}
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+
+        {{-- PENJUALAN --}}
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+            <h3 class="font-semibold text-sm text-gray-700 dark:text-gray-200 mb-3">Penjualan</h3>
+            <div class="space-y-3">
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-500">Total Pemasukan</span>
+                    <span class="font-semibold text-green-600">
+                        Rp {{ number_format($totalPemasukan ?? $income ?? 0, 0, ',', '.') }}
+                    </span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-500">Total Pengeluaran</span>
+                    <span class="font-semibold text-red-600">
+                        Rp {{ number_format($expensesTotal ?? 0, 0, ',', '.') }}
+                    </span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-500">Laba Kotor</span>
+                    <span class="font-semibold text-blue-600">
+                        Rp {{ number_format($grossProfit ?? 0, 0, ',', '.') }}
+                    </span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-500">Laba Bersih</span>
+                    <span class="font-semibold text-indigo-600">
+                        Rp {{ number_format($netProfit ?? 0, 0, ',', '.') }}
+                    </span>
+                </div>
+                <div class="border-t pt-3 mt-2 flex justify-between font-bold">
+                    <span>Total Keuntungan</span>
+                    <span>Rp {{ number_format($netProfit ?? 0, 0, ',', '.') }}</span>
+                </div>
+            </div>
         </div>
 
-        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow text-center">
-            <p class="text-sm text-gray-500">Pengeluaran Marketing</p>
-            <p class="text-xl font-bold text-purple-600">
-                Rp {{ number_format($marketingExpenses ?? 0, 0, ',', '.') }}
-            </p>
+        {{-- PENGELUARAN --}}
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+            <h3 class="font-semibold text-sm text-gray-700 dark:text-gray-200 mb-3">Pengeluaran</h3>
+            <div class="space-y-3 text-sm">
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Produksi</span>
+                    <span class="font-semibold text-gray-700">
+                        Rp {{ number_format($operationalExpenses ?? 0, 0, ',', '.') }}
+                    </span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Gaji Karyawan</span>
+                    <span class="font-semibold text-gray-700">Rp 0</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Marketing</span>
+                    <span class="font-semibold text-purple-600">
+                        Rp {{ number_format($marketingExpenses ?? 0, 0, ',', '.') }}
+                    </span>
+                </div>
+            </div>
         </div>
 
-        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow text-center">
-            <p class="text-sm text-gray-500">Total Pengeluaran</p>
-            <p class="text-xl font-bold text-red-800">
-                Rp {{ number_format($expensesTotal ?? 0, 0, ',', '.') }}
-            </p>
+        {{-- LAPORAN PROYEK --}}
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+            <h3 class="font-semibold text-sm text-gray-700 dark:text-gray-200 mb-3">Laporan Proyek</h3>
+            <div class="space-y-3 text-sm">
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Proyek Pengajuan</span>
+                    <span class="font-semibold text-yellow-500">{{ $projectPengajuan ?? 0 }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Proyek Negosiasi</span>
+                    <span class="font-semibold text-blue-500">{{ $projectNegosiasi ?? 0 }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Proyek Deal</span>
+                    <span class="font-semibold text-green-600">{{ $projectDeal ?? 0 }}</span>
+                </div>
+            </div>
         </div>
 
-        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow text-center">
-            <p class="text-sm text-gray-500">Laba Kotor</p>
-            <p class="text-xl font-bold text-blue-600">
-                Rp {{ number_format($grossProfit ?? 0, 0, ',', '.') }}
-            </p>
+        {{-- KOMISI MARKETING --}}
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+            <h3 class="font-semibold text-sm text-gray-700 dark:text-gray-200 mb-3">Komisi Marketing</h3>
+            <div class="space-y-3 text-sm">
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Total Komisi</span>
+                    <span class="font-semibold text-indigo-500">
+                        Rp {{ number_format($komisiTotal ?? 0, 0, ',', '.') }}
+                    </span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Komisi Dibayar</span>
+                    <span class="font-semibold text-green-600">
+                        Rp {{ number_format($komisiPaid ?? 0, 0, ',', '.') }}
+                    </span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Komisi Belum Dibayar</span>
+                    <span class="font-semibold text-red-500">
+                        Rp {{ number_format($komisiUnpaid ?? 0, 0, ',', '.') }}
+                    </span>
+                </div>
+            </div>
         </div>
 
-        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow text-center">
-            <p class="text-sm text-gray-500">Laba Bersih</p>
-            <p class="text-xl font-bold text-indigo-600">
-                Rp {{ number_format($netProfit ?? 0, 0, ',', '.') }}
-            </p>
+        {{-- STATUS PENAGIHAN --}}
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 lg:col-span-2">
+            <h3 class="font-semibold text-sm text-gray-700 dark:text-gray-200 mb-3">Status Penagihan</h3>
+            <div class="grid grid-cols-2 gap-3 text-sm">
+                <div class="flex flex-col border-r pr-3">
+                    <span class="text-gray-500 mb-1">Total Tagihan</span>
+                    <span class="font-semibold text-blue-600">
+                        Rp {{ number_format($totalTagihan ?? 0, 0, ',', '.') }}
+                    </span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-gray-500 mb-1">Total Dibayar</span>
+                    <span class="font-semibold text-green-600">
+                        Rp {{ number_format($totalDibayar ?? 0, 0, ',', '.') }}
+                    </span>
+                </div>
+                <div class="flex flex-col border-r pr-3">
+                    <span class="text-gray-500 mb-1">Sisa Tagihan</span>
+                    <span class="font-semibold text-red-500">
+                        Rp {{ number_format($totalSisaTagihan ?? 0, 0, ',', '.') }}
+                    </span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-gray-500 mb-1">Invoice Belum Selesai</span>
+                    <span class="font-semibold text-orange-500">{{ $invoiceBelumSelesai ?? 0 }}</span>
+                </div>
+            </div>
         </div>
-
-        {{-- Tambahan: hanya admin/super admin --}}
-        @if($produksiCount !== null)
-        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow text-center">
-            <p class="text-sm text-gray-500">Total Produksi</p>
-            <p class="text-xl font-bold text-purple-600">
-                {{ $produksiCount }}
-            </p>
-        </div>
-        @endif
-
-        @if($marketingCount !== null)
-        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow text-center">
-            <p class="text-sm text-gray-500">Jumlah Marketing</p>
-            <p class="text-xl font-bold text-orange-600">
-                {{ $marketingCount }}
-            </p>
-        </div>
-        @endif
     </div>
 
-    <!-- Detail Status Proyek -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow text-center">
-            <p class="text-sm text-gray-500">📌 Proyek Pengajuan</p>
-            <p class="text-xl font-bold text-yellow-500">{{ $projectPengajuan ?? 0 }}</p>
-        </div>
-        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow text-center">
-            <p class="text-sm text-gray-500">🤝 Proyek Negosiasi</p>
-            <p class="text-xl font-bold text-blue-500">{{ $projectNegosiasi ?? 0 }}</p>
-        </div>
-        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow text-center">
-            <p class="text-sm text-gray-500">✅ Proyek Deal</p>
-            <p class="text-xl font-bold text-green-600">{{ $projectDeal ?? 0 }}</p>
-        </div>
-    </div>
-
-    <!-- Ringkasan Komisi Marketing -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow text-center">
-            <p class="text-sm text-gray-500">💰 Total Komisi</p>
-            <p class="text-xl font-bold text-indigo-500">
-                Rp {{ number_format($komisiTotal ?? 0, 0, ',', '.') }}
-            </p>
-        </div>
-        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow text-center">
-            <p class="text-sm text-gray-500">✅ Komisi Dibayar</p>
-            <p class="text-xl font-bold text-green-600">
-                Rp {{ number_format($komisiPaid ?? 0, 0, ',', '.') }}
-            </p>
-        </div>
-        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow text-center">
-            <p class="text-sm text-gray-500">⏳ Komisi Belum Dibayar</p>
-            <p class="text-xl font-bold text-red-500">
-                Rp {{ number_format($komisiUnpaid ?? 0, 0, ',', '.') }}
-            </p>
-        </div>
-    </div>
-
-    <!-- Grafik Utama -->
+    {{-- GRAFIK --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow h-80">
-            <h3 class="text-gray-700 dark:text-gray-200 mb-2 font-semibold text-sm">📊 Pemasukan vs Pengeluaran</h3>
+            <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">Pemasukan vs Pengeluaran</h4>
             <canvas id="barChart"></canvas>
         </div>
-
         <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow h-80">
-            <h3 class="text-gray-700 dark:text-gray-200 mb-2 font-semibold text-sm">📈 Modal Kerja Bersih</h3>
+            <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">Modal Kerja Bersih</h4>
             <canvas id="lineChart"></canvas>
         </div>
-
         <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow h-80">
-            <h3 class="text-gray-700 dark:text-gray-200 mb-2 font-semibold text-sm">💹 Ringkasan Laba Rugi</h3>
+            <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">Ringkasan Laba Rugi</h4>
             <canvas id="profitLossChart"></canvas>
         </div>
     </div>
 
-    <!-- Status Proyek Donut & Top Marketing -->
+    {{-- STATUS PROYEK + TOP MARKETING --}}
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow h-80">
-            <h3 class="text-gray-700 dark:text-gray-200 mb-2 font-semibold text-sm">📌 Status Proyek (Keseluruhan)</h3>
+            <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">Status Proyek (Keseluruhan)</h4>
             <canvas id="projectStatusChart"></canvas>
         </div>
-
-        <!-- Top Marketing -->
         <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow h-80 overflow-y-auto">
-            <h3 class="text-gray-700 dark:text-gray-200 mb-2 font-semibold text-sm">🏆 Top Marketing Berdasarkan Omset</h3>
+            <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">🏆 Top Marketing Berdasarkan Omset</h4>
             <ul class="divide-y divide-gray-200 dark:divide-gray-700">
                 @forelse($topMarketing ?? [] as $m)
-                    <li class="py-2 flex justify-between items-center">
+                    <li class="py-2 flex justify-between">
                         <span>{{ $m->name }}</span>
-                        <span class="font-semibold text-green-600">Rp {{ number_format($m->omset, 0, ',', '.') }}</span>
+                        <span class="font-semibold text-green-600">
+                            Rp {{ number_format($m->omset ?? 0, 0, ',', '.') }}
+                        </span>
                     </li>
                 @empty
                     <li class="py-2 text-gray-500">Belum ada data marketing</li>
@@ -148,172 +204,102 @@
         </div>
     </div>
 
-    <!-- Donat Pemasukan & Pengeluaran per Proyek -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Pemasukan -->
-        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow h-80 flex">
-            <div class="w-1/2 pr-4 overflow-y-auto">
-                <h3 class="text-gray-700 dark:text-gray-200 mb-3 font-semibold text-sm">💰 Pemasukan per Proyek</h3>
-                <ul class="space-y-2 text-sm">
-                    @php
-                        $incomeColors = ['#16a34a','#22c55e','#4ade80','#86efac','#bbf7d0','#15803d','#65a30d','#84cc16'];
-                    @endphp
-                    @foreach(($projects ?? collect()) as $i => $project)
-                        <li class="flex items-center justify-between">
-                            <span class="flex items-center">
-                                <span class="inline-block w-3 h-3 rounded-full mr-2"
-                                      style="background-color: {{ $incomeColors[$i % count($incomeColors)] }}"></span>
-                                {{ $project->name ?? '-' }}
-                            </span>
-                            <span class="font-semibold text-gray-700 dark:text-gray-300">
-                                Rp {{ number_format($project->invoices_sum_amount ?? 0, 0, ',', '.') }}
-                            </span>
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
-            <div class="w-1/2 flex items-center justify-center">
-                <canvas id="incomePie"></canvas>
-            </div>
+    {{-- 📦 PRODUKSI BERDASARKAN STATUS --}}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+        {{-- Pending --}}
+        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
+            <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">🔴 Produksi Pending</h4>
+            <ul class="divide-y divide-gray-200 dark:divide-gray-700 text-sm max-h-64 overflow-y-auto">
+                @forelse($produksiPending ?? [] as $item)
+                    <li class="py-2 flex justify-between items-center">
+                        <span>{{ $item->project->name ?? 'Tanpa Nama Proyek' }}</span>
+                        <span class="text-red-500 font-semibold">{{ ucfirst($item->status) }}</span>
+                    </li>
+                @empty
+                    <li class="py-2 text-gray-500">Tidak ada produksi pending</li>
+                @endforelse
+            </ul>
         </div>
 
-        <!-- Pengeluaran -->
-        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow h-80 flex">
-            <div class="w-1/2 pr-4 overflow-y-auto">
-                <h3 class="text-gray-700 dark:text-gray-200 mb-3 font-semibold text-sm">📉 Pengeluaran per Proyek</h3>
-                <ul class="space-y-2 text-sm">
-                    @php
-                        $expenseColors = ['#dc2626','#ef4444','#f87171','#fca5a5','#fecaca','#991b1b','#b91c1c','#fb7185'];
-                    @endphp
-                    @foreach(($projects ?? collect()) as $i => $project)
-                        <li class="flex items-center justify-between">
-                            <span class="flex items-center">
-                                <span class="inline-block w-3 h-3 rounded-full mr-2"
-                                      style="background-color: {{ $expenseColors[$i % count($expenseColors)] }}"></span>
-                                {{ $project->name ?? '-' }}
-                            </span>
-                            <span class="font-semibold text-gray-700 dark:text-gray-300">
-                                Rp {{ number_format($project->expenses_sum_amount ?? 0, 0, ',', '.') }}
-                            </span>
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
-            <div class="w-1/2 flex items-center justify-center">
-                <canvas id="expensePie"></canvas>
-            </div>
+        {{-- Progres --}}
+        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
+            <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">🟡 Produksi Progres</h4>
+            <ul class="divide-y divide-gray-200 dark:divide-gray-700 text-sm max-h-64 overflow-y-auto">
+                @forelse($produksiProgres ?? [] as $item)
+                    <li class="py-2 flex justify-between items-center">
+                        <span>{{ $item->project->name ?? 'Tanpa Nama Proyek' }}</span>
+                        <span class="text-yellow-500 font-semibold">{{ ucfirst($item->status) }}</span>
+                    </li>
+                @empty
+                    <li class="py-2 text-gray-500">Tidak ada produksi progres</li>
+                @endforelse
+            </ul>
         </div>
-    </div>
 
-    <!-- Aktivitas Terbaru -->
-    <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
-        <h3 class="text-gray-700 dark:text-gray-200 mb-3 font-semibold text-sm">🔔 Aktivitas Terbaru</h3>
-        <ul class="divide-y divide-gray-200 dark:divide-gray-700">
-            @forelse (($activities ?? collect()) as $act)
-                <li class="py-2 flex justify-between items-center">
-                    <a href="{{ $act->url ?? '#' }}" class="text-blue-600 hover:underline">
-                        {{ $act->title ?? '-' }}
-                    </a>
-                    <span class="text-xs text-gray-400">
-                        {{ $act->created_at?->diffForHumans() ?? '-' }}
-                    </span>
-                </li>
-            @empty
-                <li class="py-2 text-gray-500">Belum ada aktivitas</li>
-            @endforelse
-        </ul>
+        {{-- Selesai --}}
+        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
+            <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">🟢 Produksi Selesai</h4>
+            <ul class="divide-y divide-gray-200 dark:divide-gray-700 text-sm max-h-64 overflow-y-auto">
+                @forelse($produksiSelesai ?? [] as $item)
+                    <li class="py-2 flex justify-between items-center">
+                        <span>{{ $item->project->name ?? 'Tanpa Nama Proyek' }}</span>
+                        <span class="text-green-600 font-semibold">{{ ucfirst($item->status) }}</span>
+                    </li>
+                @empty
+                    <li class="py-2 text-gray-500">Tidak ada produksi selesai</li>
+                @endforelse
+            </ul>
+        </div>
     </div>
 </div>
 
-<!-- Chart.js -->
+{{-- Chart.js --}}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    const bulan = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+    const labels = @json($labels ?? []);
+    const incomeData = @json($chartIncome ?? []);
+    const expenseData = @json($chartExpense ?? []);
+    const profitData = incomeData.map((v, i) => (v || 0) - (expenseData[i] || 0));
 
-    const incomeChart = @json(($incomeChart ?? collect())->values());
-    const expenseChart = @json(($expenseChart ?? collect())->values());
+    const projectStatusLabels = @json(($projectStatus ?? collect())->keys());
+    const projectStatusData = @json(($projectStatus ?? collect())->values());
+    const projectNames = @json(($projects ?? collect())->pluck('name'));
+    const projectIncome = @json(($projects ?? collect())->pluck('invoices_sum_amount'));
+    const projectExpense = @json(($projects ?? collect())->pluck('expenses_sum_amount'));
 
     new Chart(document.getElementById('barChart'), {
         type: 'bar',
-        data: {
-            labels: bulan,
-            datasets: [
-                { label: 'Pemasukan', data: incomeChart, backgroundColor: '#16a34a' },
-                { label: 'Pengeluaran', data: expenseChart, backgroundColor: '#dc2626' }
-            ]
-        },
+        data: { labels, datasets: [
+            { label: 'Pemasukan', data: incomeData, backgroundColor: '#16a34a' },
+            { label: 'Pengeluaran', data: expenseData, backgroundColor: '#dc2626' }
+        ]},
         options: { responsive: true, maintainAspectRatio: false }
     });
 
     new Chart(document.getElementById('lineChart'), {
         type: 'line',
-        data: {
-            labels: bulan,
-            datasets: [
-                { label: 'Modal Kerja Bersih', data: incomeChart.map((v,i)=>v-(expenseChart[i]??0)), borderColor: '#2563eb', fill: false },
-                { label: 'Total Pemasukan', data: incomeChart, borderColor: '#16a34a', fill: false }
-            ]
-        },
+        data: { labels, datasets: [
+            { label: 'Modal Kerja Bersih', data: profitData, borderColor: '#2563eb', fill: false },
+            { label: 'Pemasukan', data: incomeData, borderColor: '#16a34a', fill: false }
+        ]},
         options: { responsive: true, maintainAspectRatio: false }
     });
 
     new Chart(document.getElementById('profitLossChart'), {
         type: 'bar',
-        data: {
-            labels: bulan,
-            datasets: [
-                { label: 'Pemasukan', data: incomeChart, backgroundColor: '#16a34a' },
-                { label: 'Pengeluaran', data: expenseChart, backgroundColor: '#dc2626' },
-                { label: 'Laba', data: incomeChart.map((v,i)=>v-(expenseChart[i]??0)), backgroundColor: '#2563eb' }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: { x: { stacked: true }, y: { stacked: true } }
-        }
+        data: { labels, datasets: [
+            { label: 'Pemasukan', data: incomeData, backgroundColor: '#16a34a' },
+            { label: 'Pengeluaran', data: expenseData, backgroundColor: '#dc2626' },
+            { label: 'Laba', data: profitData, backgroundColor: '#2563eb' }
+        ]},
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } }
     });
 
-    // Status Proyek
-    const projectStatusLabels = @json(($projectStatus ?? collect())->keys());
-    const projectStatusData = @json(($projectStatus ?? collect())->values());
     new Chart(document.getElementById('projectStatusChart'), {
         type: 'doughnut',
-        data: {
-            labels: projectStatusLabels,
-            datasets: [{
-                data: projectStatusData,
-                backgroundColor: ['#3b82f6','#22c55e','#ef4444','#f59e0b','#8b5cf6']
-            }]
-        },
-        options: { responsive: true, maintainAspectRatio: false }
-    });
-
-    // Income Pie
-    const incomeColors = ['#16a34a','#22c55e','#4ade80','#86efac','#bbf7d0','#15803d','#65a30d','#84cc16'];
-    new Chart(document.getElementById('incomePie'), {
-        type: 'doughnut',
-        data: {
-            labels: @json(($projects ?? collect())->pluck('name')),
-            datasets: [{
-                data: @json(($projects ?? collect())->pluck('invoices_sum_amount')),
-                backgroundColor: incomeColors
-            }]
-        },
-        options: { responsive: true, maintainAspectRatio: false }
-    });
-
-    // Expense Pie
-    const expenseColors = ['#dc2626','#ef4444','#f87171','#fca5a5','#fecaca','#991b1b','#b91c1c','#fb7185'];
-    new Chart(document.getElementById('expensePie'), {
-        type: 'doughnut',
-        data: {
-            labels: @json(($projects ?? collect())->pluck('name')),
-            datasets: [{
-                data: @json(($projects ?? collect())->pluck('expenses_sum_amount')),
-                backgroundColor: expenseColors
-            }]
-        },
+        data: { labels: projectStatusLabels, datasets: [{
+            data: projectStatusData, backgroundColor: ['#3b82f6','#22c55e','#ef4444','#f59e0b','#8b5cf6']
+        }]},
         options: { responsive: true, maintainAspectRatio: false }
     });
 </script>

@@ -8,11 +8,13 @@ use Illuminate\Validation\ValidationException;
 
 class ClientController extends Controller
 {
+    /**
+     * Menampilkan daftar client milik user yang sedang login
+     */
     public function index()
     {
         $user = auth()->user();
 
-        // Gunakan scopeVisibleTo dari model untuk keamanan & konsistensi
         $clients = Client::visibleTo($user)
             ->latest()
             ->paginate(10);
@@ -20,11 +22,17 @@ class ClientController extends Controller
         return view('clients.index', compact('clients'));
     }
 
+    /**
+     * Form tambah client manual
+     */
     public function create()
     {
         return view('clients.create');
     }
 
+    /**
+     * Simpan client baru (support AJAX & non-AJAX)
+     */
     public function store(Request $request)
     {
         try {
@@ -33,84 +41,141 @@ class ClientController extends Controller
                 'email'           => 'nullable|email|unique:clients,email',
                 'phone'           => 'nullable|string|max:20',
                 'npwp'            => 'required|string|max:30',
-                'finance_contact' => 'required|string|max:20',
-                'address'         => 'nullable|string',
+                'finance_contact' => 'required|string|max:50',
+                'address'         => 'nullable|string|max:500',
             ], [
+                'name.required'            => 'Nama client wajib diisi.',
                 'npwp.required'            => 'NPWP wajib diisi.',
-                'finance_contact.required' => 'Nomor Kontak Finance wajib diisi.',
+                'finance_contact.required' => 'Kontak finance wajib diisi.',
             ]);
         } catch (ValidationException $e) {
-            if ($request->ajax()) {
+            // Jika request dari AJAX, kirim JSON error
+            if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
                     'errors'  => $e->errors(),
                 ], 422);
             }
+
             throw $e;
         }
 
-        // Simpan client dengan user_id dari user yang login
-        $validated['user_id'] = auth()->id();
+        try {
+            $validated['user_id'] = auth()->id();
+            $client = Client::create($validated);
 
-        $client = Client::create($validated);
+            // === Respon khusus untuk AJAX (modal project) ===
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Client berhasil ditambahkan.',
+                    'client'  => [
+                        'id'            => $client->id,
+                        'name'          => $client->name,
+                        'email'         => $client->email,
+                        'phone'         => $client->phone,
+                        'npwp'          => $client->npwp,
+                        'finance_contact' => $client->finance_contact,
+                        'address'       => $client->address,
+                    ],
+                ], 201);
+            }
 
-        if ($request->ajax()) {
-            return response()->json([
-                'success' => true,
-                'client'  => $client,
+            // === Respon normal untuk form manual ===
+            return redirect()
+                ->route('clients.index')
+                ->with('success', 'Client berhasil ditambahkan.');
+
+        } catch (\Throwable $e) {
+            \Log::error('Gagal menyimpan client', [
+                'message' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
             ]);
-        }
 
-        return redirect()->route('clients.index')->with('success', 'Client berhasil ditambahkan');
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Terjadi kesalahan server saat menyimpan client.',
+                ], 500);
+            }
+
+            throw $e;
+        }
     }
 
+    /**
+     * Form edit client
+     */
     public function edit(Client $client)
     {
         $user = auth()->user();
 
-        // Super Admin boleh edit semua, lainnya hanya data miliknya
         if (!$user->hasRole('Super Admin') && $client->user_id !== $user->id) {
-            abort(403, 'Anda tidak memiliki akses untuk mengedit client ini.');
+            abort(403, 'Anda tidak memiliki izin untuk mengedit client ini.');
         }
 
         return view('clients.edit', compact('client'));
     }
 
+    /**
+     * Update data client
+     */
     public function update(Request $request, Client $client)
     {
         $user = auth()->user();
 
         if (!$user->hasRole('Super Admin') && $client->user_id !== $user->id) {
-            abort(403, 'Anda tidak memiliki akses untuk memperbarui client ini.');
+            abort(403, 'Anda tidak memiliki izin untuk memperbarui client ini.');
         }
 
-        $validated = $request->validate([
-            'name'            => 'required|string|max:255',
-            'email'           => 'nullable|email|unique:clients,email,' . $client->id,
-            'phone'           => 'nullable|string|max:20',
-            'npwp'            => 'required|string|max:30',
-            'finance_contact' => 'required|string|max:20',
-            'address'         => 'nullable|string',
-        ], [
-            'npwp.required'            => 'NPWP wajib diisi.',
-            'finance_contact.required' => 'Nomor Kontak Finance wajib diisi.',
-        ]);
+        try {
+            $validated = $request->validate([
+                'name'            => 'required|string|max:255',
+                'email'           => 'nullable|email|unique:clients,email,' . $client->id,
+                'phone'           => 'nullable|string|max:20',
+                'npwp'            => 'required|string|max:30',
+                'finance_contact' => 'required|string|max:50',
+                'address'         => 'nullable|string|max:500',
+            ]);
+        } catch (ValidationException $e) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'errors'  => $e->errors(),
+                ], 422);
+            }
+
+            throw $e;
+        }
 
         $client->update($validated);
 
-        return redirect()->route('clients.index')->with('success', 'Client berhasil diperbarui');
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Client berhasil diperbarui.',
+                'client'  => $client,
+            ]);
+        }
+
+        return redirect()->route('clients.index')->with('success', 'Client berhasil diperbarui.');
     }
 
+    /**
+     * Hapus client
+     */
     public function destroy(Client $client)
     {
         $user = auth()->user();
 
         if (!$user->hasRole('Super Admin') && $client->user_id !== $user->id) {
-            abort(403, 'Anda tidak memiliki akses untuk menghapus client ini.');
+            abort(403, 'Anda tidak memiliki izin untuk menghapus client ini.');
         }
 
         $client->delete();
 
-        return redirect()->route('clients.index')->with('success', 'Client berhasil dihapus');
+        return redirect()
+            ->route('clients.index')
+            ->with('success', 'Client berhasil dihapus.');
     }
 }

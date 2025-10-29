@@ -45,12 +45,23 @@ class Invoice extends Model
             if (empty($invoice->ppn)) {
                 $invoice->ppn = $invoice->amount * 0.11;
             }
+
+            // ✅ Set default status "unpaid" jika belum diset
+            if (empty($invoice->status)) {
+                $invoice->status = 'unpaid';
+            }
         });
 
         // Saat update juga cek PPN
         static::saving(function ($invoice) {
             if (empty($invoice->ppn)) {
                 $invoice->ppn = $invoice->amount * 0.11;
+            }
+
+            // ✅ Pastikan status valid (mendukung 'partial')
+            $allowed = ['unpaid', 'partial', 'paid', 'overdue'];
+            if (!in_array($invoice->status, $allowed)) {
+                $invoice->status = 'unpaid';
             }
         });
     }
@@ -94,7 +105,7 @@ class Invoice extends Model
 
     public function getTotalAttribute(): float
     {
-        return $this->subtotal + $this->ppn;
+        return (float) ($this->subtotal + $this->ppn);
     }
 
     /* =======================
@@ -103,6 +114,11 @@ class Invoice extends Model
     public function isPaid(): bool
     {
         return $this->remaining_amount <= 0;
+    }
+
+    public function isPartial(): bool
+    {
+        return $this->status === 'partial';
     }
 
     public function isOverdue(): bool

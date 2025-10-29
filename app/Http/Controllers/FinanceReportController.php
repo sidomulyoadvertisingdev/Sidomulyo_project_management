@@ -23,10 +23,21 @@ class FinanceReportController extends Controller
         $fromDt = Carbon::parse($from)->startOfDay();
         $toDt   = Carbon::parse($to)->endOfDay();
 
-        // ✅ Pemasukan
-        $income = Invoice::where('status', 'paid')
+        /**
+         * ✅ Pemasukan:
+         * - paid → full amount
+         * - partial → hanya amount_paid
+         */
+        $paidInvoices = Invoice::where('status', 'paid')
             ->whereBetween('updated_at', [$fromDt, $toDt])
             ->sum('amount');
+
+        $partialInvoices = Invoice::where('status', 'partial')
+            ->whereBetween('updated_at', [$fromDt, $toDt])
+            ->get()
+            ->sum(fn($inv) => $inv->amount_paid ?? 0);
+
+        $income = $paidInvoices + $partialInvoices;
 
         // ✅ Pengeluaran Operasional
         $operationalExpenses = Expense::where('status', 'approved')
@@ -47,7 +58,7 @@ class FinanceReportController extends Controller
 
         // ✅ Data per project
         $projects = \App\Models\Project::withSum(['invoices' => function ($q) use ($fromDt, $toDt) {
-                $q->where('status', 'paid')->whereBetween('updated_at', [$fromDt, $toDt]);
+                $q->whereIn('status', ['paid', 'partial'])->whereBetween('updated_at', [$fromDt, $toDt]);
             }], 'amount')
             ->withSum(['expenses' => function ($q) use ($fromDt, $toDt) {
                 $q->where('status', 'approved')->whereBetween('approved_at', [$fromDt, $toDt]);
@@ -72,12 +83,12 @@ class FinanceReportController extends Controller
             $data = new Collection([[ 
                 'From' => $from,
                 'To'   => $to,
-                'Pemasukan'            => $income,
+                'Pemasukan'               => $income,
                 'Pengeluaran Operasional' => $operationalExpenses,
                 'Pengeluaran Marketing'   => $marketingExpenses,
                 'Total Pengeluaran'       => $expensesTotal,
-                'Laba Kotor'           => $grossProfit,
-                'Laba Bersih'          => $netProfit,
+                'Laba Kotor'              => $grossProfit,
+                'Laba Bersih'             => $netProfit,
             ]]);
 
             return Excel::download(new class($data) implements \Maatwebsite\Excel\Concerns\FromCollection {
@@ -103,7 +114,7 @@ class FinanceReportController extends Controller
         $fromDt = Carbon::parse($from)->startOfDay();
         $toDt   = Carbon::parse($to)->endOfDay();
 
-        $invoices = Invoice::where('status', 'paid')
+        $invoices = Invoice::whereIn('status', ['paid', 'partial'])
             ->whereBetween('updated_at', [$fromDt, $toDt])
             ->get();
 
@@ -128,7 +139,7 @@ class FinanceReportController extends Controller
         $fromDt = Carbon::parse($from)->startOfDay();
         $toDt   = Carbon::parse($to)->endOfDay();
 
-        $invoices = Invoice::where('status', 'paid')
+        $invoices = Invoice::whereIn('status', ['paid', 'partial'])
             ->whereBetween('updated_at', [$fromDt, $toDt])
             ->get();
 
@@ -137,7 +148,7 @@ class FinanceReportController extends Controller
             ->get();
 
         $totalDebit  = $expenses->sum('amount');
-        $totalCredit = $invoices->sum('amount');
+        $totalCredit = $invoices->sum('amount_paid') + $invoices->where('status', 'paid')->sum('amount');
 
         return view('keuangan.neraca-saldo', compact(
             'from','to','invoices','expenses','totalDebit','totalCredit'
@@ -154,9 +165,16 @@ class FinanceReportController extends Controller
         $fromDt = Carbon::parse($from)->startOfDay();
         $toDt   = Carbon::parse($to)->endOfDay();
 
-        $income = Invoice::where('status', 'paid')
+        $paid = Invoice::where('status', 'paid')
             ->whereBetween('updated_at', [$fromDt, $toDt])
             ->sum('amount');
+
+        $partial = Invoice::where('status', 'partial')
+            ->whereBetween('updated_at', [$fromDt, $toDt])
+            ->get()
+            ->sum(fn($inv) => $inv->amount_paid ?? 0);
+
+        $income = $paid + $partial;
 
         $operationalExpenses = Expense::where('status', 'approved')
             ->whereBetween('approved_at', [$fromDt, $toDt])
@@ -185,7 +203,9 @@ class FinanceReportController extends Controller
         $fromDt = Carbon::parse($from)->startOfDay();
         $toDt   = Carbon::parse($to)->endOfDay();
 
-        $assets = Invoice::where('status', 'paid')
+        $assets = Invoice::whereIn('status', ['paid', 'partial'])
+            ->whereBetween('updated_at', [$fromDt, $toDt])
+            ->sum('amount_paid') + Invoice::where('status', 'paid')
             ->whereBetween('updated_at', [$fromDt, $toDt])
             ->sum('amount');
 
@@ -215,9 +235,10 @@ class FinanceReportController extends Controller
         $fromDt = Carbon::parse($from)->startOfDay();
         $toDt   = Carbon::parse($to)->endOfDay();
 
-        $cashIn = Invoice::where('status', 'paid')
+        $cashIn = Invoice::whereIn('status', ['paid', 'partial'])
             ->whereBetween('updated_at', [$fromDt, $toDt])
-            ->sum('amount');
+            ->get()
+            ->sum(fn($inv) => $inv->status === 'paid' ? $inv->amount : ($inv->amount_paid ?? 0));
 
         $operationalExpenses = Expense::where('status', 'approved')
             ->whereBetween('approved_at', [$fromDt, $toDt])
@@ -286,12 +307,12 @@ class FinanceReportController extends Controller
         $toDt   = Carbon::parse($to)->endOfDay();
 
         $invoices = Invoice::with('project.client')
-            ->where('status', 'paid')
+            ->whereIn('status', ['paid', 'partial'])
             ->whereBetween('updated_at', [$fromDt, $toDt])
             ->get();
 
-        $pph = $invoices->sum(fn($inv) => $inv->amount * 0.02);
-        $ppn = $invoices->sum(fn($inv) => $inv->amount * 0.11);
+        $pph = $invoices->sum(fn($inv) => ($inv->status === 'paid' ? $inv->amount : $inv->amount_paid) * 0.02);
+        $ppn = $invoices->sum(fn($inv) => ($inv->status === 'paid' ? $inv->amount : $inv->amount_paid) * 0.11);
 
         return view('keuangan.saldo-pajak', compact('from','to','invoices','pph','ppn'));
     }

@@ -4,59 +4,98 @@
 <div class="container max-w-lg mx-auto bg-white p-6 rounded shadow">
     <h1 class="text-xl font-bold mb-4">Tambah Produk</h1>
 
+    {{-- Pesan error validasi --}}
     @if ($errors->any())
-        <div class="bg-red-100 text-red-700 p-2 rounded mb-3">
+        <div class="bg-red-100 text-red-700 p-3 rounded mb-4">
             <ul class="list-disc list-inside">
                 @foreach ($errors->all() as $error)
-                    <li>- {{ $error }}</li>
+                    <li>{{ $error }}</li>
                 @endforeach
             </ul>
         </div>
     @endif
 
-    <form action="{{ route('products.store') }}" method="POST" class="space-y-4">
+    {{-- Form Tambah Produk --}}
+    <form action="{{ route('products.store') }}" method="POST" class="space-y-5">
         @csrf
 
-        <!-- Nama Produk -->
+        {{-- Nama Produk --}}
         <div>
-            <label class="block text-sm font-semibold text-gray-600">Nama Produk</label>
-            <input type="text" name="name" value="{{ old('name') }}"
-                   class="w-full border rounded px-3 py-2" required>
+            <label for="name" class="block text-sm font-semibold text-gray-700 mb-1">Nama Produk</label>
+            <input
+                id="name"
+                type="text"
+                name="name"
+                value="{{ old('name') }}"
+                class="w-full border rounded px-3 py-2 focus:outline-none focus:ring focus:ring-blue-200"
+                required
+            >
         </div>
 
-        <!-- Jenis Produk -->
+        {{-- Jenis Produk (ENUM: M1 / M2) --}}
         <div>
-            <label class="block text-sm font-semibold text-gray-600">Jenis Produk</label>
-            <select name="type" class="w-full border rounded px-3 py-2" required>
+            <label for="type" class="block text-sm font-semibold text-gray-700 mb-1">Jenis Produk</label>
+            <select
+                id="type"
+                name="type"
+                class="w-full border rounded px-3 py-2 focus:outline-none focus:ring focus:ring-blue-200"
+                required
+            >
                 <option value="">-- Pilih Jenis --</option>
-                <option value="M1" {{ old('type') == 'M1' ? 'selected' : '' }}>M1</option>
-                <option value="M2" {{ old('type') == 'M2' ? 'selected' : '' }}>M2</option>
+                <option value="M1" {{ old('type') === 'M1' ? 'selected' : '' }}>M1 - Tipe Pertama</option>
+                <option value="M2" {{ old('type') === 'M2' ? 'selected' : '' }}>M2 - Tipe Kedua</option>
             </select>
+            <small class="text-gray-500 text-xs">Pilih salah satu: M1 atau M2</small>
         </div>
 
-        <!-- Jumlah Stok -->
+        {{-- Stok Produk --}}
         <div>
-            <label class="block text-sm font-semibold text-gray-600">Jumlah Stok</label>
-            <input type="number" name="stock" value="{{ old('stock') }}"
-                   class="w-full border rounded px-3 py-2" min="0" required>
+            <label for="stock" class="block text-sm font-semibold text-gray-700 mb-1">Jumlah Stok</label>
+            <input
+                id="stock"
+                type="number"
+                name="stock"
+                value="{{ old('stock') }}"
+                class="w-full border rounded px-3 py-2 focus:outline-none focus:ring focus:ring-blue-200"
+                min="0"
+                required
+            >
         </div>
 
-        <!-- Harga Satuan -->
+        {{-- Harga Satuan --}}
         <div>
-            <label class="block text-sm font-semibold text-gray-600">Harga Satuan</label>
-            <input type="number" name="unit_price" value="{{ old('unit_price') }}"
-                   class="w-full border rounded px-3 py-2" step="0.01" required>
+            <label for="unit_price" class="block text-sm font-semibold text-gray-700 mb-1">Harga Satuan</label>
+            <input
+                id="unit_price"
+                type="number"
+                name="unit_price"
+                value="{{ old('unit_price') }}"
+                class="w-full border rounded px-3 py-2 focus:outline-none focus:ring focus:ring-blue-200"
+                step="0.01"
+                min="0"
+                required
+            >
         </div>
 
-        <!-- Deskripsi -->
+        {{-- Deskripsi Produk --}}
         <div>
-            <label class="block text-sm font-semibold text-gray-600">Deskripsi</label>
-            <textarea name="description"
-                      class="w-full border rounded px-3 py-2">{{ old('description') }}</textarea>
+            <label for="description" class="block text-sm font-semibold text-gray-700 mb-1">Deskripsi</label>
+            <textarea
+                id="description"
+                name="description"
+                class="w-full border rounded px-3 py-2 focus:outline-none focus:ring focus:ring-blue-200"
+                rows="3"
+            >{{ old('description') }}</textarea>
         </div>
 
+        {{-- Tombol Simpan --}}
         <div class="flex justify-end">
-            <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded">Simpan</button>
+            <button
+                type="submit"
+                class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2 rounded transition"
+            >
+                Simpan
+            </button>
         </div>
     </form>
 </div>

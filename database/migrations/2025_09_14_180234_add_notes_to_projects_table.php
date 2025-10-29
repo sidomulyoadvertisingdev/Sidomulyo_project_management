@@ -6,24 +6,22 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     *
-     * @return void
-     */
-   public function up(): void
-{
-    Schema::table('projects', function (Blueprint $table) {
-        $table->text('notes')->nullable()->after('offer');
-    });
-}
+    public function up(): void
+    {
+        Schema::table('projects', function (Blueprint $table) {
+            // ✅ Cek dulu biar gak error "Duplicate column"
+            if (!Schema::hasColumn('projects', 'notes')) {
+                $table->text('notes')->nullable()->after('offer');
+            }
+        });
+    }
 
-public function down(): void
-{
-    Schema::table('projects', function (Blueprint $table) {
-        $table->dropColumn('notes');
-    });
-}
-
-    
+    public function down(): void
+    {
+        Schema::table('projects', function (Blueprint $table) {
+            if (Schema::hasColumn('projects', 'notes')) {
+                $table->dropColumn('notes');
+            }
+        });
+    }
 };

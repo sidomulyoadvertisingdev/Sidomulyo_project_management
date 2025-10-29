@@ -55,7 +55,7 @@ class InvoiceController extends Controller
             'amount'     => 'required|numeric|min:0',
             'issue_date' => 'required|date',
             'due_date'   => 'required|date|after_or_equal:issue_date',
-            'status'     => 'required|in:unpaid,partial,paid,overdue',
+            'status'     => 'required|in:unpaid,partial,paid,overdue', // ✅ mendukung partial
         ]);
 
         $project = Project::findOrFail($validated['project_id']);
@@ -100,7 +100,7 @@ class InvoiceController extends Controller
             'amount'     => 'required|numeric|min:0',
             'issue_date' => 'required|date',
             'due_date'   => 'required|date|after_or_equal:issue_date',
-            'status'     => 'required|in:unpaid,partial,paid,overdue',
+            'status'     => 'required|in:unpaid,partial,paid,overdue', // ✅ mendukung partial
         ]);
 
         $invoice->update($validated);
@@ -147,12 +147,10 @@ class InvoiceController extends Controller
         $type = $request->get('type', 'ppn'); // default: ppn
 
         if ($type === 'non-ppn') {
-            // Gunakan template non-ppn (tanpa PPh & PPN)
             $invoice->include_ppn = false;
             $invoice->include_pph = false;
             $view = 'pdf.invoice-nonppn';
         } else {
-            // Gunakan template utama (dengan pajak)
             $invoice->include_ppn = true;
             $invoice->include_pph = true;
             $view = 'pdf.invoice';

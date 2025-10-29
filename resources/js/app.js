@@ -1,8 +1,9 @@
-import './bootstrap';
-import 'bootstrap/dist/js/bootstrap.bundle.min.js';
-
+ import './bootstrap';
 import Alpine from 'alpinejs';
 
 window.Alpine = Alpine;
 
-Alpine.start();
+// Jalankan Alpine setelah semua script dimuat
+document.addEventListener('DOMContentLoaded', () => {
+    Alpine.start();
+});

@@ -50,31 +50,18 @@
       transition: all 0.3s ease;
   }
 
-  .btn-blue {
-      background: #4fc3f7;
-  }
-
+  .btn-blue { background: #4fc3f7; }
   .btn-blue:hover {
       background: #03a9f4;
       transform: scale(1.05);
       box-shadow: 0 0 10px rgba(3, 169, 244, 0.4);
   }
 
-  .btn-indigo {
-      background: #3f51b5;
-  }
+  .btn-indigo { background: #3f51b5; }
+  .btn-indigo:hover { background: #3949ab; }
 
-  .btn-indigo:hover {
-      background: #3949ab;
-  }
-
-  .btn-green {
-      background: #4caf50;
-  }
-
-  .btn-green:hover {
-      background: #43a047;
-  }
+  .btn-green { background: #4caf50; }
+  .btn-green:hover { background: #43a047; }
 
   .table {
       width: 100%;
@@ -95,9 +82,7 @@
       font-weight: 600;
   }
 
-  tr:hover {
-      background: #f1f9ff;
-  }
+  tr:hover { background: #f1f9ff; }
 
   .status {
       border-radius: 9999px;
@@ -106,25 +91,10 @@
       font-weight: 600;
   }
 
-  .status-paid {
-      background: #c8e6c9;
-      color: #2e7d32;
-  }
-
-  .status-partial {
-      background: #fff8e1;
-      color: #f57f17;
-  }
-
-  .status-overdue {
-      background: #ffcdd2;
-      color: #c62828;
-  }
-
-  .status-unpaid {
-      background: #eceff1;
-      color: #37474f;
-  }
+  .status-paid { background: #c8e6c9; color: #2e7d32; }
+  .status-partial { background: #fff8e1; color: #f57f17; }
+  .status-overdue { background: #ffcdd2; color: #c62828; }
+  .status-unpaid { background: #eceff1; color: #37474f; }
 </style>
 
 <div class="invoice-list-container">
@@ -175,7 +145,8 @@
                     <th>Ditujukan</th>
                     <th class="text-right">Total</th>
                     <th>Status</th>
-                    <th>Tanggal</th>
+                    <th>Tanggal Dibuat</th>
+                    <th>Jatuh Tempo</th> {{-- ✅ kolom baru --}}
                     <th class="text-center">Aksi</th>
                 </tr>
             </thead>
@@ -203,6 +174,15 @@
 
                         <td>{{ $invoice->created_at->format('d/m/Y') }}</td>
 
+                        {{-- ✅ Tanggal Jatuh Tempo --}}
+                        <td>
+                            @if($invoice->due_date)
+                                {{ \Carbon\Carbon::parse($invoice->due_date)->translatedFormat('d M Y') }}
+                            @else
+                                <span class="text-gray-400 italic">-</span>
+                            @endif
+                        </td>
+
                         <td class="text-center">
                             <div class="flex flex-wrap gap-2 justify-center">
                                 @if($invoice->status !== 'paid')
@@ -214,7 +194,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="9" class="text-center text-gray-500 py-4">
+                        <td colspan="10" class="text-center text-gray-500 py-4">
                             Belum ada invoice.
                         </td>
                     </tr>

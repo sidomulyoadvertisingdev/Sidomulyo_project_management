@@ -10,6 +10,9 @@ class Project extends Model
 {
     use HasFactory, SoftDeletes;
 
+    /**
+     * Kolom yang bisa diisi mass-assignment
+     */
     protected $fillable = [
         'client_id',
         'user_id',
@@ -23,13 +26,19 @@ class Project extends Model
         'end_date',
         'accepted_by',
         'accepted_at',
-        'po_file', // ✅ tambahkan supaya bisa simpan file PO tunggal (legacy support)
+        'po_file',
+        'is_tempo',        // ✅ Tambahan: menandakan project Tempo
+        'tempo_due_date',  // ✅ Tambahan: tanggal jatuh tempo
     ];
 
+    /**
+     * Konversi otomatis kolom tanggal ke tipe Carbon
+     */
     protected $casts = [
-        'start_date'  => 'datetime',
-        'end_date'    => 'datetime',
-        'accepted_at' => 'datetime',
+        'start_date'     => 'datetime',
+        'end_date'       => 'datetime',
+        'accepted_at'    => 'datetime',
+        'tempo_due_date' => 'date', // ✅ konversi otomatis ke Carbon
     ];
 
     // 🔗 Relasi ke Client
@@ -118,5 +127,11 @@ class Project extends Model
     {
         return $this->productions()->exists()
             && $this->productions()->where('status', '!=', 'done')->count() === 0;
+    }
+
+    // ✅ Tambahan helper opsional (bisa dipakai di view/controller)
+    public function isTempo()
+    {
+        return (bool) $this->is_tempo;
     }
 }
