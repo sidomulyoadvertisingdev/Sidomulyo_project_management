@@ -90,11 +90,38 @@ Route::middleware('auth')->group(function () {
 });
 
 // =========================
-// Clients
+// Clients (perbaikan middleware & izin akses)
 // =========================
-Route::middleware('auth')
-    ->resource('clients', ClientController::class)
-    ->middleware('can:view_client');
+Route::middleware('auth')->group(function () {
+    // Hanya menampilkan daftar (index) dan detail (show)
+    Route::get('clients', [ClientController::class, 'index'])
+        ->middleware('can:view_client')
+        ->name('clients.index');
+
+    // Form tambah client manual
+    Route::get('clients/create', [ClientController::class, 'create'])
+        ->middleware('can:create_client')
+        ->name('clients.create');
+
+    // Simpan client baru (dipakai oleh modal project)
+    Route::post('clients', [ClientController::class, 'store'])
+        ->middleware('can:create_client')
+        ->name('clients.store');
+
+    // Form edit & update
+    Route::get('clients/{client}/edit', [ClientController::class, 'edit'])
+        ->middleware('can:edit_client')
+        ->name('clients.edit');
+
+    Route::put('clients/{client}', [ClientController::class, 'update'])
+        ->middleware('can:edit_client')
+        ->name('clients.update');
+
+    // Hapus
+    Route::delete('clients/{client}', [ClientController::class, 'destroy'])
+        ->middleware('can:delete_client')
+        ->name('clients.destroy');
+});
 
 // =========================
 // Projects

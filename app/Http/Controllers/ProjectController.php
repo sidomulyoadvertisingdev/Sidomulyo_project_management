@@ -306,12 +306,23 @@ class ProjectController extends Controller
             'po_file' => 'required|file|mimes:pdf,jpg,jpeg,png|max:4096',
         ]);
 
-        $path = $request->file('po_file')->store('po_files', 'public');
+        // ✅ Simpan langsung ke public/storage/po_files
+        $file = $request->file('po_file');
+        $filename = time() . '_' . $file->getClientOriginalName();
+        $destination = public_path('storage/po_files');
+
+        if (!file_exists($destination)) {
+            mkdir($destination, 0755, true);
+        }
+
+        $file->move($destination, $filename);
+
+        $path = 'po_files/' . $filename;
 
         ProjectPo::create([
             'project_id'    => $project->id,
             'file_path'     => $path,
-            'original_name' => $request->file('po_file')->getClientOriginalName(),
+            'original_name' => $file->getClientOriginalName(),
             'uploaded_by'   => $user->id,
         ]);
 

@@ -160,7 +160,6 @@
 
         {{-- Kolom Kiri --}}
         <div class="space-y-5">
-            {{-- Client --}}
             <div>
                 <label>Client:</label>
                 <div class="flex gap-2">
@@ -169,13 +168,10 @@
                             <option value="{{ $client->id }}">{{ $client->name }}</option>
                         @endforeach
                     </select>
-                    <button type="button" @click="openModal = true" class="btn btn-blue">
-                        + Tambah Client
-                    </button>
+                    <button type="button" @click="openModal = true" class="btn btn-blue">+ Tambah Client</button>
                 </div>
             </div>
 
-            {{-- Target User --}}
             <div>
                 <label>Ditujukan Untuk User:</label>
                 <select name="target_user_id" required>
@@ -185,19 +181,16 @@
                 </select>
             </div>
 
-            {{-- Nama Project --}}
             <div>
                 <label>Nama Project:</label>
                 <input type="text" name="name" value="{{ old('name') }}" required>
             </div>
 
-            {{-- Deskripsi --}}
             <div>
                 <label>Deskripsi:</label>
                 <textarea name="description">{{ old('description') }}</textarea>
             </div>
 
-            {{-- Jenis Pembayaran --}}
             <div>
                 <label>Jenis Pembayaran:</label>
                 <select name="terms" id="terms" required>
@@ -206,7 +199,6 @@
                 </select>
             </div>
 
-            {{-- Jatuh Tempo --}}
             <div id="tempo_due_date_wrapper" class="{{ old('terms') == 'tempo' ? '' : 'hidden' }}">
                 <label>Tanggal Jatuh Tempo:</label>
                 <input type="date" name="tempo_due_date" id="tempo_due_date" value="{{ old('tempo_due_date') }}">
@@ -242,7 +234,6 @@
                 </div>
             </div>
 
-            {{-- Tabel --}}
             <table id="orderTable">
                 <thead>
                     <tr>
@@ -264,7 +255,6 @@
             </table>
         </div>
 
-        {{-- Tombol --}}
         <div class="col-span-2 flex justify-between items-center mt-6">
             <label class="flex items-center gap-2">
                 <input type="checkbox" name="is_negotiated" value="1">
@@ -284,19 +274,14 @@
                 @csrf
                 <label>Nama Client</label>
                 <input type="text" name="name" required>
-
                 <label>Email</label>
                 <input type="email" name="email">
-
                 <label>Telepon</label>
                 <input type="text" name="phone">
-
                 <label>NPWP</label>
                 <input type="text" name="npwp" required>
-
                 <label>Kontak Finance</label>
                 <input type="text" name="finance_contact" required>
-
                 <label>Alamat</label>
                 <textarea name="address"></textarea>
 
@@ -316,10 +301,10 @@ const orderTableBody = document.querySelector('#orderTable tbody');
 const grandTotalEl = document.getElementById('grandTotal');
 let grandTotal = 0;
 
+// === Tempo toggle ===
 termsSelect.addEventListener('change', function () {
-    if (this.value === 'tempo') {
-        tempoWrapper.classList.remove('hidden');
-    } else {
+    if (this.value === 'tempo') tempoWrapper.classList.remove('hidden');
+    else {
         tempoWrapper.classList.add('hidden');
         document.getElementById('tempo_due_date').value = '';
     }
@@ -337,20 +322,18 @@ function updateGrandTotal() {
     grandTotalEl.textContent = formatRupiah(grandTotal);
 }
 
+// === Tambah produk ===
 document.getElementById('addProduct').addEventListener('click', function() {
     let select = document.getElementById('product_id');
     let id = select.value;
     let name = select.options[select.selectedIndex].dataset.name;
     let price = parseFloat(select.options[select.selectedIndex].dataset.price);
-
     let dimX = parseFloat(document.getElementById('dim_x').value);
     let dimY = parseFloat(document.getElementById('dim_y').value);
     let qty = parseInt(document.getElementById('quantity').value);
-
     if (dimX < 1 || dimY < 1 || qty < 1) return;
 
     let subtotal = price * dimX * dimY * qty;
-
     let row = document.createElement('tr');
     row.dataset.subtotal = subtotal;
     row.innerHTML = `
@@ -375,7 +358,7 @@ document.getElementById('addProduct').addEventListener('click', function() {
     });
 });
 
-// ✅ Modal Tambah Client (AJAX diperbaiki)
+// === Modal Tambah Client (AJAX versi profesional) ===
 document.getElementById('formAddClient').addEventListener('submit', async (e) => {
     e.preventDefault();
     const form = e.target;
@@ -390,51 +373,92 @@ document.getElementById('formAddClient').addEventListener('submit', async (e) =>
             body: formData,
             headers: {
                 'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                'Accept': 'application/json'
-            }
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            redirect: 'follow'
         });
 
-        // ✅ Deteksi apakah response JSON valid
-        let data;
         const text = await res.text();
-        try {
-            data = JSON.parse(text);
-        } catch {
-            data = null;
+        let data;
+        try { data = JSON.parse(text); }
+        catch {
+            Swal.fire({
+                icon: 'error',
+                title: 'Format Data Tidak Valid',
+                text: 'Server tidak mengembalikan JSON yang valid.',
+                confirmButtonColor: '#3085d6',
+                confirmButtonText: 'OK'
+            });
+            console.error('⚠️ JSON parse error:', text);
+            return;
         }
 
         if (!res.ok) {
-            // ❌ Response gagal (validasi error)
-            if (data && data.errors) {
+            if (data.errors) {
                 errorBox.classList.remove('hidden');
                 errorBox.innerText = Object.values(data.errors).flat().join('\n');
+
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Validasi Gagal',
+                    text: Object.values(data.errors).flat().join(', '),
+                    timer: 3000,
+                    showConfirmButton: false
+                });
             } else {
-                alert('❌ Gagal menambahkan client.');
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal Menambahkan Client',
+                    text: data.message ?? 'Terjadi kesalahan tidak dikenal.',
+                    confirmButtonColor: '#d33',
+                    confirmButtonText: 'Tutup'
+                });
             }
             return;
         }
 
-        if (data && data.client) {
-            // ✅ Tambahkan langsung ke select client
+        if (data.success && data.client) {
+            // Tambahkan client baru ke select
             const select = document.querySelector('select[name="client_id"]');
             const option = document.createElement('option');
             option.value = data.client.id;
             option.text = data.client.name;
             option.selected = true;
             select.add(option);
+
+            // Reset dan tutup modal
+            form.reset();
+            document.querySelector('.modal').style.display = 'none';
+
+            // ✅ Popup sukses profesional
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil!',
+                text: 'Client berhasil ditambahkan ke daftar.',
+                showConfirmButton: false,
+                timer: 2000
+            });
+        } else {
+            Swal.fire({
+                icon: 'info',
+                title: 'Respons Tidak Sesuai',
+                text: JSON.stringify(data),
+                confirmButtonText: 'OK'
+            });
         }
 
-        form.reset();
-        document.querySelector('[x-data]').__x.$data.openModal = false;
-
-        // ✅ Feedback sukses
-        alert('✅ Client berhasil ditambahkan');
-
     } catch (err) {
-        console.error(err);
-        alert('❌ Terjadi kesalahan koneksi atau format data.');
+        console.error('❌ Fetch Error:', err);
+        Swal.fire({
+            icon: 'error',
+            title: 'Kesalahan Koneksi',
+            text: 'Tidak dapat terhubung ke server. Coba lagi nanti.',
+            confirmButtonColor: '#d33',
+            confirmButtonText: 'Tutup'
+        });
     }
 });
-</script>
 
+</script>
 @endsection

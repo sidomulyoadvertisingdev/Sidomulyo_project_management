@@ -62,7 +62,7 @@ class ExpenseController extends Controller
     }
 
     /**
-     * 💾 Simpan pengeluaran baru.
+     * 💾 Simpan pengeluaran baru (support AJAX & non-AJAX).
      */
     public function store(Request $request)
     {
@@ -75,14 +75,25 @@ class ExpenseController extends Controller
             abort(403, 'Anda tidak boleh menambahkan pengeluaran.');
         }
 
-        $validated = $request->validate([
-            'project_id'   => 'required|exists:projects,id',
-            'category'     => 'required|in:' . implode(',', $this->categories),
-            'fund_source'  => 'required|string|max:255',
-            'description'  => 'required|string',
-            'amount'       => 'required|numeric|min:0',
-            'receipt'      => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
-        ]);
+        try {
+            $validated = $request->validate([
+                'project_id'   => 'required|exists:projects,id',
+                'category'     => 'required|in:' . implode(',', $this->categories),
+                'fund_source'  => 'required|string|max:255',
+                'description'  => 'required|string|max:500',
+                'amount'       => 'required|numeric|min:0',
+                'receipt'      => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // Jika AJAX, kirim JSON error
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'errors'  => $e->errors(),
+                ], 422);
+            }
+            throw $e;
+        }
 
         $validated['status']  = 'pending';
         $validated['user_id'] = auth()->id();
@@ -95,13 +106,38 @@ class ExpenseController extends Controller
             ]);
         }
 
-        // 🔄 Kalau dari produksi → balik ke produksi
+        /**
+         * ✅ Jika request dari AJAX (misalnya dari halaman produksi)
+         */
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => '✅ Expense berhasil ditambahkan. Menunggu konfirmasi admin keuangan.',
+                'expense' => [
+                    'id'          => $expense->id,
+                    'project_id'  => $expense->project_id,
+                    'category'    => $expense->category,
+                    'fund_source' => $expense->fund_source,
+                    'description' => $expense->description,
+                    'amount'      => $expense->amount,
+                    'status'      => $expense->status,
+                    'user_id'     => $expense->user_id,
+                ],
+            ], 201);
+        }
+
+        /**
+         * 🔁 Kalau dari produksi → redirect ke produksi
+         */
         if ($request->input('redirect_to') === 'production') {
             return redirect()
                 ->route('production.index')
                 ->with('success', '✅ Pengeluaran berhasil ditambahkan ke produksi, menunggu approval!');
         }
 
+        /**
+         * 🔁 Default redirect (non-AJAX)
+         */
         return redirect()
             ->route('expenses.index')
             ->with('success', '✅ Pengeluaran berhasil ditambahkan, menunggu approval!');
@@ -148,7 +184,7 @@ class ExpenseController extends Controller
             'project_id'   => 'required|exists:projects,id',
             'category'     => 'required|in:' . implode(',', $this->categories),
             'fund_source'  => 'required|string|max:255',
-            'description'  => 'required|string',
+            'description'  => 'required|string|max:500',
             'amount'       => 'required|numeric|min:0',
             'receipt'      => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
             'status'       => 'in:pending,approved,rejected',

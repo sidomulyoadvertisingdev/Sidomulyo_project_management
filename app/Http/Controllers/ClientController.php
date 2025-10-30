@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Client;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Log;
 
 class ClientController extends Controller
 {
@@ -49,12 +50,13 @@ class ClientController extends Controller
                 'finance_contact.required' => 'Kontak finance wajib diisi.',
             ]);
         } catch (ValidationException $e) {
-            // Jika request dari AJAX, kirim JSON error
+            // ✅ Jika request dari AJAX, kirim JSON error valid
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
+                    'message' => 'Validasi gagal.',
                     'errors'  => $e->errors(),
-                ], 422);
+                ], 422, ['Content-Type' => 'application/json; charset=UTF-8']);
             }
 
             throw $e;
@@ -64,39 +66,39 @@ class ClientController extends Controller
             $validated['user_id'] = auth()->id();
             $client = Client::create($validated);
 
-            // === Respon khusus untuk AJAX (modal project) ===
+            // ✅ Respons JSON untuk AJAX
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => true,
                     'message' => 'Client berhasil ditambahkan.',
                     'client'  => [
-                        'id'            => $client->id,
-                        'name'          => $client->name,
-                        'email'         => $client->email,
-                        'phone'         => $client->phone,
-                        'npwp'          => $client->npwp,
+                        'id'              => $client->id,
+                        'name'            => $client->name,
+                        'email'           => $client->email,
+                        'phone'           => $client->phone,
+                        'npwp'            => $client->npwp,
                         'finance_contact' => $client->finance_contact,
-                        'address'       => $client->address,
+                        'address'         => $client->address,
                     ],
-                ], 201);
+                ], 201, ['Content-Type' => 'application/json; charset=UTF-8']);
             }
 
-            // === Respon normal untuk form manual ===
+            // ✅ Untuk form manual (non-AJAX)
             return redirect()
                 ->route('clients.index')
                 ->with('success', 'Client berhasil ditambahkan.');
-
         } catch (\Throwable $e) {
-            \Log::error('Gagal menyimpan client', [
+            Log::error('Gagal menyimpan client', [
                 'message' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
+                'trace'   => $e->getTraceAsString(),
             ]);
 
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Terjadi kesalahan server saat menyimpan client.',
-                ], 500);
+                    'error_detail' => $e->getMessage(),
+                ], 500, ['Content-Type' => 'application/json; charset=UTF-8']);
             }
 
             throw $e;
@@ -141,8 +143,9 @@ class ClientController extends Controller
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
+                    'message' => 'Validasi gagal.',
                     'errors'  => $e->errors(),
-                ], 422);
+                ], 422, ['Content-Type' => 'application/json; charset=UTF-8']);
             }
 
             throw $e;
@@ -155,7 +158,7 @@ class ClientController extends Controller
                 'success' => true,
                 'message' => 'Client berhasil diperbarui.',
                 'client'  => $client,
-            ]);
+            ], 200, ['Content-Type' => 'application/json; charset=UTF-8']);
         }
 
         return redirect()->route('clients.index')->with('success', 'Client berhasil diperbarui.');

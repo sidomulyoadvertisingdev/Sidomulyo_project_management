@@ -51,14 +51,34 @@ class ProductionProgressController extends Controller
         $data['production_id'] = $production->id;
         $data['user_id']       = Auth::id();
 
+        // ✅ Simpan langsung ke public/storage/progress_photos
         if ($request->hasFile('photo')) {
-            $data['photo'] = $request->file('photo')->store('progress_photos', 'public');
+            $file = $request->file('photo');
+            $filename = time() . '_' . $file->getClientOriginalName();
+            $destination = public_path('storage/progress_photos');
+
+            // Pastikan folder ada
+            if (!file_exists($destination)) {
+                mkdir($destination, 0755, true);
+            }
+
+            $file->move($destination, $filename);
+            $data['photo'] = 'progress_photos/' . $filename;
         }
 
-        ProductionProgress::create($data);
+        $progress = ProductionProgress::create($data);
 
         // 🔄 update status produksi otomatis
         $this->updateProductionStatus($production);
+
+        // ✅ Deteksi AJAX / Fetch Request
+        if ($request->ajax()) {
+            return response()->json([
+                'status'  => 'success',
+                'message' => '✅ Progress produksi berhasil ditambahkan.',
+                'data'    => $progress,
+            ]);
+        }
 
         return redirect()
             ->route('production.show', $production->id)
@@ -91,18 +111,38 @@ class ProductionProgressController extends Controller
 
         $progress->fill($validated);
 
+        // ✅ Update foto langsung ke public/storage/progress_photos
         if ($request->hasFile('photo')) {
-            // hapus foto lama jika ada
-            if ($progress->photo && Storage::disk('public')->exists($progress->photo)) {
-                Storage::disk('public')->delete($progress->photo);
+            $file = $request->file('photo');
+            $filename = time() . '_' . $file->getClientOriginalName();
+            $destination = public_path('storage/progress_photos');
+
+            if (!file_exists($destination)) {
+                mkdir($destination, 0755, true);
             }
-            $progress->photo = $request->file('photo')->store('progress_photos', 'public');
+
+            // hapus foto lama jika ada
+            if ($progress->photo && file_exists(public_path('storage/' . $progress->photo))) {
+                unlink(public_path('storage/' . $progress->photo));
+            }
+
+            $file->move($destination, $filename);
+            $progress->photo = 'progress_photos/' . $filename;
         }
 
         $progress->save();
 
         // 🔄 update status produksi otomatis
         $this->updateProductionStatus($production);
+
+        // ✅ Jika AJAX, kembalikan JSON agar tidak muncul "Koneksi Gagal"
+        if ($request->ajax()) {
+            return response()->json([
+                'status'  => 'success',
+                'message' => '✏️ Progress produksi berhasil diperbarui.',
+                'data'    => $progress,
+            ]);
+        }
 
         return redirect()
             ->route('production.show', $production->id)
@@ -114,14 +154,22 @@ class ProductionProgressController extends Controller
      */
     public function destroy(Production $production, ProductionProgress $progress, Request $request)
     {
-        if ($progress->photo && Storage::disk('public')->exists($progress->photo)) {
-            Storage::disk('public')->delete($progress->photo);
+        // Hapus foto dari public/storage jika ada
+        if ($progress->photo && file_exists(public_path('storage/' . $progress->photo))) {
+            unlink(public_path('storage/' . $progress->photo));
         }
 
         $progress->delete();
 
         // 🔄 update status produksi otomatis
         $this->updateProductionStatus($production);
+
+        if ($request->ajax()) {
+            return response()->json([
+                'status'  => 'success',
+                'message' => '🗑️ Progress berhasil dihapus.',
+            ]);
+        }
 
         // jika hapus dari halaman global progress
         if ($request->is('progress*')) {

@@ -42,22 +42,43 @@
                     <span class="material-icons">build</span>
                 </button>
                 <div x-show="openMenu === 'produksi'" x-transition
-                     class="absolute left-16 top-0 bg-white dark:bg-gray-800 shadow-lg rounded-md border border-gray-200 dark:border-gray-700 w-52 py-2 z-[100]">
+                     class="absolute left-16 top-0 bg-white dark:bg-gray-800 shadow-lg rounded-md border border-gray-200 dark:border-gray-700 w-56 py-2 z-[100]">
+
+                    {{-- ✅ Daftar Project --}}
                     <a href="{{ route('projects.index') }}" class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm text-gray-700 dark:text-gray-200">
                         <span class="material-icons mr-2 text-gray-500">folder</span> Daftar Project
                     </a>
+
+                    {{-- ✅ Daftar Produksi --}}
+                    <a href="{{ route('production.index') }}" 
+                       class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm text-gray-700 dark:text-gray-200">
+                        <span class="material-icons mr-2 text-gray-500">factory</span> 
+                        Daftar Produksi
+                    </a>
+
+                    {{-- ✅ Daftar Progress Produksi (global list sesuai route progress.index) --}}
+                    <a href="{{ route('progress.index') }}" 
+                       class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm text-gray-700 dark:text-gray-200">
+                        <span class="material-icons mr-2 text-gray-500">insights</span>
+                        Daftar Progress Produksi
+                    </a>
+
+                    {{-- ✅ Invoice --}}
                     <a href="{{ route('invoices.index') }}" class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm text-gray-700 dark:text-gray-200">
                         <span class="material-icons mr-2 text-gray-500">receipt</span> Invoice
                     </a>
-                    <a href="{{ route('production.index') }}" class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm text-gray-700 dark:text-gray-200">
-                        <span class="material-icons mr-2 text-gray-500">factory</span> Produksi
-                    </a>
+
+                    {{-- ✅ Surat Jalan --}}
                     <a href="{{ route('delivery_notes.index') }}" class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm text-gray-700 dark:text-gray-200">
                         <span class="material-icons mr-2 text-gray-500">local_shipping</span> Surat Jalan
                     </a>
+
+                    {{-- ✅ Produk --}}
                     <a href="{{ route('products.index') }}" class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm text-gray-700 dark:text-gray-200">
                         <span class="material-icons mr-2 text-gray-500">inventory_2</span> Produk
                     </a>
+
+                    {{-- ✅ Marketing --}}
                     <a href="{{ route('marketing_shares.index') }}" class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm text-gray-700 dark:text-gray-200">
                         <span class="material-icons mr-2 text-gray-500">trending_up</span> Marketing
                     </a>
