@@ -4,11 +4,15 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Category extends Model
 {
     use HasFactory;
 
+    /**
+     * 🧱 Kolom yang dapat diisi secara mass assignment
+     */
     protected $fillable = [
         'name',
         'slug',
@@ -23,7 +27,7 @@ class Category extends Model
     /**
      * 🖼️ Dapatkan URL lengkap ikon kategori (untuk API / Blade)
      */
-    public function getIconUrlAttribute()
+    public function getIconUrlAttribute(): string
     {
         $path = public_path('storage/icons/' . $this->icon);
 
@@ -37,11 +41,31 @@ class Category extends Model
     }
 
     /**
+     * 🧩 Auto generate slug dari nama kategori saat create/update
+     */
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($category) {
+            if (empty($category->slug)) {
+                $category->slug = Str::slug($category->name);
+            }
+        });
+
+        static::updating(function ($category) {
+            if (empty($category->slug)) {
+                $category->slug = Str::slug($category->name);
+            }
+        });
+    }
+
+    /**
      * 🏷️ Relasi ke produk marketplace
      */
     public function marketplaceProducts()
     {
-        return $this->hasMany(ProductMarketplace::class);
+        return $this->hasMany(ProductMarketplace::class, 'category_id');
     }
 
     /**
@@ -49,6 +73,6 @@ class Category extends Model
      */
     public function resellerProducts()
     {
-        return $this->hasMany(ProductReseller::class);
+        return $this->hasMany(ProductReseller::class, 'category_id');
     }
 }

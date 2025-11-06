@@ -6,7 +6,11 @@
         ➕ Tambah Produk Reseller
     </h1>
 
-    <form action="{{ route('admin.marketplace.product-reseller.store') }}" method="POST" class="space-y-5">
+    {{-- ✅ Tambahkan enctype untuk upload file --}}
+    <form action="{{ route('admin.marketplace.product-reseller.store') }}" 
+          method="POST" 
+          enctype="multipart/form-data" 
+          class="space-y-5">
         @csrf
 
         {{-- Nama Produk --}}
@@ -71,16 +75,20 @@
                       class="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">{{ old('description') }}</textarea>
         </div>
 
-        {{-- Gambar --}}
+        {{-- Gambar (Upload File) --}}
         <div>
             <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">
-                Gambar (URL)
+                Gambar Produk
             </label>
-            <input type="text" 
+            <input type="file" 
                    name="image" 
-                   value="{{ old('image') }}" 
-                   placeholder="https://example.com/image.jpg"
+                   accept="image/*"
                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+            {{-- Preview otomatis jika ada file yang dipilih --}}
+            <div class="mt-2">
+                <img id="preview-image" src="#" alt="" class="hidden w-32 h-32 object-cover rounded border border-gray-300">
+            </div>
         </div>
 
         {{-- Status Aktif --}}
@@ -108,4 +116,24 @@
         </div>
     </form>
 </div>
+
+{{-- ✅ Script Preview Gambar --}}
+<script>
+    const imageInput = document.querySelector('input[name="image"]');
+    const preview = document.getElementById('preview-image');
+
+    imageInput?.addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = ev => {
+                preview.src = ev.target.result;
+                preview.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        } else {
+            preview.classList.add('hidden');
+        }
+    });
+</script>
 @endsection

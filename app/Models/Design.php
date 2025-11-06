@@ -11,18 +11,20 @@ class Design extends Model
 
     protected $fillable = [
         'user_id',
-        'name',
-        'file_path',
-        'thumbnail',
-        'meta',
-    ];
-
-    protected $casts = [
-        'meta' => 'array',
+        'product_id',
+        'canva_design_id',
+        'design_name',
+        'preview_url',
+        'design_url',
     ];
 
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function product()
+    {
+        return $this->belongsTo(ProductMarketplace::class, 'product_id');
     }
 }

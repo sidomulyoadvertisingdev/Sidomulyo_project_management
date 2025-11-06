@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Marketplace;
 use App\Http\Controllers\Controller;
 use App\Models\ProductMarketplace;
 use App\Models\ProductMarketplaceVariant;
+use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -320,6 +321,51 @@ class ProductMarketplaceController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Produk beserta semua gambar & varian berhasil dihapus',
+        ]);
+    }
+
+    /**
+     * 🏷️ GET /api/marketplace/categories/{slug}/products
+     * Ambil semua produk dalam kategori tertentu
+     */
+    public function byCategory($slug)
+    {
+        $category = Category::where('slug', $slug)->first();
+
+        if (!$category) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kategori tidak ditemukan.',
+            ], 404);
+        }
+
+        $products = ProductMarketplace::with(['images', 'variants'])
+            ->where('category_id', $category->id)
+            ->where('active', true)
+            ->latest()
+            ->get();
+
+        $mapped = $products->map(fn($p) => [
+            'id' => $p->id,
+            'name' => $p->name,
+            'slug' => $p->slug,
+            'price' => (int) $p->price,
+            'image_url' => $p->image ? asset($p->image) : asset('no-image.png'),
+            'variants' => $p->variants->map(fn($v) => [
+                'id' => $v->id,
+                'name' => $v->name,
+                'price' => (int) $v->price,
+            ]),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'category' => [
+                'id' => $category->id,
+                'name' => $category->name,
+                'slug' => $category->slug,
+            ],
+            'data' => $mapped,
         ]);
     }
 }

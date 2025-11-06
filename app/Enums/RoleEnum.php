@@ -13,7 +13,11 @@ class RoleEnum
     public const MARKETING = 'Marketing';
     public const KELAYEN = 'Kelayen';
     public const MANPOWER = 'Manpower';
+    public const RESELLER = 'Reseller'; // ✅ role baru ditambahkan
 
+    /**
+     * Ambil semua role yang tersedia
+     */
     public static function all(): array
     {
         return [
@@ -26,6 +30,7 @@ class RoleEnum
             self::MARKETING,
             self::KELAYEN,
             self::MANPOWER,
+            self::RESELLER, // ✅ tambahkan ke daftar enum
         ];
     }
 }

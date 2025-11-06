@@ -10,11 +10,12 @@ return new class extends Migration
     {
         Schema::create('designs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('name');
-            $table->string('file_path'); // lokasi file di storage
-            $table->string('thumbnail')->nullable(); // optional jika nanti ingin simpan thumbnail
-            $table->json('meta')->nullable(); // jika nanti mau simpan info tambahan desain
+            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('product_id')->nullable()->constrained('product_marketplaces')->nullOnDelete();
+            $table->string('canva_design_id')->unique(); // ID dari Canva
+            $table->string('design_name')->nullable();
+            $table->string('preview_url')->nullable(); // Thumbnail dari Canva
+            $table->text('design_url')->nullable(); // URL langsung ke Canva
             $table->timestamps();
         });
     }

@@ -4,78 +4,83 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Cross-Origin Resource Sharing (CORS) Configuration
+    | 🌐 Cross-Origin Resource Sharing (CORS) Configuration
     |--------------------------------------------------------------------------
-    | Konfigurasi ini memastikan API Laravel bisa diakses dari domain Next.js.
-    | Harus disesuaikan agar Sanctum bekerja tanpa error CSRF atau redirect.
+    | Mengizinkan akses dari frontend Next.js (lokal & produksi)
+    | agar tidak error "CORS policy" saat fetch dari browser.
     |--------------------------------------------------------------------------
     */
 
     'paths' => [
-        'api/*',                 // Semua endpoint API utama
-        'sanctum/csrf-cookie',   // Untuk otentikasi via Sanctum
-        'login',                 // Kalau kamu pakai login API Laravel
+        'api/*',
+        'sanctum/csrf-cookie',
+        'login',
         'logout',
         'register',
-        'broadcasting/auth',     // Jika pakai Chatify, Pusher, atau Echo
+        'broadcasting/auth',
     ],
 
     /*
     |--------------------------------------------------------------------------
-    | Allowed Methods
+    | Methods yang diizinkan
     |--------------------------------------------------------------------------
-    | Semua metode HTTP diizinkan.
     */
     'allowed_methods' => ['*'],
 
     /*
     |--------------------------------------------------------------------------
-    | Allowed Origins
+    | Domain Frontend yang diizinkan
     |--------------------------------------------------------------------------
-    | Domain yang diizinkan mengakses API.
-    | Jangan gunakan '*' karena Sanctum butuh kredensial (cookie/token).
+    | Pastikan IP dan domain sesuai dengan alamat frontend kamu.
     */
     'allowed_origins' => [
-        'http://192.168.1.100:3000', // ✅ IP lokal frontend
+        'http://192.168.1.100:3000', // ✅ IP lokal
         'http://localhost:3000',
         'http://127.0.0.1:3000',
+        'https://your-production-domain.com', // (optional) domain produksi kamu
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Allowed Origins Patterns
-    |--------------------------------------------------------------------------
-    */
     'allowed_origins_patterns' => [],
 
     /*
     |--------------------------------------------------------------------------
-    | Allowed Headers
+    | Header yang diizinkan dikirim dari frontend
     |--------------------------------------------------------------------------
-    | Header yang boleh dikirim oleh frontend.
     */
-    'allowed_headers' => ['*'],
+    'allowed_headers' => [
+        'Content-Type',
+        'X-Requested-With',
+        'Authorization',
+        'X-CSRF-TOKEN',
+        'Accept',
+        'Origin',
+    ],
 
     /*
     |--------------------------------------------------------------------------
-    | Exposed Headers
+    | Header yang boleh dibaca oleh frontend
     |--------------------------------------------------------------------------
     */
-    'exposed_headers' => ['Authorization', 'X-CSRF-TOKEN'],
+    'exposed_headers' => [
+        'Authorization',
+        'X-CSRF-TOKEN',
+    ],
 
     /*
     |--------------------------------------------------------------------------
-    | Max Age
+    | Waktu cache preflight (detik)
     |--------------------------------------------------------------------------
-    | CORS preflight disimpan di browser selama 1 jam (3600 detik)
     */
     'max_age' => 3600,
 
     /*
     |--------------------------------------------------------------------------
-    | Supports Credentials
+    | ⚙️ Apakah mengizinkan credentials (cookie/session)
     |--------------------------------------------------------------------------
-    | Harus true jika pakai Sanctum dengan session-based atau cookie-based auth.
+    | - Jika kamu menggunakan Sanctum (cookie session): true
+    | - Jika hanya pakai Bearer Token (tanpa cookie): true juga aman
+    |   karena banyak browser butuh ini agar preflight tidak gagal.
+    |--------------------------------------------------------------------------
     */
     'supports_credentials' => true,
 ];

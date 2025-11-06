@@ -4,64 +4,68 @@ namespace App\Http\Controllers\Api\Marketplace;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Helpers\ImageUpload;
 use App\Models\Design;
-use Illuminate\Support\Facades\Auth;
 
 class DesignController extends Controller
 {
     /**
-     * Upload file desain user
-     * POST /api/marketplace/design/upload
+     * 📤 Simpan hasil desain dari Canva
      */
-    public function upload(Request $request)
+    public function store(Request $request)
     {
-        $request->validate([
-            'file' => 'required|image|mimes:jpg,jpeg,png|max:4096',
-            'name' => 'required|string|max:255'
+        $validated = $request->validate([
+            'user_id' => 'required|exists:users,id',
+            'product_id' => 'nullable|exists:product_marketplaces,id',
+            'canva_design_id' => 'required|string|max:255|unique:designs,canva_design_id',
+            'design_name' => 'nullable|string|max:255',
+            'preview_url' => 'nullable|string',
+            'design_url' => 'nullable|string',
         ]);
 
-        $path = ImageUpload::upload($request->file('file'), 'designs/'.Auth::id(), 1200);
-
-        $design = Design::create([
-            'user_id' => Auth::id(),
-            'name' => $request->name,
-            'file_path' => $path,
-        ]);
+        $design = Design::create($validated);
 
         return response()->json([
             'success' => true,
-            'message' => 'Desain berhasil diupload',
-            'data' => $design
+            'message' => '🎨 Desain berhasil disimpan!',
+            'data' => $design,
+        ], 201);
+    }
+
+    /**
+     * 📋 Ambil semua desain milik user login
+     */
+    public function index(Request $request)
+    {
+        $user = $request->user();
+
+        $designs = Design::with('product')
+            ->where('user_id', $user->id)
+            ->latest()
+            ->paginate(10);
+
+        return response()->json([
+            'success' => true,
+            'data' => $designs,
         ]);
     }
 
     /**
-     * Daftar desain user
-     * GET /api/marketplace/design
+     * 🔍 Lihat detail desain
      */
-    public function index()
+    public function show($id)
     {
-        $designs = Design::where('user_id', Auth::id())->latest()->get();
-        return response()->json([
-            'success' => true,
-            'data' => $designs
-        ]);
-    }
+        $design = Design::with(['user', 'product'])->find($id);
 
-    /**
-     * Hapus desain
-     * DELETE /api/marketplace/design/{id}
-     */
-    public function destroy($id)
-    {
-        $design = Design::where('user_id', Auth::id())->findOrFail($id);
-        ImageUpload::delete($design->file_path);
-        $design->delete();
+        if (!$design) {
+            return response()->json([
+                'success' => false,
+                'message' => '❌ Desain tidak ditemukan.',
+            ], 404);
+        }
 
         return response()->json([
             'success' => true,
-            'message' => 'Desain berhasil dihapus'
+            'data' => $design,
         ]);
     }
 }

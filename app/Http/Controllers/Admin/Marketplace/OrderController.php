@@ -11,11 +11,11 @@ use Illuminate\Support\Facades\File;
 class OrderController extends Controller
 {
     /**
-     * 📦 Tampilkan daftar semua pesanan marketplace
+     * 📦 Tampilkan daftar semua pesanan marketplace (admin)
      */
     public function index()
     {
-        $orders = Order::with(['user', 'items'])
+        $orders = Order::with(['user', 'items.productable'])
             ->latest()
             ->paginate(15);
 
@@ -29,18 +29,27 @@ class OrderController extends Controller
     {
         $order->load(['user', 'items.productable']);
 
-        // Decode kolom JSON agar bisa dibaca di Blade
+        // ✅ Pastikan varian di-decode dari JSON agar bisa dibaca di Blade
         foreach ($order->items as $item) {
             if (is_string($item->variants)) {
-                $item->variants = json_decode($item->variants, true);
+                $decoded = json_decode($item->variants, true);
+                $item->variants = json_last_error() === JSON_ERROR_NONE ? $decoded : [];
             }
         }
 
-        return view('admin.marketplace.order.show', compact('order'));
+        // ✅ Pastikan informasi pembeli terbaca dengan benar
+        // (buyer_name, buyer_email, buyer_phone)
+        $buyer = [
+            'name'  => $order->buyer_name ?? ($order->user->name ?? '-'),
+            'email' => $order->buyer_email ?? ($order->user->email ?? '-'),
+            'phone' => $order->buyer_phone ?? ($order->user->phone ?? '-'),
+        ];
+
+        return view('admin.marketplace.order.show', compact('order', 'buyer'));
     }
 
     /**
-     * 🔄 Update status pesanan (Pending → Shipped → Completed, dll)
+     * 🔄 Update status pesanan (Pending → Paid → Shipped → Completed, dll)
      */
     public function updateStatus(Request $request, Order $order)
     {
@@ -48,18 +57,21 @@ class OrderController extends Controller
             'status' => 'required|in:pending,awaiting_verification,paid,processing,shipped,completed,canceled',
         ]);
 
+        $oldStatus = $order->status;
         $order->update(['status' => $request->status]);
 
-        // 🔔 Kirim event notifikasi bahwa status pesanan telah diperbarui
-        event(new \App\Events\OrderStatusUpdated($order));
+        // 🔔 Kirim event notifikasi hanya jika status berubah
+        if ($oldStatus !== $order->status) {
+            event(new \App\Events\OrderStatusUpdated($order));
+        }
 
         return redirect()
             ->route('admin.marketplace.order.show', $order)
-            ->with('success', '✅ Status pesanan #' . $order->number . ' berhasil diperbarui!');
+            ->with('success', "✅ Status pesanan #{$order->number} berhasil diperbarui menjadi '{$order->status}'.");
     }
 
     /**
-     * ✅ Konfirmasi pembayaran (ubah ke status paid)
+     * ✅ Konfirmasi pembayaran (ubah ke status 'paid')
      */
     public function approvePayment(Order $order)
     {
@@ -68,32 +80,30 @@ class OrderController extends Controller
         }
 
         if ($order->status !== 'awaiting_verification') {
-            return back()->with('error', '⚠️ Pesanan tidak sedang menunggu verifikasi.');
+            return back()->with('error', '⚠️ Pesanan tidak sedang menunggu verifikasi pembayaran.');
         }
 
         $order->update(['status' => 'paid']);
 
-        // 🔔 Event notifikasi status diperbarui
         event(new \App\Events\OrderStatusUpdated($order));
 
-        return back()->with('success', '✅ Pembayaran untuk pesanan #' . $order->number . ' telah disetujui.');
+        return back()->with('success', "✅ Pembayaran untuk pesanan #{$order->number} telah disetujui.");
     }
 
     /**
-     * ❌ Tolak pembayaran (ubah ke status canceled)
+     * ❌ Tolak pembayaran (ubah ke status 'canceled')
      */
     public function rejectPayment(Order $order)
     {
         if ($order->status !== 'awaiting_verification') {
-            return back()->with('error', '⚠️ Pesanan ini tidak sedang menunggu verifikasi.');
+            return back()->with('error', '⚠️ Pesanan ini tidak sedang menunggu verifikasi pembayaran.');
         }
 
         $order->update(['status' => 'canceled']);
 
-        // 🔔 Event notifikasi status diperbarui
         event(new \App\Events\OrderStatusUpdated($order));
 
-        return back()->with('success', '🚫 Pembayaran untuk pesanan #' . $order->number . ' telah ditolak.');
+        return back()->with('success', "🚫 Pembayaran untuk pesanan #{$order->number} telah ditolak.");
     }
 
     /**
@@ -103,20 +113,20 @@ class OrderController extends Controller
     {
         $item = OrderItem::findOrFail($orderItemId);
 
-        if (!$item->design_file) {
-            return redirect()
-                ->back()
-                ->with('error', '❌ Tidak ada file desain yang diunggah untuk pesanan ini.');
+        if (empty($item->design_file)) {
+            return back()->with('error', '❌ Tidak ada file desain yang diunggah untuk pesanan ini.');
         }
 
         $filePath = public_path($item->design_file);
 
         if (!File::exists($filePath)) {
-            return redirect()
-                ->back()
-                ->with('error', '❌ File desain tidak ditemukan di server.');
+            return back()->with('error', '❌ File desain tidak ditemukan di server.');
         }
 
-        return response()->download($filePath);
+        $fileName = basename($filePath);
+
+        return response()->download($filePath, $fileName, [
+            'Content-Type' => mime_content_type($filePath),
+        ]);
     }
 }

@@ -16,20 +16,20 @@ class RouteServiceProvider extends ServiceProvider
     {
         $this->configureRateLimiting();
 
-        // ✅ Gunakan method mapRoutes agar semua route khusus tetap aktif
+        // ✅ Register routes only if not cached
         if (! $this->app->routesAreCached()) {
             $this->mapRoutes();
         }
     }
 
     /**
-     * 🗺️ Daftarkan semua file routes tambahan (custom API, Marketplace, dll)
+     * 🗺️ Daftarkan semua file routes tambahan (custom API, Marketplace, Reseller, dll)
      */
     protected function mapRoutes(): void
     {
         /*
         |--------------------------------------------------------------------------
-        | 🌐 Web Routes
+        | 🌐 WEB ROUTES
         |--------------------------------------------------------------------------
         */
         Route::middleware('web')
@@ -37,7 +37,7 @@ class RouteServiceProvider extends ServiceProvider
 
         /*
         |--------------------------------------------------------------------------
-        | 🔹 Default Laravel API Routes
+        | 🔹 DEFAULT API ROUTES
         |--------------------------------------------------------------------------
         */
         Route::middleware('api')
@@ -46,21 +46,22 @@ class RouteServiceProvider extends ServiceProvider
 
         /*
         |--------------------------------------------------------------------------
-        | 🛍️ Marketplace API Routes
+        | 🛍️ MARKETPLACE API ROUTES
         |--------------------------------------------------------------------------
-        | Jangan beri prefix 'api' lagi di sini, karena sudah otomatis ditangani
-        | oleh RouteServiceProvider + prefix 'marketplace' di dalam file-nya.
+        | ⚠️ Penting:
+        | Jangan beri prefix 'marketplace' lagi di dalam file `routes/marketplace_api.php`
+        | karena di sini sudah otomatis ditambahkan `api/marketplace/...`
         |--------------------------------------------------------------------------
         */
         if (file_exists(base_path('routes/marketplace_api.php'))) {
             Route::middleware('api')
-                ->prefix('api/marketplace') // ✅ perbaikan penting di sini
+                ->prefix('api/marketplace')
                 ->group(base_path('routes/marketplace_api.php'));
         }
 
         /*
         |--------------------------------------------------------------------------
-        | 🤝 Reseller API Routes (opsional)
+        | 🤝 RESELLER API ROUTES (opsional)
         |--------------------------------------------------------------------------
         */
         if (file_exists(base_path('routes/reseller_api.php'))) {
@@ -71,7 +72,7 @@ class RouteServiceProvider extends ServiceProvider
 
         /*
         |--------------------------------------------------------------------------
-        | 🏢 CRM Routes (opsional)
+        | 🏢 CRM ROUTES (opsional)
         |--------------------------------------------------------------------------
         */
         if (file_exists(base_path('routes/crm.php'))) {
@@ -82,7 +83,7 @@ class RouteServiceProvider extends ServiceProvider
     }
 
     /**
-     * 🚦 Batasi rate limit API agar tidak overload
+     * 🚦 RATE LIMITING (batasan request API per menit)
      */
     protected function configureRateLimiting(): void
     {

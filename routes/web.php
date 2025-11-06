@@ -530,6 +530,17 @@ Route::middleware(['auth', 'role:Super Admin|Admin'])
         Route::delete('resellers/{reseller}', [ResellerController::class, 'destroy'])->name('reseller.destroy');
     });
 
+    // 💼 Order Reseller
+Route::get('reseller-orders', [App\Http\Controllers\Admin\Marketplace\ResellerOrderController::class, 'index'])
+    ->name('reseller-order.index');
+
+Route::get('reseller-orders/{order}', [App\Http\Controllers\Admin\Marketplace\ResellerOrderController::class, 'show'])
+    ->name('reseller-order.show');
+
+Route::put('reseller-orders/{order}/status', [App\Http\Controllers\Admin\Marketplace\ResellerOrderController::class, 'updateStatus'])
+    ->name('reseller-order.updateStatus');
+
+
     Route::post('admin/marketplace/products/import', [ProductMarketplaceController::class, 'importCsv'])
     ->name('admin.marketplace.product-marketplace.import');
 
