@@ -144,4 +144,10 @@ class User extends Authenticatable
     {
         return $this->hasMany(Domain::class);
     }
+
+    public function overtimes()
+{
+    return $this->hasMany(\App\Models\OvertimeRequest::class);
+}
+
 }

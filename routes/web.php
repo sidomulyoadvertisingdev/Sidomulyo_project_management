@@ -1,5 +1,11 @@
 <?php
-
+use App\Http\Controllers\Backend\Absensi\DashboardController as AbsensiDashboard;
+use App\Http\Controllers\Backend\Absensi\AbsensiController;
+use App\Http\Controllers\Backend\Absensi\ScheduleController;
+use App\Http\Controllers\Backend\Absensi\PelanggaranController as PelanggaranBackendController;
+use App\Http\Controllers\Backend\Absensi\SpController;
+use App\Http\Controllers\Payroll\SlipGajiController;
+use App\Http\Controllers\Payroll\SalaryController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\MarketingDashboardController;
 use App\Http\Controllers\ChatGroupController;
@@ -8,6 +14,7 @@ use App\Http\Controllers\CustomMessagesController;
 use App\Http\Controllers\Absensi\AttendanceController;
 use App\Http\Controllers\Absensi\WorkScheduleController;
 use App\Http\Controllers\Absensi\AttendanceReportController;
+use App\Http\Controllers\Backend\Absensi\OvertimeAdminController;
 use App\Http\Controllers\{
     ProfileController,
     ClientController,
@@ -339,7 +346,141 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::get('roles-permissions', [RolePermissionController::class, 'index'])->middleware('can:view_roles')->name('roles-permissions.index');
     Route::get('roles-permissions/{role}/edit', [RolePermissionController::class, 'edit'])->middleware('can:assign_permissions')->name('roles-permissions.edit');
     Route::put('roles-permissions/{role}', [RolePermissionController::class, 'update'])->middleware('can:assign_permissions')->name('roles-permissions.update');
+    // =========================
+// SURAT PERINGATAN (SP)
+// =========================
+Route::prefix('sp')->name('sp.')->group(function () {
+
+    // Halaman daftar SP
+    Route::get('/', [\App\Http\Controllers\Admin\SpAdminController::class, 'index'])
+        ->name('index');
+
+    // Form buat SP baru
+    Route::get('/issue/{employee_id}', [\App\Http\Controllers\Admin\SpAdminController::class, 'create'])
+        ->name('create');
+
+    // Simpan SP
+    Route::post('/issue', [\App\Http\Controllers\Admin\SpAdminController::class, 'store'])
+        ->name('store');
+
+    // Edit SP
+    Route::get('/edit/{id}', [\App\Http\Controllers\Admin\SpAdminController::class, 'edit'])
+        ->name('edit');
+
+    // Update SP
+    Route::put('/update/{id}', [\App\Http\Controllers\Admin\SpAdminController::class, 'update'])
+        ->name('update');
+
+    // Download PDF
+    Route::get('/{id}/download', [\App\Http\Controllers\Admin\SpAdminController::class, 'download'])
+        ->name('download');
 });
+
+// =========================
+// EMPLOYEE MANAGEMENT
+// =========================
+Route::prefix('employees')->name('employees.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Admin\EmployeeAdminController::class, 'index'])
+        ->name('index');
+
+    Route::get('/create', [\App\Http\Controllers\Admin\EmployeeAdminController::class, 'create'])
+        ->name('create');
+
+    Route::post('/', [\App\Http\Controllers\Admin\EmployeeAdminController::class, 'store'])
+        ->name('store');
+});
+
+
+});
+
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+// EMPLOYEE CRUD
+Route::get('employees', [\App\Http\Controllers\Admin\EmployeeAdminController::class, 'index'])
+    ->name('employees.index');
+
+Route::get('employees/create', [\App\Http\Controllers\Admin\EmployeeAdminController::class, 'create'])
+    ->name('employees.create');
+
+Route::post('employees', [\App\Http\Controllers\Admin\EmployeeAdminController::class, 'store'])
+    ->name('employees.store');
+
+// EDIT
+Route::get('employees/{id}/edit', [\App\Http\Controllers\Admin\EmployeeAdminController::class, 'edit'])
+    ->name('employees.edit');
+
+// UPDATE
+Route::put('employees/{id}', [\App\Http\Controllers\Admin\EmployeeAdminController::class, 'update'])
+    ->name('employees.update');
+
+// TOGGLE STATUS
+Route::put('employees/{id}/toggle-status', [\App\Http\Controllers\Admin\EmployeeAdminController::class, 'toggleStatus'])
+    ->name('employees.toggleStatus');
+
+// DELETE
+Route::delete('employees/{id}', [\App\Http\Controllers\Admin\EmployeeAdminController::class, 'destroy'])
+    ->name('employees.destroy');
+
+    
+
+    /*
+     |===========================================
+     |  ROUTE ADMIN LAIN (SUDAH ADA)
+     |===========================================
+    */
+
+    // ... route users
+    // ... route marketplace
+    // ... route reseller
+    // ... dll
+
+
+    /*
+     |===========================================
+     |  ➤ ROUTE PELANGGARAN & SURAT PERINGATAN (SP)
+     |===========================================
+    */
+
+    // Pelanggaran
+    Route::get('violations', [\App\Http\Controllers\Admin\ViolationAdminController::class, 'index'])
+        ->name('violations.index');
+
+    Route::get('violations/create', [\App\Http\Controllers\Admin\ViolationAdminController::class, 'create'])
+        ->name('violations.create');
+
+    Route::post('violations', [\App\Http\Controllers\Admin\ViolationAdminController::class, 'store'])
+        ->name('violations.store');
+
+    Route::get('violations/{id}', [\App\Http\Controllers\Admin\ViolationAdminController::class, 'show'])
+        ->name('violations.show');
+
+    Route::get('violations/{id}/edit', [\App\Http\Controllers\Admin\ViolationAdminController::class, 'edit'])
+        ->name('violations.edit');
+
+    Route::put('violations/{id}', [\App\Http\Controllers\Admin\ViolationAdminController::class, 'update'])
+        ->name('violations.update');
+
+    Route::delete('violations/{id}', [\App\Http\Controllers\Admin\ViolationAdminController::class, 'destroy'])
+        ->name('violations.destroy');
+
+    // SP (Surat Peringatan)
+    Route::get('sp', [\App\Http\Controllers\Admin\SpAdminController::class, 'index'])
+        ->name('sp.index');
+
+    Route::get('sp/issue/{employee_id}', [\App\Http\Controllers\Admin\SpAdminController::class, 'create'])
+        ->name('sp.create');
+
+    Route::post('sp/issue', [\App\Http\Controllers\Admin\SpAdminController::class, 'store'])
+        ->name('sp.store');
+
+    Route::get('sp/{id}/download', [\App\Http\Controllers\Admin\SpAdminController::class, 'download'])
+        ->name('sp.download');
+
+    Route::get('admin/sp/create', [SpController::class, 'create'])
+    ->name('admin.sp.create');
+
+
+});
+
 
 // =========================
 // Produk Project untuk Surat Jalan
@@ -386,10 +527,16 @@ Route::prefix('absensi')
     ->middleware(['auth'])
     ->name('absensi.')
     ->group(function () {
-        Route::get('/', [AttendanceController::class, 'index'])->name('index');
+
+        // 🔁 REDIRECT AMAN KE ADMIN ABSENSI
+        Route::get('/', function () {
+            return redirect()->route('admin.absensi.index');
+        })->name('index');
+
         Route::post('/check-in', [AttendanceController::class, 'checkIn'])->name('checkin');
         Route::post('/check-out', [AttendanceController::class, 'checkOut'])->name('checkout');
     });
+
 
 
 Route::middleware(['auth', 'role:Super Admin|Manager'])->group(function () {
@@ -543,6 +690,196 @@ Route::put('reseller-orders/{order}/status', [App\Http\Controllers\Admin\Marketp
 
     Route::post('admin/marketplace/products/import', [ProductMarketplaceController::class, 'importCsv'])
     ->name('admin.marketplace.product-marketplace.import');
+
+/* =======================================================
+|                 ADMIN / ABSENSI MODULE                
+=========================================================*/
+
+Route::middleware(['auth', 'role:Super Admin|Admin|Manager'])
+    ->prefix('admin/absensi')
+    ->name('admin.absensi.')
+    ->group(function () {
+
+        /* =============================
+        |  REDIRECT → DASHBOARD
+        ==============================*/
+        Route::get('/', fn () => redirect()->route('admin.absensi.dashboard'))
+            ->name('index');
+
+
+        /* =============================
+        |  DASHBOARD
+        ==============================*/
+        Route::get('/dashboard', [AbsensiDashboard::class, 'index'])
+            ->name('dashboard');
+
+
+        /* =============================
+        |  DATA ABSENSI
+        ==============================*/
+        Route::get('/data', [AbsensiController::class, 'index'])
+            ->name('data');
+
+        Route::get('/data/{id}', [AbsensiController::class, 'show'])
+            ->name('data.show');
+
+        // alias → detail = show()
+        Route::get('/detail/{id}', [AbsensiController::class, 'show'])
+            ->name('detail');
+
+
+        /* =============================
+        |  JADWAL KERJA
+        ==============================*/
+        Route::get('/jadwal', [ScheduleController::class, 'index'])
+            ->name('jadwal');
+
+        Route::post('/jadwal', [ScheduleController::class, 'store'])
+            ->name('jadwal.store');
+
+        Route::put('/jadwal/{id}', [ScheduleController::class, 'update'])
+            ->name('jadwal.update');
+
+
+        /* =============================
+        |  PELANGGARAN
+        ==============================*/
+        Route::get('/pelanggaran', [PelanggaranBackendController::class, 'index'])
+            ->name('pelanggaran');
+
+        Route::get('/pelanggaran/create', [PelanggaranBackendController::class, 'create'])
+            ->name('pelanggaran.create');
+
+        Route::post('/pelanggaran', [PelanggaranBackendController::class, 'store'])
+            ->name('pelanggaran.store');
+
+
+       /* =============================
+|  SURAT PERINGATAN (SP)
+=============================*/
+
+Route::get('/sp', [SpController::class, 'index'])
+    ->name('sp');
+
+Route::get('/sp/create', [SpController::class, 'create'])
+    ->name('sp.create');
+
+Route::post('/sp', [SpController::class, 'store'])
+    ->name('sp.store');
+
+Route::get('/sp/{id}/download', [SpController::class, 'download'])
+    ->name('sp.download');
+
+
+
+        /* =============================
+        |  REKAP ABSENSI PDF
+        ==============================*/
+        Route::get('/rekap/pdf', [AbsensiController::class, 'exportMonthlyPdf'])
+            ->name('rekap.pdf');
+
+        Route::get('/rekap/pdf/{userId}', [AbsensiController::class, 'exportUserMonthlyPdf'])
+            ->name('rekap.user.pdf');
+
+
+        /* =============================
+        |  QR VERIFICATION
+        ==============================*/
+        Route::get('/verify/absensi/{userId}/{month}', 
+            [VerificationController::class, 'verify']
+        )->name('absensi.verify');
+
+        Route::get('/verify/absensi/{userId}/{month}/{issued}/{hash}', 
+            [VerificationController::class, 'verify']
+        )->name('absensi.verify.signed');
+
+
+        /* =============================
+        |  LEMBUR (OVERTIME)
+        ==============================*/
+
+        /** LIST */
+        Route::get('/lembur', [OvertimeAdminController::class, 'index'])
+            ->name('lembur.index');
+
+        /** APPROVAL */
+        Route::post('/lembur/{id}/approve', [OvertimeAdminController::class, 'approve'])
+            ->name('lembur.approve');
+
+        Route::post('/lembur/{id}/reject', [OvertimeAdminController::class, 'reject'])
+            ->name('lembur.reject');
+
+        /** DETAIL PDF */
+        Route::get('/lembur/{id}/pdf', [OvertimeAdminController::class, 'exportPdf'])
+            ->name('lembur.pdf');
+
+        /** REKAP PAGE */
+        Route::get('/lembur/rekap', [OvertimeAdminController::class, 'rekapIndex'])
+            ->name('lembur.rekap');
+
+        /** REKAP BULANAN PDF */
+        Route::get('/lembur/rekap/pdf', [OvertimeAdminController::class, 'exportMonthlyPdf'])
+            ->name('lembur.rekap.pdf');
+
+        /** REKAP PER USER PDF */
+        Route::get('/lembur/rekap/{userId}/pdf', [OvertimeAdminController::class, 'exportUserMonthlyPdf'])
+            ->name('lembur.user.rekap.pdf');
+    });
+
+
+
+
+/* =======================================================
+|                   ADMIN / PAYROLL
+=========================================================*/
+
+Route::middleware(['auth', 'role:Super Admin|Admin|Manager'])
+    ->prefix('admin/payroll')
+    ->name('admin.payroll.')
+    ->group(function () {
+
+        /** ======================
+         *  SLIP GAJI
+         * ======================= */
+
+        // List karyawan yang bisa dibuat slip
+        Route::get('/slip', [SlipGajiController::class, 'index'])
+            ->name('slip.index');
+
+        // Halaman input bulan slip gaji
+        Route::get('/slip/{userId}/generate', [SlipGajiController::class, 'generate'])
+            ->name('slip.generate');
+
+        // PDF slip gaji
+        Route::get('/slip/{userId}/pdf', [SlipGajiController::class, 'exportPdf'])
+            ->name('slip.pdf');
+
+        // Halaman rekap slip gaji per bulan
+        Route::get('/slip/rekap', [SlipGajiController::class, 'rekapIndex'])
+            ->name('slip.rekap');
+
+        // Export PDF rekap slip
+        Route::get('/slip/rekap/pdf', [SlipGajiController::class, 'rekapPdf'])
+            ->name('slip.rekap.pdf');
+
+
+
+        /** ======================
+         *  MANAJEMEN GAJI KARYAWAN
+         * ======================= */
+
+        // List semua karyawan + gaji (pagination)
+        Route::get('/salary', [SalaryController::class, 'index'])
+            ->name('salary.index');
+
+        // Form edit gaji
+        Route::get('/salary/{id}/edit', [SalaryController::class, 'edit'])
+            ->name('salary.edit');
+
+        // UPDATE GAJI — harus menggunakan PUT (bukan POST)
+        Route::put('/salary/{id}/update', [SalaryController::class, 'update'])
+            ->name('salary.update');
+    });
 
 
 require __DIR__ . '/auth.php';

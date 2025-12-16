@@ -10,7 +10,7 @@ use App\Models\User;
 class AuthController extends Controller
 {
     /**
-     * 🔑 Login user (email atau nomor HP)
+     * 🔑 Login (email atau nomor HP)
      */
     public function login(Request $request)
     {
@@ -19,73 +19,85 @@ class AuthController extends Controller
             'password' => 'required|string|min:6',
         ]);
 
+        // Cari user berdasarkan email atau phone
         $user = User::where('email', $request->email_or_phone)
             ->orWhere('phone', $request->email_or_phone)
             ->first();
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
+        // Jika user tidak ditemukan
+        if (!$user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Email / nomor HP atau password salah.',
+                'message' => 'Akun tidak ditemukan.',
+            ], 404);
+        }
+
+        // Password salah
+        if (!Hash::check($request->password, $user->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Password salah.',
             ], 401);
         }
 
-        // Hapus token lama (opsional)
+        // Cegah multi login (opsional)
         $user->tokens()->delete();
 
-        // Buat token baru
-        $token = $user->createToken('auth_token')->plainTextToken;
+        // Generate token Sanctum
+        $token = $user->createToken('mobile_token')->plainTextToken;
 
         return response()->json([
             'success' => true,
             'message' => 'Login berhasil.',
-            'token' => $token,
+            'token'   => $token,
             'data' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'phone' => $user->phone,
+                'id'     => $user->id,
+                'name'   => $user->name,
+                'email'  => $user->email,
+                'phone'  => $user->phone,
             ],
-        ]);
+        ], 200);
     }
 
+
     /**
-     * 🧾 Register user baru
+     * 🧾 Register user
      */
     public function register(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:100',
-            'email' => 'required|string|email|max:100|unique:users',
-            'phone' => 'nullable|string|max:20|unique:users',
+            'name'     => 'required|string|max:100',
+            'email'    => 'required|string|email|max:100|unique:users',
+            'phone'    => 'nullable|string|max:20|unique:users',
             'password' => 'required|string|min:6|confirmed',
         ]);
 
         $user = User::create([
-            'name' => trim($request->name),
-            'email' => strtolower($request->email),
-            'phone' => $request->phone,
+            'name'     => trim($request->name),
+            'email'    => strtolower($request->email),
+            'phone'    => $request->phone,
             'password' => Hash::make($request->password),
         ]);
 
-        // Buat token login otomatis setelah register
-        $token = $user->createToken('auth_token')->plainTextToken;
+        // Auto login token
+        $token = $user->createToken('mobile_token')->plainTextToken;
 
         return response()->json([
             'success' => true,
             'message' => 'Registrasi berhasil.',
-            'token' => $token,
+            'token'   => $token,
             'data' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'phone' => $user->phone,
+                'id'     => $user->id,
+                'name'   => $user->name,
+                'email'  => $user->email,
+                'phone'  => $user->phone,
             ],
         ], 201);
     }
 
+
     /**
-     * 🚪 Logout (hapus token aktif)
+     * 🚪 Logout
      */
     public function logout(Request $request)
     {
@@ -97,8 +109,9 @@ class AuthController extends Controller
         ]);
     }
 
+
     /**
-     * 🙍‍♂️ Info user saat ini
+     * 👤 Info user login saat ini
      */
     public function me(Request $request)
     {

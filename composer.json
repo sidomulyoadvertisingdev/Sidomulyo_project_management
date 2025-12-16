@@ -20,6 +20,7 @@
         "munafio/chatify": "^1.6",
         "openai-php/laravel": "^0.11.0",
         "pusher/pusher-php-server": "^7.2",
+        "simplesoftwareio/simple-qrcode": "^4.2",
         "spatie/laravel-permission": "^6.21",
         "tightenco/ziggy": "^1.0"
     },
@@ -29,7 +30,7 @@
         "fakerphp/faker": "^1.9.1",
         "laravel/breeze": "^1.19",
         "laravel/pint": "^1.5",
-        "laravel/sail": "^1.0.1",
+        "laravel/sail": "^1.48",
         "mockery/mockery": "^1.4.4",
         "nunomaduro/collision": "^6.4",
         "pestphp/pest": "^1.22",

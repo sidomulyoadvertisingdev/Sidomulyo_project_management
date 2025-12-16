@@ -8,13 +8,27 @@ use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 class Kernel extends ConsoleKernel
 {
     /**
+     * The Artisan commands provided by your application.
+     *
+     * @var array
+     */
+    protected $commands = [
+        \App\Console\Commands\TestOpenAICommand::class,
+        \App\Console\Commands\CheckDiscipline::class, // ← tambahkan command discipline di sini
+    ];
+
+    /**
      * Define the application's command schedule.
      *
      * @return void
      */
     protected function schedule(Schedule $schedule)
     {
-         $schedule->command('invoices:check-unpaid')->daily();
+        // Existing schedule
+        $schedule->command('invoices:check-unpaid')->daily();
+
+        // Tambahkan schedule baru untuk discipline
+        $schedule->command('discipline:check')->daily();
     }
 
     /**
@@ -28,10 +42,4 @@ class Kernel extends ConsoleKernel
 
         require base_path('routes/console.php');
     }
-    protected $commands = [
-    \App\Console\Commands\TestOpenAICommand::class,
-];
-
-
-    
 }

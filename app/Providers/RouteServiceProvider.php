@@ -16,14 +16,14 @@ class RouteServiceProvider extends ServiceProvider
     {
         $this->configureRateLimiting();
 
-        // ✅ Register routes only if not cached
+        // Pastikan routes tidak di-load dua kali saat di-cache
         if (! $this->app->routesAreCached()) {
             $this->mapRoutes();
         }
     }
 
     /**
-     * 🗺️ Daftarkan semua file routes tambahan (custom API, Marketplace, Reseller, dll)
+     * 🗺️ REGISTER SEMUA ROUTES CUSTOM
      */
     protected function mapRoutes(): void
     {
@@ -46,49 +46,66 @@ class RouteServiceProvider extends ServiceProvider
 
         /*
         |--------------------------------------------------------------------------
+        | 📌 ABSENSI / HRD API ROUTES
+        |-------------------------------------------------------------------------- 
+        | File ABSENSI Anda sekarang terbaca otomatis:
+        | routes/api/absensi.php
+        |
+        | Tidak perlu prefix tambahan di dalam file absensi.php
+        |--------------------------------------------------------------------------
+        */
+        $absensiFile = base_path('routes/api/absensi.php');
+        if (file_exists($absensiFile)) {
+            Route::middleware('api')
+                ->prefix('api')
+                ->group($absensiFile);
+        }
+
+        /*
+        |--------------------------------------------------------------------------
         | 🛍️ MARKETPLACE API ROUTES
         |--------------------------------------------------------------------------
-        | ⚠️ Penting:
-        | Jangan beri prefix 'marketplace' lagi di dalam file `routes/marketplace_api.php`
-        | karena di sini sudah otomatis ditambahkan `api/marketplace/...`
-        |--------------------------------------------------------------------------
         */
-        if (file_exists(base_path('routes/marketplace_api.php'))) {
+        $marketplaceFile = base_path('routes/marketplace_api.php');
+        if (file_exists($marketplaceFile)) {
             Route::middleware('api')
                 ->prefix('api/marketplace')
-                ->group(base_path('routes/marketplace_api.php'));
+                ->group($marketplaceFile);
         }
 
         /*
         |--------------------------------------------------------------------------
-        | 🤝 RESELLER API ROUTES (opsional)
+        | 🤝 RESELLER API ROUTES
         |--------------------------------------------------------------------------
         */
-        if (file_exists(base_path('routes/reseller_api.php'))) {
+        $resellerFile = base_path('routes/reseller_api.php');
+        if (file_exists($resellerFile)) {
             Route::middleware('api')
                 ->prefix('api/reseller')
-                ->group(base_path('routes/reseller_api.php'));
+                ->group($resellerFile);
         }
 
         /*
         |--------------------------------------------------------------------------
-        | 🏢 CRM ROUTES (opsional)
+        | 🏢 CRM API ROUTES
         |--------------------------------------------------------------------------
         */
-        if (file_exists(base_path('routes/crm.php'))) {
+        $crmFile = base_path('routes/crm.php');
+        if (file_exists($crmFile)) {
             Route::middleware('api')
                 ->prefix('api/crm')
-                ->group(base_path('routes/crm.php'));
+                ->group($crmFile);
         }
     }
 
     /**
-     * 🚦 RATE LIMITING (batasan request API per menit)
+     * 🚦 RATE LIMITING (Keamanan API per menit)
      */
     protected function configureRateLimiting(): void
     {
         RateLimiter::for('api', function (Request $request) {
-            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+            return Limit::perMinute(60)
+                ->by($request->user()?->id ?: $request->ip());
         });
     }
 }

@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Gate;
+use App\Enums\RoleEnum;
+use App\Models\User;
 
 class AuthServiceProvider extends ServiceProvider
 {
@@ -27,23 +29,30 @@ class AuthServiceProvider extends ServiceProvider
         $this->registerPolicies();
 
         /**
-         * 🔧 Global Gate
-         * Semua aksi otomatis diizinkan jika user punya role:
-         * - super_admin
-         * - admin_produksi
+         * ========================================================
+         *  🔥 SUPER ADMIN = FULL ACCESS
+         * ========================================================
+         * Menggunakan Gate::before() dari Spatie Permission.
+         *
+         * Jika user memiliki role “Super Admin” (sesuai RoleEnum),
+         * maka dia bebas akses semua tanpa pengecekan permission.
+         *
+         * Tidak perlu assign permission satu-satu.
+         * Tidak bisa dibatasi oleh middleware apa pun.
          */
-        Gate::before(function ($user, $ability) {
-            // ✅ Jika pakai Spatie Laravel Permission
-            if (method_exists($user, 'hasRole') && $user->hasRole(['super_admin', 'admin_produksi'])) {
+        Gate::before(function (User $user, $ability) {
+
+            // Jika user pakai Spatie Permission
+            if (method_exists($user, 'hasRole') && $user->hasRole(RoleEnum::SUPER_ADMIN)) {
                 return true;
             }
 
-            // ✅ Jika pakai field `role` langsung di tabel users
-            if (isset($user->role) && in_array($user->role, ['super_admin', 'admin_produksi'])) {
+            // Jika user pakai kolom role di tabel users (optional)
+            if (isset($user->role) && $user->role === RoleEnum::SUPER_ADMIN) {
                 return true;
             }
 
-            return null; // lanjut ke policy normal
+            return null; // lanjut ke pengecekan policy normal
         });
     }
 }
